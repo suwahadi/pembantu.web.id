@@ -644,6 +644,13 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D21 | Kemiringan elemen | Kartu kandidat dan kotak langkah dibuat lurus. Selotip, polaroid, dan sticky note dekoratif di hero tetap sedikit miring |
 | D22 | Nama penyedia pembayaran | Nama penyedia payment gateway (saat ini Midtrans) tidak ditampilkan di frontend, termasuk panel admin, pesan, dan notifikasi, agar penyedia bisa diganti. Akun ledger `external:midtrans` diganti `external:gateway` lewat migrasi |
 | D23 | Panel agency dan admin | Panel dibuat lebih menyatu dengan gaya scrapbook, dengan tabel dan formulir tetap memakai font sans agar mudah dibaca |
+| D24 | Halaman statis | Isi ditulis dalam Markdown dengan pratinjau, diubah ke HTML yang disaring di server saat disimpan. Halaman wajib (Tentang Kami, Syarat & Ketentuan, Kebijakan Privasi, Kebijakan Pembatalan & Refund, Kontak, FAQ) tidak bisa dihapus. Admin bisa menambah halaman baru |
+| D25 | Testimoni | Hanya input manual admin: nama, peran, kota, bintang 1–5, kutipan, foto opsional, tampil di home, dan status publikasi |
+| D26 | Penyimpanan kunci API | Kunci payment gateway dan Brevo disimpan terenkripsi AES-256-GCM di database memakai kunci induk `SETTINGS_ENCRYPTION_KEY` dari env. Panel hanya menampilkan nilai tersamar. Bila belum diisi di panel, nilai `.env` dipakai sebagai cadangan |
+| D27 | Email | Dikirim lewat Brevo HTTP API secara asinkron melalui antrean outbox, untuk semua notifikasi transaksional yang sudah ada, ditambah tombol kirim email uji. Keputusan ini menggantikan pengecualian notifikasi email di bagian 2 |
+| D28 | Aturan bisnis | Biaya platform, batas tanda tangan kontrak, masa berlaku pembayaran, jeda rekonsiliasi, konfirmasi otomatis, dan masa sanggah bisa diatur di panel dengan batas wajar. Perubahan berlaku untuk order baru, tercatat di audit log, dan `.env` tetap jadi cadangan |
+| D29 | Isi awal halaman wajib | Draf awal Bahasa Indonesia ditulis sesuai aturan sistem yang berlaku. Teks hukum wajib ditinjau pemilik proyek sebelum live |
+| D30 | Penempatan FAQ dan testimoni | Halaman `/faq` (accordion, satu terbuka dalam satu waktu) dan `/testimoni`. Home menampilkan 3 testimoni pilihan dan 4 FAQ teratas. Footer menautkan semua halaman statis yang dipublikasikan |
 
 ### 16.2. Pertanyaan terbuka
 
