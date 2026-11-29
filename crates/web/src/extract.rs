@@ -46,6 +46,7 @@ struct RequestInfo {
     session: Session,
     asset_version: Arc<str>,
     path: String,
+    pool: db::PgPool,
 }
 
 impl RequestInfo {
@@ -57,11 +58,17 @@ impl RequestInfo {
             session,
             asset_version: Arc::clone(&state.asset_version),
             path: parts.uri.path().to_owned(),
+            pool: state.pool.clone(),
         })
     }
 
     async fn page(&self, title: &str, user: Option<&SessionUser>) -> AppResult<PageContext> {
+        let unread_notifications = match user {
+            Some(user) => db::notifications::unread_count(&self.pool, user.id).await?,
+            None => 0,
+        };
         Ok(PageContext {
+            unread_notifications,
             title: title.to_owned(),
             app_name: crate::views::APP_NAME,
             user: user.map(NavUser::from_session_user),

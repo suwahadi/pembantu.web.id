@@ -11,7 +11,8 @@
     <p class="truncate px-3 py-2 text-xs text-gray-500">{{ user.email }}</p>
     <a href="{{ user.home_path() }}" class="menu-item menu-item-inactive">Dashboard</a>
     <a href="{{ user.profile_path() }}" class="menu-item menu-item-inactive">Profil Saya</a>
-    {% if user.has_role("visitor") %}<a href="/rekening-bank" class="menu-item menu-item-inactive">Rekening Bank</a>{% endif %}
+    {% if user.has_role("visitor") %}<a href="/rekening-bank" class="menu-item menu-item-inactive">Rekening Bank</a>
+    <a href="/wallet-ledger" class="menu-item menu-item-inactive">Wallet Ledger</a>{% endif %}
     <form method="post" action="/logout" hx-boost="false">
       <button type="submit" class="menu-item menu-item-inactive text-error-600">Keluar</button>
     </form>

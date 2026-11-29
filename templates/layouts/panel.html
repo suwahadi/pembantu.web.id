@@ -24,6 +24,7 @@
         <a href="/agency/contracts" class="menu-item {% if ctx.is_current("/agency/contracts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Kontrak Masuk</a>
         <a href="/agency/workers" class="menu-item {% if ctx.is_section("/agency/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Tenaga Kerja</a>
         <a href="/agency/company" class="menu-item {% if ctx.is_current("/agency/company") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Agency</a>
+        <a href="/agency/wallet-ledger" class="menu-item {% if ctx.is_current("/agency/wallet-ledger") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Wallet Ledger</a>
         <a href="/agency/bank-accounts" class="menu-item {% if ctx.is_current("/agency/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Rekening Bank</a>
         <a href="/agency/profile" class="menu-item {% if ctx.is_current("/agency/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Akun</a>
       {% endif %}
@@ -34,7 +35,10 @@
     <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 lg:px-8">
       <button type="button" class="btn-secondary lg:hidden" x-on:click="sidebar = !sidebar" aria-label="Menu">Menu</button>
       <h1 class="text-lg font-semibold text-gray-900">{{ ctx.title }}</h1>
-      {% include "partials/user_menu.html" %}
+      <div class="flex items-center gap-2">
+        {% include "partials/bell.html" %}
+        {% include "partials/user_menu.html" %}
+      </div>
     </header>
     <main class="flex-1 px-4 py-8 lg:px-8">
       {% include "partials/flash.html" %}

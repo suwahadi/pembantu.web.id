@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT created_at, description, ref_type, amount_idr, credit_account = $1 AS is_credit\n         FROM wallet_ledgers WHERE debit_account = $1 OR credit_account = $1 ORDER BY created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ref_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "ref_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "amount_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_credit",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c71cca47459aff28c1d88dac5d6f365d96cc7678fc48e1ddf90a02b6daa5f7a6"
+}

@@ -11,10 +11,12 @@ mod disputes;
 mod health;
 mod home;
 mod media;
+mod notifications;
 mod onboarding;
 mod orders;
 mod profile;
 mod transfers;
+mod wallet;
 mod webhook;
 
 use std::time::Duration;
@@ -141,6 +143,9 @@ fn page_routes() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(EVIDENCE_LIMIT_BYTES)),
         )
         .route("/media/private/{folder}/{file}", get(media::private_file))
+        .route("/notifikasi", get(notifications::index))
+        .route("/wallet-ledger", get(wallet::visitor))
+        .route("/agency/wallet-ledger", get(wallet::agency))
         .route("/agency/orders", get(agency_orders::index))
         .route("/agency/orders/{code}", get(agency_orders::show))
         .route("/agency/orders/{code}/start", post(agency_orders::start))

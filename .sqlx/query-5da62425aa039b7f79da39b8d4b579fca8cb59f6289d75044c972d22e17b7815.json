@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (COALESCE(SUM(CASE WHEN credit_account = $1 THEN amount_idr END), 0)\n                 - COALESCE(SUM(CASE WHEN debit_account = $1 THEN amount_idr END), 0))::bigint AS \"balance!\"\n           FROM wallet_ledgers WHERE debit_account = $1 OR credit_account = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "balance!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5da62425aa039b7f79da39b8d4b579fca8cb59f6289d75044c972d22e17b7815"
+}

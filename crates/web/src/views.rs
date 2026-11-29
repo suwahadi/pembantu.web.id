@@ -67,6 +67,7 @@ pub struct PageContext {
     pub flash: Option<Flash>,
     pub asset_version: Arc<str>,
     pub current_path: String,
+    pub unread_notifications: i64,
 }
 
 impl PageContext {

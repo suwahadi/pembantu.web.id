@@ -1,0 +1,17 @@
+{% if items.is_empty() %}
+<div class="card px-6 py-12 text-center text-sm text-gray-500">Belum ada notifikasi.</div>
+{% else %}
+<div class="card divide-y divide-gray-100">
+  {% for item in items %}
+  <div class="flex items-start gap-3 px-5 py-4 {% if item.unread %}bg-brand-25{% endif %}">
+    <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if item.unread %}bg-brand-500{% else %}bg-gray-200{% endif %}"></span>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-medium text-gray-900">{{ item.title }}</p>
+      {% if !item.message.is_empty() %}<p class="text-sm text-gray-600">{{ item.message }}</p>{% endif %}
+      <p class="mt-1 text-xs text-gray-400">{{ item.time }}</p>
+    </div>
+    {% if let Some(link) = item.link %}<a href="{{ link }}" class="shrink-0 text-sm font-medium text-brand-600 hover:underline">Lihat</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
