@@ -651,6 +651,10 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D28 | Aturan bisnis | Biaya platform, batas tanda tangan kontrak, masa berlaku pembayaran, jeda rekonsiliasi, konfirmasi otomatis, dan masa sanggah bisa diatur di panel dengan batas wajar. Perubahan berlaku untuk order baru, tercatat di audit log, dan `.env` tetap jadi cadangan |
 | D29 | Isi awal halaman wajib | Draf awal Bahasa Indonesia ditulis sesuai aturan sistem yang berlaku. Teks hukum wajib ditinjau pemilik proyek sebelum live |
 | D30 | Penempatan FAQ dan testimoni | Halaman `/faq` (accordion, satu terbuka dalam satu waktu) dan `/testimonials`. Slug dan URL memakai bahasa Inggris, label dan teks tetap Bahasa Indonesia. Home menampilkan 3 testimoni pilihan dan 4 FAQ teratas. Footer menautkan semua halaman statis yang dipublikasikan |
+| D31 | Konfirmasi aksi penting | Dialog modal gaya scrapbook di tengah layar (latar redup, tombol konfirmasi dan Batal, Esc untuk batal) menggantikan `confirm()` bawaan browser untuk semua aksi hapus dan aksi yang tidak dapat dibatalkan |
+| D32 | Konversi gambar upload | Semua gambar upload (foto tenaga kerja, testimoni, branding, bukti transfer, bukti dispute) dikonversi otomatis ke WebP lossy, diperkecil maksimal 1600px, metadata EXIF/GPS dibuang. PDF disimpan apa adanya. File lama tidak dikonversi |
+| D33 | Kebersihan file | File lama dihapus saat diganti atau dihapus dari panel, file baru dihapus bila transaksi gagal, dan job terjadwal menghapus file di storage yang tidak dirujuk database setelah masa tenggang 24 jam |
+| D34 | Verifikasi ulang webhook pembayaran | Setelah signature valid, status transaksi diambil ulang dari API status payment gateway dan hanya hasil API yang dipakai untuk mengubah status. Bila API tidak bisa dihubungi, webhook membalas 5xx agar dikirim ulang |
 
 ### 16.2. Pertanyaan terbuka
 

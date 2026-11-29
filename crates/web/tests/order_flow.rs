@@ -155,7 +155,33 @@ fn notification(order_id: &str, status: &str, amount: i64, secret: &str) -> Valu
     })
 }
 
-async fn send_webhook(app: &mut TestApp, body: &Value) -> TestResult<StatusCode> {
+async fn mirror_gateway_status(gateway: &MockServer, body: &Value) {
+    let order_id = body["order_id"].as_str().unwrap_or_default();
+    gateway_status(gateway, order_id, body).await;
+}
+
+async fn gateway_status(gateway: &MockServer, order_id: &str, state: &Value) {
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/{order_id}/status")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "status_code": state["status_code"],
+            "order_id": order_id,
+            "transaction_status": state["transaction_status"],
+            "fraud_status": state["fraud_status"],
+            "gross_amount": state["gross_amount"],
+            "transaction_id": state["transaction_id"]
+        })))
+        .up_to_n_times(1)
+        .mount(gateway)
+        .await;
+}
+
+async fn send_webhook(
+    app: &mut TestApp,
+    gateway: &MockServer,
+    body: &Value,
+) -> TestResult<StatusCode> {
+    mirror_gateway_status(gateway, body).await;
     Ok(app
         .post_json("/api/payment/midtrans/notification", body)
         .await?
@@ -180,6 +206,7 @@ async fn checkout_to_settlement_moves_money_into_escrow(pool: PgPool) -> TestRes
     let total = scenario.total(&code).await?;
     let status = send_webhook(
         &mut scenario.visitor,
+        &scenario.midtrans,
         &notification(&midtrans_id, "settlement", total, SIGNATURE_SECRET),
     )
     .await?;
@@ -222,12 +249,12 @@ async fn webhook_rejects_server_key_signature_and_unknown_orders(pool: PgPool) -
 
     let old_scheme = notification(&midtrans_id, "settlement", total, SERVER_KEY);
     assert_eq!(
-        send_webhook(&mut scenario.visitor, &old_scheme).await?,
+        send_webhook(&mut scenario.visitor, &scenario.midtrans, &old_scheme).await?,
         StatusCode::UNAUTHORIZED
     );
     let unknown = notification("PBT-000000-XXXXXX-1", "settlement", total, SIGNATURE_SECRET);
     assert_eq!(
-        send_webhook(&mut scenario.visitor, &unknown).await?,
+        send_webhook(&mut scenario.visitor, &scenario.midtrans, &unknown).await?,
         StatusCode::NOT_FOUND
     );
     assert_eq!(scenario.order_status(&code).await?, "pending_payment");
@@ -251,7 +278,7 @@ async fn amount_mismatch_is_flagged_and_not_settled(pool: PgPool) -> TestResult 
 
     let wrong = notification(&midtrans_id, "settlement", 1_000, SIGNATURE_SECRET);
     assert_eq!(
-        send_webhook(&mut scenario.visitor, &wrong).await?,
+        send_webhook(&mut scenario.visitor, &scenario.midtrans, &wrong).await?,
         StatusCode::OK
     );
     assert_eq!(scenario.order_status(&code).await?, "pending_payment");
@@ -331,6 +358,7 @@ async fn expired_payment_cancels_order(pool: PgPool) -> TestResult {
     let total = scenario.total(&code).await?;
     send_webhook(
         &mut scenario.visitor,
+        &scenario.midtrans,
         &notification(&midtrans_id, "expire", total, SIGNATURE_SECRET),
     )
     .await?;
@@ -436,6 +464,7 @@ impl Scenario {
         let total = self.total(&code).await?;
         send_webhook(
             &mut self.visitor,
+            &self.midtrans,
             &notification(&midtrans_id, "settlement", total, SIGNATURE_SECRET),
         )
         .await?;
@@ -901,5 +930,54 @@ async fn notifications_reach_visitor_and_reset_after_reading(pool: PgPool) -> Te
             .body
             .contains("Kontrak baru menunggu persetujuan")
     );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn tampered_status_is_overridden_by_gateway_status(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.create_order().await?;
+    scenario.mock_charge().await;
+    let midtrans_id = scenario.charge(&code).await?;
+    let total = scenario.total(&code).await?;
+    let mut tampered = notification(&midtrans_id, "pending", total, SIGNATURE_SECRET);
+    gateway_status(&scenario.midtrans, &midtrans_id, &tampered).await;
+    tampered["transaction_status"] = json!("settlement");
+    let status = scenario
+        .visitor
+        .post_json("/api/payment/notification", &tampered)
+        .await?
+        .status;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(scenario.order_status(&code).await?, "pending_payment");
+    assert_eq!(
+        count(&pool, "SELECT count(*) FROM wallet_ledgers").await?,
+        0
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn webhook_asks_for_retry_when_gateway_status_is_unavailable(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.create_order().await?;
+    scenario.mock_charge().await;
+    let midtrans_id = scenario.charge(&code).await?;
+    let total = scenario.total(&code).await?;
+    Mock::given(method("GET"))
+        .and(path_regex(r"^/v2/.+/status$"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&scenario.midtrans)
+        .await;
+    let status = scenario
+        .visitor
+        .post_json(
+            "/api/payment/notification",
+            &notification(&midtrans_id, "settlement", total, SIGNATURE_SECRET),
+        )
+        .await?
+        .status;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(scenario.order_status(&code).await?, "pending_payment");
     Ok(())
 }

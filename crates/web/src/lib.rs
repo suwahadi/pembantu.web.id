@@ -6,6 +6,7 @@ mod extract;
 pub mod jobs;
 mod markdown;
 mod multipart;
+mod payment_sync;
 mod routes;
 mod session;
 pub mod settings;
