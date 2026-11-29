@@ -56,3 +56,13 @@ docker compose run --rm app seed
 ```
 
 Stack berisi aplikasi, PostgreSQL 17, dan Caddy dengan TLS otomatis untuk domain di variabel `DOMAIN`. Migrasi database dijalankan otomatis saat aplikasi start.
+
+Panduan lengkap persiapan VPS, konfigurasi Midtrans, import data Laravel, cutover, rollback, backup, dan pemantauan ada di [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+| Subcommand | Fungsi |
+|---|---|
+| `pembantu serve` | Server HTTP beserta job terjadwal |
+| `pembantu migrate` | Jalankan migrasi database |
+| `pembantu seed [--demo]` | Master data, akun admin dari `.env`, dan data demo opsional |
+| `pembantu import-legacy --source <URL> [--legacy-storage <DIR>] [--dry-run]` | Import akun dan katalog dari database Laravel |
+| `pembantu healthcheck` | Cek `GET /api/health`, dipakai health check Docker |

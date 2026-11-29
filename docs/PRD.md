@@ -569,10 +569,12 @@ Dijalankan oleh subcommand `import-legacy --source <DATABASE_URL_LAMA>`:
    - Akun ledger lama (`escrow_hold`, `agency_{id}_payable`, `customer_{id}_refundable`, `cash_bank`) → format akun baru.
    - Kode order dan kontrak lama dipertahankan.
    - `public_id` worker dipertahankan. Worker tanpa `public_id` dibuatkan yang baru.
-3. File upload disalin dari `storage/app/public` ke penyimpanan baru dengan path yang sama.
+3. File upload disalin dari `storage/app/public` ke penyimpanan baru. Foto tenaga kerja diberi nama UUID baru setelah format diverifikasi dari isi file, dan foto berupa tautan eksternal tidak disalin.
 4. Laporan migrasi: jumlah baris per tabel di sumber dan tujuan, baris yang dilewati beserta alasannya, dan hasil pemeriksaan invarian ledger.
 5. Untuk data historis yang ledger-nya tidak lengkap (akibat B2 dan B3), dibuat entri penyesuaian berprefiks `MIGRATION:` agar invarian terpenuhi, dan setiap penyesuaian dicantumkan di laporan.
 6. Bisa dijalankan berulang kali (dry-run dan import ulang ke database kosong) sebelum cutover.
+
+Sesuai D13, implementasi fase 6 hanya membawa master data, pengguna dan peran, agency, rekening bank, serta tenaga kerja beserta skill, harga, area, dan foto. Langkah transaksi, ledger, dan penyesuaian `MIGRATION:` di atas tidak dijalankan. Sumber harus berupa PostgreSQL. ID lama dipertahankan, telepon kosong atau ganda diganti sementara dengan `legacy-{id}`, dan import ditolak bila ada email tidak valid atau ganda. Langkah operasional ada di `docs/DEPLOY.md`.
 
 ## 13. Rencana Pengujian
 
