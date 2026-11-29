@@ -70,6 +70,9 @@
   .btn-secondary {
     @apply btn border-2 border-ink bg-white text-ink hover:bg-paper;
   }
+  .btn-danger {
+    @apply btn border-2 border-error-700 bg-error-600 text-white hover:-rotate-1 hover:bg-error-700;
+  }
   .btn-highlight {
     @apply btn border-2 border-ink bg-tape-yellow text-ink hover:-rotate-1;
   }

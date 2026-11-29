@@ -13,7 +13,7 @@
 {% elif order.is_status("in_progress") %}
 <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-25 px-5 py-4 text-sm text-brand-700">
   <span>Pekerjaan sedang berjalan. Tandai selesai setelah kontrak tuntas.</span>
-  <form method="post" action="/agency/orders/{{ order.code }}/finish" x-data x-on:submit="if (!confirm('Tandai pekerjaan selesai?')) $event.preventDefault()"><button type="submit" class="btn-primary">Tandai Selesai</button></form>
+  <form method="post" action="/agency/orders/{{ order.code }}/finish" data-confirm-title="Tandai pekerjaan selesai?" data-confirm="Pengunjung akan diminta mengonfirmasi. Tanpa tanggapan, pesanan dikonfirmasi otomatis." data-confirm-label="Ya, tandai selesai" data-confirm-tone="primary"><button type="submit" class="btn-primary">Tandai Selesai</button></form>
 </div>
 {% elif order.is_status("pending_payment") %}
 <div class="mt-6 rounded-xl border border-warning-100 bg-warning-50 px-5 py-4 text-sm text-warning-700">Menunggu pembayaran dari pengunjung.</div>

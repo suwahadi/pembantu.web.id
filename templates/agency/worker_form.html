@@ -182,7 +182,7 @@
 </form>
 {% if let Some(public_id) = public_id %}
   {% if form.photo_path.is_some() %}
-  <form method="post" action="/agency/workers/{{ public_id }}/photo/delete" class="mt-4 text-right">
+  <form method="post" action="/agency/workers/{{ public_id }}/photo/delete" class="mt-4 text-right" data-confirm-title="Hapus foto?" data-confirm="Foto tenaga kerja dihapus permanen dari server." data-confirm-label="Ya, hapus foto">
     <button type="submit" class="text-sm text-error-600 hover:underline">Hapus foto</button>
   </form>
   {% endif %}

@@ -1,0 +1,17 @@
+<div x-data="confirmDialog" x-on:submit.capture.window="intercept($event)" x-on:keydown.escape.window="open && close()">
+  <div x-show="open" x-cloak x-transition.opacity.duration.150ms
+       class="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[1px]"
+       role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div x-show="open" x-transition.scale.95.duration.150ms x-on:click.outside="close()"
+         class="card relative w-full max-w-md p-6 shadow-paper">
+      <i class="tape bg-tape-pink" aria-hidden="true"></i>
+      <h2 id="confirm-title" class="text-2xl" x-text="title"></h2>
+      <p id="confirm-message" class="mt-2 text-sm leading-relaxed text-ink-soft" x-text="message"></p>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" x-ref="cancel" x-on:click="close()">Batal</button>
+        <button type="button" x-on:click="accept()" x-text="label"
+                x-bind:class="tone === 'danger' ? 'btn-danger' : 'btn-primary'"></button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -224,6 +224,11 @@ docker compose up -d app backup
 
 Uji pemulihan ke VPS atau database terpisah minimal sebulan sekali.
 
+### File upload
+
+- Semua gambar upload (foto tenaga kerja, testimoni, branding, bukti transfer, bukti dispute) otomatis dikonversi ke WebP, diperkecil maksimal 1600px, dan metadata EXIF/GPS dibuang. PDF disimpan apa adanya. File lama tidak dikonversi.
+- File lama dihapus saat diganti atau dihapus dari panel. Job di dalam binary memeriksa folder `workers`, `evidence`, `proofs`, `branding`, dan `testimonials` setiap 6 jam dan menghapus file yang tidak dirujuk database setelah berumur lebih dari 24 jam. Folder lain di `STORAGE_DIR` tidak disentuh.
+
 ### Pemantauan
 
 | Yang dipantau | Cara |

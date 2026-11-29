@@ -19,7 +19,7 @@
         <td class="px-5 py-3 text-right">
           <a href="/admin/pages/{{ page.id }}" class="font-semibold text-brand-600 hover:underline">Ubah</a>
           {% if !page.is_system %}
-          <form method="post" action="/admin/pages/{{ page.id }}/delete" class="ml-3 inline" x-data x-on:submit="if (!confirm('Hapus halaman ini?')) $event.preventDefault()">
+          <form method="post" action="/admin/pages/{{ page.id }}/delete" class="ml-3 inline" data-confirm-title="Hapus halaman?" data-confirm="Halaman dan tautannya di footer akan dihapus permanen." data-confirm-label="Ya, hapus">
             <button type="submit" class="font-semibold text-error-600 hover:underline">Hapus</button>
           </form>
           {% endif %}

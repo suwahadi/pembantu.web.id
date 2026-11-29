@@ -20,7 +20,7 @@
         {% if account.is_verified() && !account.is_primary %}
         <form method="post" action="{{ base }}/{{ account.id }}/primary"><button type="submit" class="btn-secondary">Jadikan Utama</button></form>
         {% endif %}
-        <form method="post" action="{{ base }}/{{ account.id }}/delete" x-data x-on:submit="if (!confirm('Hapus rekening ini?')) $event.preventDefault()">
+        <form method="post" action="{{ base }}/{{ account.id }}/delete" data-confirm-title="Hapus rekening?" data-confirm="Rekening ini dihapus dari daftar Anda dan tidak bisa dipakai untuk refund atau payout." data-confirm-label="Ya, hapus">
           <button type="submit" class="btn text-error-600 hover:bg-error-50">Hapus</button>
         </form>
       </div>
