@@ -272,6 +272,17 @@ impl PaymentStatus {
 }
 
 impl EscrowStatus {
+    pub fn reopen(self) -> Result<EscrowStatus, StatusError> {
+        if self == EscrowStatus::Refunded {
+            Ok(EscrowStatus::Hold)
+        } else {
+            Err(StatusError::NotAllowed {
+                from: self.code(),
+                trigger: "pembatalan refund",
+            })
+        }
+    }
+
     pub fn settle(self, resolution: Resolution) -> Result<EscrowStatus, StatusError> {
         if self != EscrowStatus::Hold {
             return Err(StatusError::NotAllowed {
@@ -283,6 +294,118 @@ impl EscrowStatus {
             Resolution::FullRefund => EscrowStatus::Refunded,
             Resolution::FullRelease => EscrowStatus::Released,
             Resolution::Partial => EscrowStatus::Split,
+        })
+    }
+}
+
+status_enum!(DisputeStatus {
+    Open => "open", "Dibuka",
+    Investigating => "investigating", "Sedang Ditinjau",
+    Resolved => "resolved", "Diputuskan",
+    Rejected => "rejected", "Ditolak",
+});
+
+status_enum!(RefundStatus {
+    Queued => "queued", "Dalam Antrean",
+    Processing => "processing", "Diproses",
+    Paid => "paid", "Sudah Ditransfer",
+    Cancelled => "cancelled", "Dibatalkan",
+});
+
+status_enum!(PayoutStatus {
+    Queued => "queued", "Dalam Antrean",
+    Processing => "processing", "Diproses",
+    Paid => "paid", "Sudah Ditransfer",
+    Failed => "failed", "Gagal",
+});
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisputeTrigger {
+    StartInvestigation,
+    Resolve,
+    Reject,
+    Reopen,
+}
+
+impl DisputeStatus {
+    pub fn is_active(self) -> bool {
+        matches!(self, DisputeStatus::Open | DisputeStatus::Investigating)
+    }
+
+    pub fn transition(self, trigger: DisputeTrigger) -> Result<DisputeStatus, StatusError> {
+        use DisputeStatus as S;
+        use DisputeTrigger as T;
+        let next = match (self, trigger) {
+            (S::Open, T::StartInvestigation) => Some(S::Investigating),
+            (S::Open | S::Investigating, T::Resolve) => Some(S::Resolved),
+            (S::Open | S::Investigating, T::Reject) => Some(S::Rejected),
+            (S::Resolved, T::Reopen) => Some(S::Investigating),
+            _ => None,
+        };
+        next.ok_or(StatusError::NotAllowed {
+            from: self.code(),
+            trigger: match trigger {
+                T::StartInvestigation => "mulai peninjauan",
+                T::Resolve => "keputusan dispute",
+                T::Reject => "penolakan dispute",
+                T::Reopen => "pembukaan ulang dispute",
+            },
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferTrigger {
+    StartProcessing,
+    MarkPaid,
+    Cancel,
+    MarkFailed,
+    Retry,
+}
+
+impl TransferTrigger {
+    fn name(self) -> &'static str {
+        match self {
+            TransferTrigger::StartProcessing => "mulai proses transfer",
+            TransferTrigger::MarkPaid => "tandai sudah ditransfer",
+            TransferTrigger::Cancel => "pembatalan",
+            TransferTrigger::MarkFailed => "tandai gagal",
+            TransferTrigger::Retry => "antrekan ulang",
+        }
+    }
+}
+
+impl RefundStatus {
+    pub fn transition(self, trigger: TransferTrigger) -> Result<RefundStatus, StatusError> {
+        use RefundStatus as S;
+        use TransferTrigger as T;
+        let next = match (self, trigger) {
+            (S::Queued, T::StartProcessing) => Some(S::Processing),
+            (S::Queued | S::Processing, T::MarkPaid) => Some(S::Paid),
+            (S::Queued | S::Processing, T::Cancel) => Some(S::Cancelled),
+            _ => None,
+        };
+        next.ok_or(StatusError::NotAllowed {
+            from: self.code(),
+            trigger: trigger.name(),
+        })
+    }
+}
+
+impl PayoutStatus {
+    pub fn transition(self, trigger: TransferTrigger) -> Result<PayoutStatus, StatusError> {
+        use PayoutStatus as S;
+        use TransferTrigger as T;
+        let next = match (self, trigger) {
+            (S::Queued, T::StartProcessing) => Some(S::Processing),
+            (S::Queued | S::Processing, T::MarkPaid) => Some(S::Paid),
+            (S::Processing, T::MarkFailed) => Some(S::Failed),
+            (S::Failed, T::Retry) => Some(S::Queued),
+            _ => None,
+        };
+        next.ok_or(StatusError::NotAllowed {
+            from: self.code(),
+            trigger: trigger.name(),
         })
     }
 }
@@ -442,5 +565,56 @@ mod tests {
         for status in PaymentStatus::ALL {
             assert_eq!(status.code().parse::<PaymentStatus>(), Ok(*status));
         }
+    }
+
+    #[test]
+    fn dispute_transitions() -> Result<(), StatusError> {
+        let investigating = DisputeStatus::Open.transition(DisputeTrigger::StartInvestigation)?;
+        assert_eq!(
+            investigating.transition(DisputeTrigger::Resolve)?,
+            DisputeStatus::Resolved
+        );
+        assert!(
+            DisputeStatus::Resolved
+                .transition(DisputeTrigger::Reject)
+                .is_err()
+        );
+        assert!(!DisputeStatus::Rejected.is_active());
+        assert_eq!(
+            DisputeStatus::Resolved.transition(DisputeTrigger::Reopen)?,
+            DisputeStatus::Investigating
+        );
+        assert_eq!(EscrowStatus::Refunded.reopen()?, EscrowStatus::Hold);
+        assert!(EscrowStatus::Split.reopen().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn transfer_transitions() -> Result<(), StatusError> {
+        assert_eq!(
+            RefundStatus::Queued.transition(TransferTrigger::MarkPaid)?,
+            RefundStatus::Paid
+        );
+        assert!(
+            RefundStatus::Paid
+                .transition(TransferTrigger::Cancel)
+                .is_err()
+        );
+        let failed = PayoutStatus::Processing.transition(TransferTrigger::MarkFailed)?;
+        assert_eq!(
+            failed.transition(TransferTrigger::Retry)?,
+            PayoutStatus::Queued
+        );
+        assert!(
+            PayoutStatus::Queued
+                .transition(TransferTrigger::MarkFailed)
+                .is_err()
+        );
+        assert!(
+            PayoutStatus::Paid
+                .transition(TransferTrigger::MarkPaid)
+                .is_err()
+        );
+        Ok(())
     }
 }

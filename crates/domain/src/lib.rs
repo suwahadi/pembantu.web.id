@@ -4,6 +4,7 @@ pub mod bank;
 pub mod checkout;
 pub mod codes;
 pub mod datetime;
+pub mod dispute;
 pub mod ledger;
 pub mod money;
 pub mod password;
