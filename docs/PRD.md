@@ -616,6 +616,7 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D5 | Pembatalan oleh visitor | Visitor boleh membatalkan order `pending_payment`. Charge Midtrans yang aktif ikut dibatalkan |
 | D6 | Domain dan VPS | Domain produksi `pembantu.web.id`. Penyedia VPS dipilih sebelum fase 6 |
 | D7 | Data di database Replit | Hanya data uji. Importer tetap dibangun dan diuji, tetapi cutover boleh dimulai dengan database bersih berisi master data |
+| D8 | Pengujian Midtrans di fase 3 | Memakai server Midtrans tiruan (wiremock) dan simulasi webhook. Key sandbox asli diisi pemilik proyek di `.env` sebelum uji end-to-end fase 6 |
 
 ### 16.2. Pertanyaan terbuka
 
