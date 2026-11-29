@@ -7,6 +7,8 @@ use midtrans::MidtransError;
 use crate::state::AppState;
 
 const JOB_LOCK_KEY: i64 = 7_101_001;
+const LEDGER_ALERT_KIND: &str = "ledger_mismatch";
+const LEDGER_ALERT_INTERVAL_HOURS: i32 = 24;
 
 #[derive(Debug, thiserror::Error)]
 pub enum JobError {
@@ -50,7 +52,39 @@ pub async fn run_once(state: &AppState) -> Result<(), JobError> {
         tracing::info!(released, "escrow dilepas otomatis");
     }
     reconcile_pending(state).await;
+    alert_ledger_mismatch(state).await?;
     lock.release().await?;
+    Ok(())
+}
+
+async fn alert_ledger_mismatch(state: &AppState) -> Result<(), JobError> {
+    let mismatches = db::reports::reconcile(&state.pool).await?;
+    if mismatches.is_empty() {
+        return Ok(());
+    }
+    tracing::error!(
+        count = mismatches.len(),
+        "ketidaksesuaian ledger terdeteksi"
+    );
+    if db::notifications::admins_alerted_since(
+        &state.pool,
+        LEDGER_ALERT_KIND,
+        LEDGER_ALERT_INTERVAL_HOURS,
+    )
+    .await?
+    {
+        return Ok(());
+    }
+    let checks: Vec<String> = mismatches
+        .into_iter()
+        .map(|mismatch| mismatch.check)
+        .collect();
+    db::notifications::alert_admins(
+        &state.pool,
+        LEDGER_ALERT_KIND,
+        serde_json::json!({ "checks": checks }),
+    )
+    .await?;
     Ok(())
 }
 

@@ -1,0 +1,200 @@
+use axum::http::StatusCode;
+use sqlx::PgPool;
+use testkit::{
+    ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_AGENCY_EMAIL, DEMO_PASSWORD, TestApp, TestResult,
+    seed_admin_and_demo, visitor_registration,
+};
+
+const ADMIN_PAGES: [&str; 12] = [
+    "/admin",
+    "/admin/users",
+    "/admin/users/create",
+    "/admin/orders",
+    "/admin/payments",
+    "/admin/escrow",
+    "/admin/wallet-ledger",
+    "/admin/audit-logs",
+    "/admin/disputes",
+    "/admin/refunds",
+    "/admin/payouts",
+    "/admin/agencies",
+];
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_pages_require_admin_role(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    let mut agency = TestApp::new_from(&admin);
+    agency.login(DEMO_AGENCY_EMAIL, DEMO_PASSWORD).await?;
+    let mut visitor = TestApp::new_from(&admin);
+    visitor
+        .post_form(
+            "/register",
+            &visitor_registration("budi@contoh.id", "081234567890"),
+        )
+        .await?;
+    for page in ADMIN_PAGES {
+        assert_eq!(
+            admin.get(page).await?.status,
+            StatusCode::OK,
+            "admin harus bisa membuka {page}"
+        );
+        assert_eq!(
+            agency.get(page).await?.status,
+            StatusCode::FORBIDDEN,
+            "agency tidak boleh membuka {page}"
+        );
+        assert_eq!(
+            visitor.get(page).await?.status,
+            StatusCode::FORBIDDEN,
+            "visitor tidak boleh membuka {page}"
+        );
+    }
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_creates_and_deactivates_users(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    let created = admin
+        .post_form(
+            "/admin/users/create",
+            &[
+                ("name", "Mitra Baru"),
+                ("email", "mitra@contoh.id"),
+                ("phone", "081277770000"),
+                ("password", "rahasia123"),
+                ("role_agency", "1"),
+                ("status", "active"),
+            ],
+        )
+        .await?;
+    assert_eq!(created.location(), Some("/admin/users"));
+    let user_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = 'mitra@contoh.id'")
+        .fetch_one(&pool)
+        .await?;
+    let agency_rows: i64 = sqlx::query_scalar("SELECT count(*) FROM agencies WHERE user_id = $1")
+        .bind(user_id)
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(agency_rows, 1);
+
+    let mut mitra = TestApp::new_from(&admin);
+    mitra.login("mitra@contoh.id", "rahasia123").await?;
+    assert_eq!(mitra.get("/agency").await?.status, StatusCode::OK);
+
+    admin
+        .post_form(
+            &format!("/admin/users/{user_id}/edit"),
+            &[
+                ("name", "Mitra Baru"),
+                ("email", "mitra@contoh.id"),
+                ("phone", "081277770000"),
+                ("role_agency", "1"),
+                ("status", "inactive"),
+            ],
+        )
+        .await?;
+    let kicked = mitra.get("/agency").await?;
+    assert_eq!(
+        kicked.location(),
+        Some("/login"),
+        "sesi pengguna nonaktif harus berakhir"
+    );
+    let mut retry = TestApp::new_from(&admin);
+    let denied = retry.login("mitra@contoh.id", "rahasia123").await?;
+    assert!(denied.body.contains("Akun Anda dinonaktifkan"));
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_cannot_lock_out_own_account(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    let admin_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind(ADMIN_EMAIL)
+        .fetch_one(&pool)
+        .await?;
+    let response = admin
+        .post_form(
+            &format!("/admin/users/{admin_id}/edit"),
+            &[
+                ("name", "Admin"),
+                ("email", ADMIN_EMAIL),
+                ("phone", "081200000009"),
+                ("role_visitor", "1"),
+                ("status", "inactive"),
+            ],
+        )
+        .await?;
+    assert!(
+        response
+            .body
+            .contains("Anda tidak dapat mencabut peran admin dari akun sendiri")
+    );
+    assert!(
+        response
+            .body
+            .contains("Anda tidak dapat menonaktifkan akun sendiri")
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn reconciliation_flags_tampered_ledger_once(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    assert!(db::reports::reconcile(&pool).await?.is_empty());
+
+    sqlx::query(
+        "INSERT INTO wallet_ledgers (entry_key, debit_account, credit_account, amount_idr, ref_type, ref_id)
+         VALUES ('MANUAL:1', 'external:midtrans', 'escrow:hold', 1000, 'order', 0)",
+    )
+    .execute(&pool)
+    .await?;
+    let mismatches = db::reports::reconcile(&pool).await?;
+    assert_eq!(mismatches.len(), 1);
+    let dashboard = admin.get("/admin").await?;
+    assert!(dashboard.body.contains("Peringatan rekonsiliasi ledger"));
+
+    let state = admin.state()?;
+    web::jobs::run_once(&state).await?;
+    web::jobs::run_once(&state).await?;
+    let alerts: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM notifications WHERE kind = 'ledger_mismatch'")
+            .fetch_one(&pool)
+            .await?;
+    assert_eq!(alerts, 1, "admin hanya diberi tahu sekali per hari");
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn wallet_ledger_shows_running_balance(pool: PgPool) -> TestResult {
+    let mut visitor = TestApp::new(pool.clone()).await?;
+    visitor
+        .post_form(
+            "/register",
+            &visitor_registration("budi@contoh.id", "081234567890"),
+        )
+        .await?;
+    let visitor_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = 'budi@contoh.id'")
+        .fetch_one(&pool)
+        .await?;
+    sqlx::query(
+        "INSERT INTO wallet_ledgers (entry_key, debit_account, credit_account, amount_idr, ref_type, ref_id, description)
+         VALUES ('T:1', 'escrow:hold', $1, 750000, 'order', 1, 'Dana dikembalikan'),
+                ('T:2', $1, 'external:bank_out', 250000, 'refund', 1, 'Refund ditransfer')",
+    )
+    .bind(format!("customer:{visitor_id}:refundable"))
+    .execute(&pool)
+    .await?;
+    let page = visitor.get("/wallet-ledger").await?;
+    assert!(page.body.contains("Rp 500.000"));
+    assert!(page.body.contains("Refund ditransfer"));
+    Ok(())
+}

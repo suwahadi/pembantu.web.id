@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT account AS \"account!\", SUM(delta)::bigint AS \"balance!\" FROM (\n               SELECT credit_account AS account, amount_idr AS delta FROM wallet_ledgers\n               UNION ALL\n               SELECT debit_account, -amount_idr FROM wallet_ledgers\n           ) movements\n           GROUP BY account ORDER BY account",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "balance!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "75f89cfd9150457e4c8ee711383544c63451cc31af76e10aad8bf80ba5819d6f"
+}

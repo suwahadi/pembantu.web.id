@@ -1,0 +1,29 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<form method="get" action="/admin/audit-logs" class="mb-4 flex flex-wrap items-end gap-3">
+  <div><label for="action" class="field-label">Aksi</label><input id="action" name="action" value="{{ query.action }}" placeholder="dispute" class="field-input"></div>
+  <div><label for="entity" class="field-label">Entitas</label>
+    <select id="entity" name="entity" class="field-input"><option value="">Semua</option>{% for entity in ["order", "contract", "dispute", "refund", "payout", "worker", "agency", "bank_account", "user"] %}<option value="{{ entity }}" {% if query.is_entity(entity) %}selected{% endif %}>{{ entity }}</option>{% endfor %}</select></div>
+  <div><label for="actor" class="field-label">Aktor</label><input id="actor" name="actor" value="{{ query.actor }}" placeholder="Nama atau email" class="field-input"></div>
+  <button type="submit" class="btn-secondary">Terapkan</button>
+</form>
+<section class="card overflow-x-auto">
+  <table class="min-w-full text-xs">
+    <thead class="border-b border-gray-200 bg-gray-50 text-left uppercase text-gray-500">
+      <tr><th class="px-4 py-2">Waktu</th><th class="px-4 py-2">Aksi</th><th class="px-4 py-2">Entitas</th><th class="px-4 py-2">Aktor</th><th class="px-4 py-2">Detail</th></tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for row in rows %}
+      <tr>
+        <td class="whitespace-nowrap px-4 py-2 text-gray-500">{{ time(row.created_at) }}</td>
+        <td class="px-4 py-2 font-mono text-gray-800">{{ row.action }}</td>
+        <td class="px-4 py-2 text-gray-600">{{ row.entity_type }} #{{ row.entity_id }}</td>
+        <td class="px-4 py-2 text-gray-600">{% if let Some(name) = row.actor_name %}{{ name }}{% else %}Sistem{% endif %}{% if let Some(role) = row.actor_role %} <span class="text-gray-400">({{ role }})</span>{% endif %}</td>
+        <td class="max-w-md truncate px-4 py-2 font-mono text-gray-500" title="{{ row.detail() }}">{{ row.detail() }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if rows.is_empty() %}<p class="px-6 py-10 text-center text-sm text-gray-500">Tidak ada catatan.</p>{% endif %}
+</section>
+{% endblock %}

@@ -877,3 +877,29 @@ async fn dispute_window_closes_after_completion(pool: PgPool) -> TestResult {
     assert_eq!(count(&pool, "SELECT count(*) FROM disputes").await?, 0);
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn notifications_reach_visitor_and_reset_after_reading(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.create_order().await?;
+    let orders = scenario.visitor.get("/pesanan").await?;
+    assert!(orders.body.contains("aria-label=\"Notifikasi\""));
+    assert!(
+        orders.body.contains(">1</span>"),
+        "badge notifikasi belum dibaca harus tampil"
+    );
+    let page = scenario.visitor.get("/notifikasi").await?;
+    assert!(page.body.contains("Kontrak disetujui"));
+    assert!(page.body.contains(&format!("/pembayaran/{code}")));
+    let unread: i64 = sqlx::query_scalar("SELECT count(*) FROM notifications n JOIN users u ON u.id = n.user_id WHERE u.email = 'budi@contoh.id' AND read_at IS NULL")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(unread, 0);
+    let agency_page = scenario.agency.get("/notifikasi").await?;
+    assert!(
+        agency_page
+            .body
+            .contains("Kontrak baru menunggu persetujuan")
+    );
+    Ok(())
+}

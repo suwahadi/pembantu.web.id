@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             (SELECT COALESCE(SUM(total_idr), 0)::bigint FROM orders WHERE status NOT IN ('pending_payment', 'cancelled')) AS \"gmv!\",\n             (SELECT (COALESCE(SUM(CASE WHEN credit_account = 'platform:revenue' THEN amount_idr END), 0)\n                    - COALESCE(SUM(CASE WHEN debit_account = 'platform:revenue' THEN amount_idr END), 0))::bigint\n              FROM wallet_ledgers) AS \"platform_revenue!\",\n             (SELECT COALESCE(SUM(amount_idr), 0)::bigint FROM escrow_holds WHERE status = 'hold') AS \"escrow_held!\",\n             (SELECT count(*) FROM disputes WHERE status IN ('open', 'investigating')) AS \"open_disputes!\",\n             (SELECT count(*) FROM refunds WHERE status IN ('queued', 'processing')) AS \"pending_refunds!\",\n             (SELECT COALESCE(SUM(amount_idr), 0)::bigint FROM refunds WHERE status IN ('queued', 'processing')) AS \"pending_refund_amount!\",\n             (SELECT count(*) FROM payouts WHERE status IN ('queued', 'processing', 'failed')) AS \"pending_payouts!\",\n             (SELECT COALESCE(SUM(amount_idr), 0)::bigint FROM payouts WHERE status IN ('queued', 'processing', 'failed')) AS \"pending_payout_amount!\",\n             (SELECT count(*) FROM orders) AS \"orders_total!\",\n             (SELECT count(*) FROM orders WHERE status IN ('paid_escrow', 'in_progress', 'completed_by_agency', 'completed', 'disputed')) AS \"orders_active!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "gmv!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "platform_revenue!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "escrow_held!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "open_disputes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "pending_refunds!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "pending_refund_amount!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "pending_payouts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "pending_payout_amount!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "orders_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "orders_active!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a13a5e920eaa05a8c6c4a32fa61ce050fea58f399b2c220560eeff04d58e3857"
+}

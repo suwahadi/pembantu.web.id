@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH balances AS (\n               SELECT account, SUM(delta)::bigint AS balance FROM (\n                   SELECT credit_account AS account, amount_idr AS delta FROM wallet_ledgers\n                   UNION ALL SELECT debit_account, -amount_idr FROM wallet_ledgers) m\n               GROUP BY account),\n           expected AS (\n               SELECT 'agency:' || agency_id || ':payable' AS account, SUM(amount_idr)::bigint AS amount\n               FROM payouts WHERE status IN ('queued', 'processing', 'failed') GROUP BY agency_id\n               UNION ALL\n               SELECT 'customer:' || payee_user_id || ':refundable', SUM(amount_idr)::bigint\n               FROM refunds WHERE status IN ('queued', 'processing') GROUP BY payee_user_id)\n           SELECT COALESCE(b.account, e.account) AS \"account!\", COALESCE(e.amount, 0)::bigint AS \"expected!\",\n                  COALESCE(b.balance, 0)::bigint AS \"actual!\"\n           FROM balances b FULL OUTER JOIN expected e ON e.account = b.account\n           WHERE (COALESCE(b.account, e.account) LIKE 'agency:%' OR COALESCE(b.account, e.account) LIKE 'customer:%')\n             AND COALESCE(e.amount, 0) <> COALESCE(b.balance, 0)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "expected!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "actual!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "ea1b00a23c3cea150a3c4af50373a2ece1441022bdb0d1400bac4d6da5bd7bc1"
+}

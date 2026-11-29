@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(SUM(amount_idr), 0)::bigint AS \"held!\" FROM escrow_holds WHERE status = 'hold'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "450bc434c0f1caa74e7237bb1c3004fb5d8b95cfe38b4ebaf614f5ca1b0e96f7"
+}

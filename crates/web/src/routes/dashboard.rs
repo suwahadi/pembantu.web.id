@@ -1,7 +1,9 @@
 use askama::Template;
 use axum::extract::State;
 use axum::response::Html;
+use db::admin::{self, StatusCount};
 use db::agencies::{self, AgencySummary};
+use db::reports::{self, Metrics, Mismatch};
 use db::stats::{self, AdminOverview};
 
 use crate::error::AppResult;
@@ -21,6 +23,9 @@ struct AgencyDashboardPage {
 struct AdminDashboardPage {
     ctx: PageContext,
     overview: AdminOverview,
+    metrics: Metrics,
+    counts: Vec<StatusCount>,
+    mismatches: Vec<Mismatch>,
 }
 
 pub async fn agency(
@@ -42,5 +47,8 @@ pub async fn admin(
     render(&AdminDashboardPage {
         ctx: member.page("Dashboard Admin").await?,
         overview,
+        metrics: reports::metrics(&state.pool).await?,
+        counts: admin::order_status_counts(&state.pool).await?,
+        mismatches: reports::reconcile(&state.pool).await?,
     })
 }

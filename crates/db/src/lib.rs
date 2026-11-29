@@ -15,6 +15,7 @@ pub mod media;
 pub mod notifications;
 pub mod orders;
 pub mod payments;
+pub mod reports;
 pub mod reviews;
 pub mod seed;
 pub mod stats;

@@ -1,5 +1,6 @@
 mod admin;
 mod admin_orders;
+mod admin_reports;
 mod admin_users;
 mod agency;
 mod agency_orders;
@@ -170,6 +171,8 @@ fn page_routes() -> Router<AppState> {
             post(admin_orders::payment_check),
         )
         .route("/admin/escrow", get(admin_orders::escrow_index))
+        .route("/admin/wallet-ledger", get(admin_reports::ledger))
+        .route("/admin/audit-logs", get(admin_reports::audit))
         .route("/admin/disputes", get(disputes::index))
         .route("/admin/disputes/{id}", get(disputes::show))
         .route(

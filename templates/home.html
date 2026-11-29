@@ -5,7 +5,7 @@
     <span class="badge bg-white/15 text-white">Pembayaran aman dengan escrow</span>
     <h1 class="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Temukan tenaga kerja rumah tangga terpercaya dari agency terverifikasi</h1>
     <p class="mt-4 text-brand-100">Dana Anda ditahan di escrow dan baru diteruskan ke agency setelah pekerjaan selesai. Ada kendala? Ajukan dispute dan admin kami akan membantu.</p>
-    <form method="get" action="/cari" class="mt-8 grid gap-3 rounded-2xl bg-white p-3 sm:grid-cols-[1fr_1fr_auto]">
+    <form method="get" action="/cari" class="mt-8 grid gap-3 rounded-2xl bg-white p-3 sm:grid-cols-[minmax(0,1fr)_1fr_auto]">
       <select name="kategori" class="field-input border-0 text-gray-700 shadow-none" aria-label="Kategori">
         <option value="">Semua kategori</option>
         {% for category in categories %}<option value="{{ category.slug }}">{{ category.name }}</option>{% endfor %}

@@ -1,25 +1,41 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-<div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-5">
-  <div class="card p-6">
-    <p class="text-sm text-gray-500">Total Pengguna</p>
-    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ overview.total_users }}</p>
-  </div>
-  <div class="card p-6">
-    <p class="text-sm text-gray-500">Pencari Jasa</p>
-    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ overview.visitors }}</p>
-  </div>
-  <div class="card p-6">
-    <p class="text-sm text-gray-500">Agency</p>
-    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ overview.agencies }}</p>
-  </div>
-  <div class="card p-6">
-    <p class="text-sm text-gray-500">Agency Menunggu Verifikasi</p>
-    <p class="mt-2 text-3xl font-semibold text-warning-600">{{ overview.agencies_pending }}</p>
-  </div>
-  <div class="card p-6">
-    <p class="text-sm text-gray-500">Tenaga Kerja Menunggu Verifikasi</p>
-    <p class="mt-2 text-3xl font-semibold text-warning-600">{{ overview.workers_pending }}</p>
-  </div>
+{% if !mismatches.is_empty() %}
+<section class="mb-6 rounded-xl border border-error-100 bg-error-50 p-5 text-sm text-error-700">
+  <h2 class="font-semibold">Peringatan rekonsiliasi ledger</h2>
+  <ul class="mt-2 space-y-1">
+    {% for mismatch in mismatches %}<li>{{ mismatch.check }}: seharusnya {{ mismatch.expected_text() }}, tercatat {{ mismatch.actual_text() }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+<div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="card p-6"><p class="text-sm text-gray-500">GMV (order dibayar)</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ Metrics::money(metrics.gmv) }}</p></div>
+  <div class="card p-6"><p class="text-sm text-gray-500">Pendapatan platform</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ Metrics::money(metrics.platform_revenue) }}</p></div>
+  <div class="card p-6"><p class="text-sm text-gray-500">Escrow ditahan</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ Metrics::money(metrics.escrow_held) }}</p></div>
+  <div class="card p-6"><p class="text-sm text-gray-500">Order aktif / total</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ metrics.orders_active }} / {{ metrics.orders_total }}</p></div>
+</div>
+<div class="mt-6 grid gap-6 sm:grid-cols-3">
+  <a href="/admin/disputes" class="card p-6 hover:shadow-theme-md"><p class="text-sm text-gray-500">Dispute terbuka</p><p class="mt-2 text-2xl font-semibold text-warning-600">{{ metrics.open_disputes }}</p></a>
+  <a href="/admin/refunds?status=queued" class="card p-6 hover:shadow-theme-md"><p class="text-sm text-gray-500">Refund menunggu</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ metrics.pending_refunds }}</p><p class="text-sm text-gray-500">{{ Metrics::money(metrics.pending_refund_amount) }}</p></a>
+  <a href="/admin/payouts?status=queued" class="card p-6 hover:shadow-theme-md"><p class="text-sm text-gray-500">Payout menunggu</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ metrics.pending_payouts }}</p><p class="text-sm text-gray-500">{{ Metrics::money(metrics.pending_payout_amount) }}</p></a>
+</div>
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card p-6">
+    <h2 class="font-semibold text-gray-900">Order per status</h2>
+    <ul class="mt-3 divide-y divide-gray-100 text-sm">
+      {% for count in counts %}<li class="flex justify-between py-2"><a href="/admin/orders?status={{ count.status }}" class="text-gray-700 hover:text-brand-600">{{ count.label() }}</a><span class="font-semibold text-gray-900">{{ count.count }}</span></li>{% endfor %}
+    </ul>
+    {% if counts.is_empty() %}<p class="mt-3 text-sm text-gray-500">Belum ada order.</p>{% endif %}
+  </section>
+  <section class="card p-6">
+    <h2 class="font-semibold text-gray-900">Pengguna &amp; verifikasi</h2>
+    <dl class="mt-3 grid grid-cols-2 gap-4 text-sm">
+      <div><dt class="text-gray-500">Total pengguna</dt><dd class="text-xl font-semibold text-gray-900">{{ overview.total_users }}</dd></div>
+      <div><dt class="text-gray-500">Pencari jasa</dt><dd class="text-xl font-semibold text-gray-900">{{ overview.visitors }}</dd></div>
+      <div><dt class="text-gray-500">Agency</dt><dd class="text-xl font-semibold text-gray-900">{{ overview.agencies }}</dd></div>
+      <div><dt class="text-gray-500">Agency menunggu verifikasi</dt><dd class="text-xl font-semibold text-warning-600"><a href="/admin/agencies">{{ overview.agencies_pending }}</a></dd></div>
+      <div><dt class="text-gray-500">Tenaga kerja menunggu verifikasi</dt><dd class="text-xl font-semibold text-warning-600"><a href="/admin/workers">{{ overview.workers_pending }}</a></dd></div>
+    </dl>
+  </section>
 </div>
 {% endblock %}

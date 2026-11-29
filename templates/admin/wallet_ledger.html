@@ -1,0 +1,42 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+  <div>
+    <form method="get" action="/admin/wallet-ledger" class="mb-4 flex flex-wrap items-end gap-3">
+      <div><label for="account" class="field-label">Akun</label><input id="account" name="account" value="{{ query.account }}" placeholder="escrow:hold" class="field-input"></div>
+      <div><label for="ref_type" class="field-label">Referensi</label>
+        <select id="ref_type" name="ref_type" class="field-input"><option value="">Semua</option>{% for kind in ["order", "refund", "payout"] %}<option value="{{ kind }}" {% if query.is_ref_type(kind) %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></div>
+      <div><label for="from" class="field-label">Dari</label><input id="from" name="from" type="date" value="{{ query.from }}" class="field-input"></div>
+      <div><label for="to" class="field-label">Sampai</label><input id="to" name="to" type="date" value="{{ query.to }}" class="field-input"></div>
+      <button type="submit" class="btn-secondary">Terapkan</button>
+    </form>
+    <section class="card overflow-x-auto">
+      <table class="min-w-full text-xs">
+        <thead class="border-b border-gray-200 bg-gray-50 text-left uppercase text-gray-500">
+          <tr><th class="px-4 py-2">Waktu</th><th class="px-4 py-2">Entry</th><th class="px-4 py-2">Dari</th><th class="px-4 py-2">Ke</th><th class="px-4 py-2 text-right">Nominal</th></tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for entry in ledger %}
+          <tr>
+            <td class="whitespace-nowrap px-4 py-2 text-gray-500">{{ time(entry.created_at) }}</td>
+            <td class="px-4 py-2 font-mono text-gray-700">{{ entry.entry_key }}{% if let Some(description) = entry.description %}<p class="font-sans text-gray-400">{{ description }}</p>{% endif %}</td>
+            <td class="px-4 py-2 font-mono text-gray-600">{{ entry.debit_account }}</td>
+            <td class="px-4 py-2 font-mono text-gray-600">{{ entry.credit_account }}</td>
+            <td class="whitespace-nowrap px-4 py-2 text-right text-gray-900">{{ entry.amount() }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if ledger.is_empty() %}<p class="px-6 py-10 text-center text-sm text-gray-500">Tidak ada entri.</p>{% endif %}
+    </section>
+  </div>
+  <section class="card h-fit p-5">
+    <h2 class="font-semibold text-gray-900">Saldo Akun</h2>
+    <ul class="mt-3 divide-y divide-gray-100 text-sm">
+      {% for balance in balances %}
+      <li class="flex justify-between gap-3 py-2"><a href="?account={{ balance.account }}" class="font-mono text-xs text-brand-600 hover:underline">{{ balance.account }}</a><span class="text-gray-900">{{ balance.balance_text() }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}
