@@ -104,14 +104,14 @@ pub async fn list_refunds(
     let status = status.map(RefundStatus::code);
     let rows = sqlx::query_as!(
         TransferRow,
-        "SELECT r.id, o.code AS order_code, u.name AS payee_name, r.status, r.amount_idr,
+        r#"SELECT r.id, o.code AS order_code, u.name AS payee_name, r.status, r.amount_idr,
                 r.bank_name_snapshot AS bank_name, r.account_no_snapshot AS account_no,
                 r.account_name_snapshot AS account_name, r.transfer_ref, r.proof_file_path, r.admin_note AS note,
                 r.paid_at, r.created_at,
                 NOT EXISTS (SELECT 1 FROM disputes d WHERE d.id = r.dispute_id AND d.decision = 'partial') AS "cancellable!"
          FROM refunds r JOIN orders o ON o.id = r.order_id JOIN users u ON u.id = r.payee_user_id
          WHERE ($1::text IS NULL OR r.status = $1)
-         ORDER BY (r.status IN ('queued', 'processing')) DESC, r.created_at",
+         ORDER BY (r.status IN ('queued', 'processing')) DESC, r.created_at"#,
         status
     )
     .fetch_all(pool)
@@ -126,13 +126,13 @@ pub async fn list_payouts(
     let status = status.map(PayoutStatus::code);
     let rows = sqlx::query_as!(
         TransferRow,
-        "SELECT p.id, o.code AS order_code, a.company_name AS payee_name, p.status, p.amount_idr,
+        r#"SELECT p.id, o.code AS order_code, a.company_name AS payee_name, p.status, p.amount_idr,
                 p.bank_name_snapshot AS bank_name, p.account_no_snapshot AS account_no,
                 p.account_name_snapshot AS account_name, p.transfer_ref, p.proof_file_path,
                 COALESCE(p.failure_reason, p.admin_note) AS note, p.paid_at, p.created_at, false AS "cancellable!"
          FROM payouts p JOIN orders o ON o.id = p.order_id JOIN agencies a ON a.id = p.agency_id
          WHERE ($1::text IS NULL OR p.status = $1)
-         ORDER BY (p.status IN ('queued', 'processing', 'failed')) DESC, p.created_at",
+         ORDER BY (p.status IN ('queued', 'processing', 'failed')) DESC, p.created_at"#,
         status
     )
     .fetch_all(pool)
@@ -143,13 +143,13 @@ pub async fn list_payouts(
 pub async fn refunds_for_order(pool: &PgPool, order_id: i64) -> Result<Vec<TransferRow>, DbError> {
     let rows = sqlx::query_as!(
         TransferRow,
-        "SELECT r.id, o.code AS order_code, u.name AS payee_name, r.status, r.amount_idr,
+        r#"SELECT r.id, o.code AS order_code, u.name AS payee_name, r.status, r.amount_idr,
                 r.bank_name_snapshot AS bank_name, r.account_no_snapshot AS account_no,
                 r.account_name_snapshot AS account_name, r.transfer_ref, r.proof_file_path, r.admin_note AS note,
                 r.paid_at, r.created_at,
                 NOT EXISTS (SELECT 1 FROM disputes d WHERE d.id = r.dispute_id AND d.decision = 'partial') AS "cancellable!"
          FROM refunds r JOIN orders o ON o.id = r.order_id JOIN users u ON u.id = r.payee_user_id
-         WHERE r.order_id = $1 ORDER BY r.id",
+         WHERE r.order_id = $1 ORDER BY r.id"#,
         order_id
     )
     .fetch_all(pool)
@@ -160,12 +160,12 @@ pub async fn refunds_for_order(pool: &PgPool, order_id: i64) -> Result<Vec<Trans
 pub async fn payouts_for_order(pool: &PgPool, order_id: i64) -> Result<Vec<TransferRow>, DbError> {
     let rows = sqlx::query_as!(
         TransferRow,
-        "SELECT p.id, o.code AS order_code, a.company_name AS payee_name, p.status, p.amount_idr,
+        r#"SELECT p.id, o.code AS order_code, a.company_name AS payee_name, p.status, p.amount_idr,
                 p.bank_name_snapshot AS bank_name, p.account_no_snapshot AS account_no,
                 p.account_name_snapshot AS account_name, p.transfer_ref, p.proof_file_path,
                 COALESCE(p.failure_reason, p.admin_note) AS note, p.paid_at, p.created_at, false AS "cancellable!"
          FROM payouts p JOIN orders o ON o.id = p.order_id JOIN agencies a ON a.id = p.agency_id
-         WHERE p.order_id = $1 ORDER BY p.id",
+         WHERE p.order_id = $1 ORDER BY p.id"#,
         order_id
     )
     .fetch_all(pool)
