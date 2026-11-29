@@ -40,6 +40,15 @@ pub async fn run_once(state: &AppState) -> Result<(), JobError> {
     if expired > 0 {
         tracing::info!(expired, "kontrak kedaluwarsa diproses");
     }
+    let business = state.config.business;
+    let confirmed = db::flow::auto_confirm_due(&state.pool, business.auto_confirm_hours).await?;
+    if confirmed > 0 {
+        tracing::info!(confirmed, "order dikonfirmasi otomatis");
+    }
+    let released = db::flow::auto_release_due(&state.pool, business.dispute_window_hours).await?;
+    if released > 0 {
+        tracing::info!(released, "escrow dilepas otomatis");
+    }
     reconcile_pending(state).await;
     lock.release().await?;
     Ok(())

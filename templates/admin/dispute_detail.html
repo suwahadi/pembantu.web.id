@@ -1,0 +1,71 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<a href="/admin/disputes" class="text-sm text-gray-500 hover:text-brand-600">&larr; Semua dispute</a>
+<div class="mt-4 grid gap-6 lg:grid-cols-[1fr_380px]">
+  <div class="space-y-6">
+    <section class="card p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-sm text-gray-500">Order {{ dispute.order_code }} &middot; {{ dispute.order_status_label() }}</p>
+          <h2 class="mt-1 text-lg font-semibold text-gray-900">{{ dispute.worker_name }} &middot; {{ dispute.agency_name }}</h2>
+          <p class="text-sm text-gray-500">Pengunjung: {{ dispute.visitor_name }} ({{ dispute.visitor_email }})</p>
+        </div>
+        <span class="badge bg-warning-50 px-3 py-1 text-sm text-warning-700">{{ dispute.status_label() }}</span>
+      </div>
+      <h3 class="mt-6 font-semibold text-gray-900">Keluhan</h3>
+      <p class="mt-2 whitespace-pre-line text-sm text-gray-700">{{ dispute.complaint }}</p>
+      {% if !dispute.evidence.is_empty() %}
+      <h3 class="mt-6 font-semibold text-gray-900">Bukti</h3>
+      <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {% for file in dispute.evidence %}
+        <a href="/media/private/{{ file.file_path }}" target="_blank" class="block overflow-hidden rounded-xl border border-gray-200">
+          {% if file.is_image() %}<img src="/media/private/{{ file.file_path }}" alt="Bukti" class="h-32 w-full object-cover">{% else %}<div class="flex h-32 items-center justify-center bg-gray-50 text-sm font-medium text-gray-600">PDF</div>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    {% if !dispute.is_active() %}
+    <section class="card p-6 text-sm">
+      <h3 class="font-semibold text-gray-900">Keputusan</h3>
+      <p class="mt-2 text-gray-700">{{ dispute.decision_label() }}</p>
+      {% if dispute.decision.is_some() %}<p class="mt-1 text-gray-600">Refund {{ dispute.refund_amount() }} &middot; diteruskan {{ dispute.release_amount() }}</p>{% endif %}
+      {% if let Some(note) = dispute.resolution_note %}<p class="mt-2 whitespace-pre-line text-gray-600">{{ note }}</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+  <aside class="space-y-4">
+    {% if dispute.is_open() %}
+    <form method="post" action="/admin/disputes/{{ dispute.id }}/investigate" class="card p-5">
+      <button type="submit" class="btn-secondary w-full">Tandai Sedang Ditinjau</button>
+    </form>
+    {% endif %}
+    {% if dispute.is_active() %}
+    <form method="post" action="/admin/disputes/{{ dispute.id }}/decide" class="card space-y-4 p-6" x-data="{ decision: '{{ form.decision }}' }">
+      <h3 class="font-semibold text-gray-900">Putuskan Dispute</h3>
+      <p class="text-sm text-gray-500">Nilai escrow: <span class="font-semibold text-gray-900">{{ dispute.total() }}</span></p>
+      <div class="space-y-2 text-sm">
+        <label class="flex items-center gap-2"><input type="radio" name="decision" value="full_refund" x-model="decision" class="text-brand-500"> Refund penuh ke pengunjung</label>
+        <label class="flex items-center gap-2"><input type="radio" name="decision" value="full_release" x-model="decision" class="text-brand-500"> Teruskan dana ke agency</label>
+        <label class="flex items-center gap-2"><input type="radio" name="decision" value="partial" x-model="decision" class="text-brand-500"> Bagi dana (refund sebagian)</label>
+        <label class="flex items-center gap-2"><input type="radio" name="decision" value="reject" x-model="decision" class="text-brand-500"> Tolak dispute</label>
+      </div>
+      {% call forms::field_error(errors, "decision") %}{% endcall %}
+      <div x-show="decision === 'partial'" x-cloak>
+        <label for="refund_amount" class="field-label">Nominal refund ke pengunjung (Rp)</label>
+        <input id="refund_amount" name="refund_amount" inputmode="numeric" value="{{ form.refund_amount }}" class="field-input{% call forms::invalid_class(errors, "refund_amount") %}{% endcall %}">
+        {% call forms::field_error(errors, "refund_amount") %}{% endcall %}
+        <p class="mt-1 text-xs text-gray-500">Sisa dana diteruskan ke agency setelah dipotong biaya platform.</p>
+      </div>
+      <div>
+        <label for="note" class="field-label">Catatan keputusan</label>
+        <textarea id="note" name="note" rows="4" class="field-input{% call forms::invalid_class(errors, "note") %}{% endcall %}">{{ form.note }}</textarea>
+        {% call forms::field_error(errors, "note") %}{% endcall %}
+      </div>
+      <button type="submit" class="btn-primary w-full" x-on:click="if (!confirm('Simpan keputusan ini? Keputusan tidak dapat diubah.')) $event.preventDefault()">Simpan Keputusan</button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

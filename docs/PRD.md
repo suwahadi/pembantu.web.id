@@ -302,7 +302,7 @@ Invarian yang diuji otomatis dan diperiksa harian oleh job rekonsiliasi:
 - Saldo `agency:{a}:payable` = jumlah payout agency tersebut yang belum `paid`.
 - Saldo `customer:{c}:refundable` = jumlah refund visitor tersebut yang belum `paid` dan belum `cancelled`.
 
-Jika refund dibatalkan, dana dikembalikan ke `escrow:hold` lewat entri pembalik (`REFUND:{id}:CANCEL`) dan order kembali ke `disputed` untuk diputuskan ulang.
+Jika refund dibatalkan, dana dikembalikan ke `escrow:hold` lewat entri pembalik (`REFUND:{id}:CANCEL`) dan order kembali ke `disputed` untuk diputuskan ulang. Pembatalan hanya tersedia untuk refund dari keputusan refund penuh: escrow kembali `hold` dan dispute kembali `investigating`. Refund dari keputusan pembagian dana tidak dapat dibatalkan karena sebagian dana sudah masuk antrean payout agency.
 
 ### 6.6. Pola mutasi
 
@@ -432,6 +432,10 @@ Konvensi:
 | `GET /agency/contracts`, `POST /agency/contracts/{no}/sign`, `POST /agency/contracts/{no}/reject` | Agency | Antrean kontrak masuk |
 | `GET /pesanan`, `/pesanan/{order_code}`, `/pesanan/{order_code}/dispute` | Visitor pemilik | |
 | `GET /wallet-ledger`, `/rekening-bank` | Visitor | |
+| `/agency/orders/{order_code}/start`, `/agency/orders/{order_code}/finish` (POST) | Agency | Mulai dan selesaikan pekerjaan |
+| `/pesanan/{order_code}/confirm` (POST) | Visitor pemilik | Konfirmasi pekerjaan selesai |
+| `/admin/disputes/{id}/investigate`, `/admin/disputes/{id}/decide`, `/admin/refunds/{id}/process|paid|cancel`, `/admin/payouts/{id}/process|paid|failed|retry` (POST) | Admin | Aksi dispute dan transfer manual |
+| `GET /media/private/{folder}/{file}` | Pemilik file dan admin | Bukti dispute dan bukti transfer |
 | `/agency`, `/agency/profile`, `/agency/company`, `/agency/contracts`, `/agency/workers`, `/agency/workers/create`, `/agency/workers/{public_id}/edit`, `/agency/orders`, `/agency/orders/{order_code}`, `/agency/wallet-ledger`, `/agency/bank-accounts` | Agency | |
 | `/admin`, `/admin/profile`, `/admin/users`, `/admin/users/create`, `/admin/users/{id}/edit`, `/admin/agencies`, `/admin/workers`, `/admin/workers/{public_id}`, `/admin/orders`, `/admin/orders/{order_code}`, `/admin/payment`, `/admin/payment/{id}`, `/admin/escrow`, `/admin/disputes`, `/admin/disputes/{id}`, `/admin/refunds`, `/admin/payouts`, `/admin/bank-accounts`, `/admin/wallet-ledger`, `/admin/audit-logs` | Admin | `/admin/refund-queue` dan `/admin/payout-queue` diarahkan dengan 301 |
 | `GET /api/health` | Publik | Memeriksa koneksi database |

@@ -164,7 +164,8 @@ pub async fn worker(
 }
 
 pub async fn worker_photo(State(state): State<AppState>, Path(file): Path<String>) -> Response {
-    let Some(kind) = photo_kind(&file) else {
+    let Some(kind) = super::media::stored_file_kind(&file).filter(|kind| *kind != ImageKind::Pdf)
+    else {
         return StatusPage::not_found().into_response();
     };
     match state
@@ -182,14 +183,6 @@ pub async fn worker_photo(State(state): State<AppState>, Path(file): Path<String
             .into_response(),
         Err(_) => (StatusCode::NOT_FOUND, StatusPage::not_found()).into_response(),
     }
-}
-
-fn photo_kind(file: &str) -> Option<ImageKind> {
-    let (stem, extension) = file.rsplit_once('.')?;
-    let valid_stem = !stem.is_empty() && stem.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
-    valid_stem
-        .then(|| ImageKind::from_extension(extension))
-        .flatten()
 }
 
 fn non_empty(value: &str) -> Option<String> {
@@ -224,12 +217,5 @@ mod tests {
             query.page_url(3),
             "/cari?kategori=babysitter&q=ibu%20sari&halaman=3"
         );
-    }
-
-    #[test]
-    fn only_generated_photo_names_are_served() {
-        assert_eq!(photo_kind("3f2a-11.jpg"), Some(ImageKind::Jpeg));
-        assert_eq!(photo_kind("../etc.png"), None);
-        assert_eq!(photo_kind("payload.php"), None);
     }
 }

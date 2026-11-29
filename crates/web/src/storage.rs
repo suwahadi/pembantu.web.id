@@ -4,6 +4,9 @@ use std::path::{Component, Path, PathBuf};
 use domain::upload::ImageKind;
 
 pub const WORKER_PHOTO_DIR: &str = "workers";
+pub const EVIDENCE_DIR: &str = "evidence";
+pub const PROOF_DIR: &str = "proofs";
+pub const PRIVATE_DIRS: [&str; 2] = [EVIDENCE_DIR, PROOF_DIR];
 
 #[derive(Debug, Clone)]
 pub struct Storage {

@@ -73,6 +73,8 @@ pub struct OrderDetail {
     pub platform_fee_idr: i64,
     pub total_idr: i64,
     pub created_at: DateTime<Utc>,
+    pub completed_by_agency_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<DateTime<Utc>>,
     pub payment: Option<ActivePayment>,
     pub events: Vec<OrderEventRow>,
 }
@@ -117,6 +119,29 @@ impl OrderDetail {
             .and_then(Value::as_i64)
             .and_then(|amount| MoneyIdr::new(amount).ok())
             .unwrap_or_default()
+    }
+
+    pub fn can_open_dispute(&self, window_hours: i64, now: DateTime<Utc>) -> bool {
+        match self.order_status() {
+            Some(OrderStatus::Completed) => self
+                .completed_at
+                .is_some_and(|completed| completed + chrono::Duration::hours(window_hours) > now),
+            Some(status) => status.is_disputable(),
+            None => false,
+        }
+    }
+
+    pub fn dispute_deadline(&self, window_hours: i64) -> Option<DateTime<Utc>> {
+        (self.order_status() == Some(OrderStatus::Completed))
+            .then(|| {
+                self.completed_at
+                    .map(|completed| completed + chrono::Duration::hours(window_hours))
+            })
+            .flatten()
+    }
+
+    pub fn is_status(&self, code: &str) -> bool {
+        self.status == code
     }
 
     pub fn has_pending_charge(&self) -> bool {
@@ -212,7 +237,7 @@ pub async fn find(pool: &PgPool, scope: Scope, code: &str) -> Result<Option<Orde
                   w.name AS worker_name, w.photo_path AS worker_photo, c.name AS category_name, ct.contract_no,
                   ct.scheme, l.city AS "city?", ct.location_address, ct.scope_of_work, ct.work_days, ct.work_hours,
                   o.start_date, o.end_date, ct.pricing_snapshot, o.subtotal_idr, o.platform_fee_idr, o.total_idr,
-                  o.created_at
+                  o.created_at, o.completed_by_agency_at, o.completed_at
            FROM orders o
            JOIN users u ON u.id = o.visitor_user_id
            JOIN agencies a ON a.id = o.agency_id
@@ -258,6 +283,8 @@ pub async fn find(pool: &PgPool, scope: Scope, code: &str) -> Result<Option<Orde
         platform_fee_idr: row.platform_fee_idr,
         total_idr: row.total_idr,
         created_at: row.created_at,
+        completed_by_agency_at: row.completed_by_agency_at,
+        completed_at: row.completed_at,
         payment: active_payment(pool, row.id).await?,
         events: events::timeline(pool, row.id).await?,
     }))

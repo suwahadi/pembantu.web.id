@@ -48,11 +48,24 @@ pub struct TransferRow {
     pub note: Option<String>,
     pub paid_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
+    pub cancellable: bool,
 }
 
 impl TransferRow {
     pub fn amount(&self) -> MoneyIdr {
         MoneyIdr::new(self.amount_idr).unwrap_or_default()
+    }
+
+    pub fn refund_status_label(&self) -> &'static str {
+        refund_status_label(&self.status)
+    }
+
+    pub fn payout_status_label(&self) -> &'static str {
+        payout_status_label(&self.status)
+    }
+
+    pub fn is_status(&self, code: &str) -> bool {
+        self.status == code
     }
 
     pub fn has_bank(&self) -> bool {
@@ -94,7 +107,8 @@ pub async fn list_refunds(
         "SELECT r.id, o.code AS order_code, u.name AS payee_name, r.status, r.amount_idr,
                 r.bank_name_snapshot AS bank_name, r.account_no_snapshot AS account_no,
                 r.account_name_snapshot AS account_name, r.transfer_ref, r.proof_file_path, r.admin_note AS note,
-                r.paid_at, r.created_at
+                r.paid_at, r.created_at,
+                NOT EXISTS (SELECT 1 FROM disputes d WHERE d.id = r.dispute_id AND d.decision = 'partial') AS "cancellable!"
          FROM refunds r JOIN orders o ON o.id = r.order_id JOIN users u ON u.id = r.payee_user_id
          WHERE ($1::text IS NULL OR r.status = $1)
          ORDER BY (r.status IN ('queued', 'processing')) DESC, r.created_at",
@@ -115,7 +129,7 @@ pub async fn list_payouts(
         "SELECT p.id, o.code AS order_code, a.company_name AS payee_name, p.status, p.amount_idr,
                 p.bank_name_snapshot AS bank_name, p.account_no_snapshot AS account_no,
                 p.account_name_snapshot AS account_name, p.transfer_ref, p.proof_file_path,
-                COALESCE(p.failure_reason, p.admin_note) AS note, p.paid_at, p.created_at
+                COALESCE(p.failure_reason, p.admin_note) AS note, p.paid_at, p.created_at, false AS "cancellable!"
          FROM payouts p JOIN orders o ON o.id = p.order_id JOIN agencies a ON a.id = p.agency_id
          WHERE ($1::text IS NULL OR p.status = $1)
          ORDER BY (p.status IN ('queued', 'processing', 'failed')) DESC, p.created_at",
@@ -132,7 +146,8 @@ pub async fn refunds_for_order(pool: &PgPool, order_id: i64) -> Result<Vec<Trans
         "SELECT r.id, o.code AS order_code, u.name AS payee_name, r.status, r.amount_idr,
                 r.bank_name_snapshot AS bank_name, r.account_no_snapshot AS account_no,
                 r.account_name_snapshot AS account_name, r.transfer_ref, r.proof_file_path, r.admin_note AS note,
-                r.paid_at, r.created_at
+                r.paid_at, r.created_at,
+                NOT EXISTS (SELECT 1 FROM disputes d WHERE d.id = r.dispute_id AND d.decision = 'partial') AS "cancellable!"
          FROM refunds r JOIN orders o ON o.id = r.order_id JOIN users u ON u.id = r.payee_user_id
          WHERE r.order_id = $1 ORDER BY r.id",
         order_id
@@ -148,7 +163,7 @@ pub async fn payouts_for_order(pool: &PgPool, order_id: i64) -> Result<Vec<Trans
         "SELECT p.id, o.code AS order_code, a.company_name AS payee_name, p.status, p.amount_idr,
                 p.bank_name_snapshot AS bank_name, p.account_no_snapshot AS account_no,
                 p.account_name_snapshot AS account_name, p.transfer_ref, p.proof_file_path,
-                COALESCE(p.failure_reason, p.admin_note) AS note, p.paid_at, p.created_at
+                COALESCE(p.failure_reason, p.admin_note) AS note, p.paid_at, p.created_at, false AS "cancellable!"
          FROM payouts p JOIN orders o ON o.id = p.order_id JOIN agencies a ON a.id = p.agency_id
          WHERE p.order_id = $1 ORDER BY p.id",
         order_id

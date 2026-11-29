@@ -1,23 +1,30 @@
 use askama::Template;
 use axum::Form;
-use axum::extract::{Path, State};
+use axum::extract::{Multipart, Path, State};
 use axum::http::HeaderName;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use chrono::{DateTime, Duration, FixedOffset, Utc};
 use db::contracts::{self, ContractRow};
+use db::disputes::{self, DisputeSummary, EvidenceUpload, NewDispute};
 use db::error::ActionError;
 use db::orders::{self, ActivePayment, OrderDetail, OrderRow};
 use db::payments::{self, ChargeRecord};
+use db::transfers::{self, TransferRow};
 use domain::datetime::format_datetime;
+use domain::dispute::{MAX_EVIDENCE_FILES, validate_complaint};
 use domain::status::PaymentStatus;
+use domain::upload::validate_document;
+use domain::validation::FieldErrors;
 use midtrans::{ChargeRequest, Customer, PaymentInstruction, PaymentMethod};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::error::{AppResult, StatusPage};
+use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{Member, VisitorOnly};
+use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
+use crate::storage::EVIDENCE_DIR;
 use crate::views::{PageContext, render};
 
 const JAKARTA_OFFSET_SECONDS: i32 = 7 * 3600;
@@ -120,7 +127,7 @@ fn method_label(instruction: Option<&PaymentInstruction>) -> String {
     }
 }
 
-fn jakarta_text(value: DateTime<Utc>) -> String {
+pub(super) fn jakarta_text(value: DateTime<Utc>) -> String {
     let local = match FixedOffset::east_opt(JAKARTA_OFFSET_SECONDS) {
         Some(offset) => value.with_timezone(&offset).naive_local(),
         None => value.naive_utc(),
@@ -143,6 +150,20 @@ struct OrderPage {
     order: OrderDetail,
     payment: Option<PaymentView>,
     timeline: Vec<(String, String)>,
+    dispute: Option<DisputeSummary>,
+    refunds: Vec<TransferRow>,
+    can_dispute: bool,
+    dispute_deadline: Option<String>,
+}
+
+#[derive(Template)]
+#[template(path = "visitor/dispute.html")]
+struct DisputePage {
+    ctx: PageContext,
+    order: OrderDetail,
+    complaint: String,
+    errors: FieldErrors,
+    max_files: usize,
 }
 
 #[derive(Template)]
@@ -187,8 +208,22 @@ pub async fn show(
     let Some(order) = orders::find_for_visitor(&state.pool, member.user.id, &code).await? else {
         return Ok(StatusPage::not_found().into_response());
     };
-    let payment = order.payment.as_ref().and_then(PaymentView::from_active);
-    let timeline = order
+    let window = i64::from(state.config.business.dispute_window_hours);
+    let page = OrderPage {
+        ctx: member.page(&format!("Pesanan {code}")).await?,
+        payment: order.payment.as_ref().and_then(PaymentView::from_active),
+        timeline: timeline(&order),
+        dispute: disputes::latest_for_order(&state.pool, order.id).await?,
+        refunds: transfers::refunds_for_order(&state.pool, order.id).await?,
+        can_dispute: order.can_open_dispute(window, Utc::now()),
+        dispute_deadline: order.dispute_deadline(window).map(jakarta_text),
+        order,
+    };
+    Ok(render(&page)?.into_response())
+}
+
+pub(super) fn timeline(order: &OrderDetail) -> Vec<(String, String)> {
+    order
         .events
         .iter()
         .map(|event| {
@@ -197,12 +232,105 @@ pub async fn show(
                 event.description.clone().unwrap_or_default(),
             )
         })
-        .collect();
-    let page = OrderPage {
-        ctx: member.page(&format!("Pesanan {code}")).await?,
+        .collect()
+}
+
+pub async fn confirm(
+    State(state): State<AppState>,
+    member: Member<VisitorOnly>,
+    Path(code): Path<String>,
+) -> AppResult<Response> {
+    let result = db::flow::confirm_completion(&state.pool, member.user.id, &code)
+        .await
+        .map(|()| "Terima kasih. Pekerjaan dikonfirmasi selesai.".to_owned());
+    super::flash_result(&member, result, &format!("/pesanan/{code}")).await
+}
+
+pub async fn dispute_form(
+    State(state): State<AppState>,
+    member: Member<VisitorOnly>,
+    Path(code): Path<String>,
+) -> AppResult<Response> {
+    let Some(order) = orders::find_for_visitor(&state.pool, member.user.id, &code).await? else {
+        return Ok(StatusPage::not_found().into_response());
+    };
+    render_dispute(&member, order, String::new(), FieldErrors::new()).await
+}
+
+pub async fn dispute_submit(
+    State(state): State<AppState>,
+    member: Member<VisitorOnly>,
+    Path(code): Path<String>,
+    multipart: Multipart,
+) -> AppResult<Response> {
+    let Some(order) = orders::find_for_visitor(&state.pool, member.user.id, &code).await? else {
+        return Ok(StatusPage::not_found().into_response());
+    };
+    let Ok(upload) = MultipartForm::read(multipart).await else {
+        return Ok(StatusPage::bad_request().into_response());
+    };
+    let complaint_raw = upload.text("complaint");
+    let files = upload.files_named("evidence");
+    let mut checked = Vec::with_capacity(files.len());
+    let mut errors = match validate_complaint(&complaint_raw, files.len()) {
+        Ok(_) => FieldErrors::new(),
+        Err(errors) => errors,
+    };
+    for bytes in &files {
+        match validate_document(bytes) {
+            Ok(kind) => checked.push((kind, *bytes)),
+            Err(error) => errors.add("evidence", error.to_string()),
+        }
+    }
+    if !errors.is_empty() {
+        return render_dispute(&member, order, complaint_raw, errors).await;
+    }
+    let mut stored = Vec::with_capacity(checked.len());
+    for (kind, bytes) in checked {
+        let path = state
+            .storage
+            .save_image(EVIDENCE_DIR, kind, bytes)
+            .await
+            .map_err(AppError::Storage)?;
+        stored.push(EvidenceUpload {
+            file_path: path,
+            mime_type: kind.mime().to_owned(),
+            size_bytes: i64::try_from(bytes.len()).unwrap_or(i64::MAX),
+        });
+    }
+    let opened = disputes::open(
+        &state.pool,
+        NewDispute {
+            visitor_user_id: member.user.id,
+            order_code: &code,
+            complaint: complaint_raw.trim(),
+            evidence: &stored,
+            window_hours: i64::from(state.config.business.dispute_window_hours),
+        },
+    )
+    .await;
+    if opened.is_err() {
+        for file in &stored {
+            state.storage.delete(&file.file_path).await;
+        }
+    }
+    let result =
+        opened.map(|_| "Dispute terkirim. Admin akan meninjau dalam 2 hari kerja.".to_owned());
+    super::flash_result(&member, result, &format!("/pesanan/{code}")).await
+}
+
+async fn render_dispute(
+    member: &Member<VisitorOnly>,
+    order: OrderDetail,
+    complaint: String,
+    errors: FieldErrors,
+) -> AppResult<Response> {
+    let page = DisputePage {
+        ctx: member.page("Ajukan Dispute").await?,
         order,
-        payment,
-        timeline,
+        complaint,
+        errors,
+        max_files: MAX_EVIDENCE_FILES,
     };
     Ok(render(&page)?.into_response())
 }

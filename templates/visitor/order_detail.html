@@ -19,6 +19,18 @@
   </div>
 </div>
 {% endif %}
+{% if order.is_status("completed_by_agency") %}
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-25 px-5 py-4 text-sm text-brand-700">
+  <span>Agency menandai pekerjaan selesai. Konfirmasi jika sudah sesuai, atau ajukan dispute jika ada masalah.</span>
+  <form method="post" action="/pesanan/{{ order.code }}/confirm"><button type="submit" class="btn-primary">Konfirmasi Selesai</button></form>
+</div>
+{% endif %}
+{% if can_dispute %}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-600">
+  <span>Ada masalah dengan pekerjaan ini?{% if let Some(deadline) = dispute_deadline %} Dispute dapat diajukan sampai {{ deadline }}.{% endif %}</span>
+  <a href="/pesanan/{{ order.code }}/dispute" class="btn-secondary">Ajukan Dispute</a>
+</div>
+{% endif %}
 <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
   <div class="space-y-6">
     <section class="card p-6">
@@ -32,18 +44,7 @@
         <div class="sm:col-span-2"><dt class="text-gray-500">Lingkup pekerjaan</dt><dd class="whitespace-pre-line text-gray-900">{{ order.scope_of_work }}</dd></div>
       </dl>
     </section>
-    <section class="card p-6">
-      <h2 class="text-lg font-semibold text-gray-900">Riwayat</h2>
-      <ol class="mt-4 space-y-4 border-l border-gray-200 pl-5">
-        {% for (time, description) in timeline %}
-        <li class="relative">
-          <span class="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-500"></span>
-          <p class="text-sm text-gray-900">{{ description }}</p>
-          <p class="text-xs text-gray-500">{{ time }}</p>
-        </li>
-        {% endfor %}
-      </ol>
-    </section>
+    {% include "partials/timeline.html" %}
   </div>
   <aside class="space-y-4">
     <section class="card p-6">
@@ -54,6 +55,23 @@
         <tr class="border-t border-gray-200"><td class="pt-2 font-semibold">Total</td><td class="pt-2 text-right text-lg font-semibold">{{ order.total() }}</td></tr>
       </table>
     </section>
+    {% if let Some(dispute) = dispute %}
+    <section class="card p-6 text-sm">
+      <h2 class="text-lg font-semibold text-gray-900">Dispute</h2>
+      <p class="mt-2"><span class="badge bg-warning-50 text-warning-700">{{ dispute.status_label() }}</span></p>
+      {% if dispute.decision.is_some() %}<p class="mt-2 text-gray-600">Keputusan: {{ dispute.decision_label() }}</p>{% endif %}
+      {% if let Some(note) = dispute.resolution_note %}<p class="mt-1 whitespace-pre-line text-gray-600">{{ note }}</p>{% endif %}
+    </section>
+    {% endif %}
+    {% for refund in refunds %}
+    <section class="card p-6 text-sm">
+      <h2 class="text-lg font-semibold text-gray-900">Pengembalian Dana</h2>
+      <p class="mt-2 text-xl font-semibold text-gray-900">{{ refund.amount() }}</p>
+      <p class="mt-1 text-gray-600">{{ refund.refund_status_label() }}</p>
+      {% if refund.has_bank() %}<p class="mt-1 text-gray-500">{% if let Some(bank) = refund.bank_name %}{{ bank }} {% endif %}{{ refund.masked_account() }}</p>{% else %}<p class="mt-1 text-error-600">Tambahkan rekening dan tunggu verifikasi agar dana dapat ditransfer. <a href="/rekening-bank" class="underline">Kelola rekening</a></p>{% endif %}
+      {% if let Some(proof) = refund.proof_file_path %}<a href="/media/private/{{ proof }}" target="_blank" class="mt-2 inline-block text-brand-600 hover:underline">Lihat bukti transfer</a>{% endif %}
+    </section>
+    {% endfor %}
     {% if let Some(payment) = payment %}
     <section class="card p-6 text-sm">
       <h2 class="text-lg font-semibold text-gray-900">Pembayaran</h2>

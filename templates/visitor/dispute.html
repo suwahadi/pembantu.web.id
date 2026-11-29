@@ -1,0 +1,23 @@
+{% extends "layouts/public.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="/pesanan/{{ order.code }}" class="text-sm text-gray-500 hover:text-brand-600">&larr; Kembali ke pesanan</a>
+  <h1 class="mt-4 text-2xl font-semibold text-gray-900">Ajukan Dispute</h1>
+  <p class="mt-1 text-gray-500">{{ order.code }} &middot; {{ order.worker_name }} &middot; {{ order.agency_name }}</p>
+  <div class="mt-4 rounded-xl border border-warning-100 bg-warning-50 px-4 py-3 text-sm text-warning-700">Selama dispute ditinjau, dana tetap ditahan di escrow. Admin akan memutuskan pengembalian dana, penerusan dana ke agency, atau pembagian dana.</div>
+  <form method="post" action="/pesanan/{{ order.code }}/dispute" enctype="multipart/form-data" hx-boost="false" class="card mt-6 space-y-5 p-6">
+    <div>
+      <label for="complaint" class="field-label">Jelaskan masalahnya</label>
+      <textarea id="complaint" name="complaint" rows="6" placeholder="Ceritakan kronologi, tanggal kejadian, dan harapan Anda" class="field-input{% call forms::invalid_class(errors, "complaint") %}{% endcall %}">{{ complaint }}</textarea>
+      {% call forms::field_error(errors, "complaint") %}{% endcall %}
+    </div>
+    <div>
+      <label for="evidence" class="field-label">Bukti pendukung (opsional, maks. {{ max_files }} file, JPG/PNG/WebP/PDF @ 5 MB)</label>
+      <input id="evidence" name="evidence" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="block text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-brand-700">
+      {% call forms::field_error(errors, "evidence") %}{% endcall %}
+    </div>
+    <button type="submit" class="btn-primary w-full">Kirim Dispute</button>
+  </form>
+</div>
+{% endblock %}

@@ -424,3 +424,456 @@ async fn agency_rejection_and_expiry_close_contracts(pool: PgPool) -> TestResult
     assert_eq!(count(&pool, "SELECT count(*) FROM orders").await?, 0);
     Ok(())
 }
+
+const PDF_BYTES: &[u8] = b"%PDF-1.7 bukti";
+const PNG_BYTES: &[u8] = &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00];
+
+impl Scenario {
+    async fn paid_order(&mut self) -> TestResult<String> {
+        let code = self.create_order().await?;
+        self.mock_charge().await;
+        let midtrans_id = self.charge(&code).await?;
+        let total = self.total(&code).await?;
+        send_webhook(
+            &mut self.visitor,
+            &notification(&midtrans_id, "settlement", total, SIGNATURE_SECRET),
+        )
+        .await?;
+        assert_eq!(self.order_status(&code).await?, "paid_escrow");
+        Ok(code)
+    }
+
+    async fn admin(&self) -> TestResult<TestApp> {
+        let mut admin = TestApp::new_from(&self.visitor);
+        admin
+            .login(testkit::ADMIN_EMAIL, testkit::ADMIN_PASSWORD)
+            .await?;
+        Ok(admin)
+    }
+
+    async fn open_dispute(&mut self, code: &str) -> TestResult<i64> {
+        let response = self
+            .visitor
+            .post_multipart(
+                &format!("/pesanan/{code}/dispute"),
+                &[(
+                    "complaint",
+                    "Tenaga kerja tidak datang selama tiga hari berturut-turut",
+                )],
+                Some(("evidence", PDF_BYTES)),
+            )
+            .await?;
+        assert_eq!(
+            response.location(),
+            Some(format!("/pesanan/{code}").as_str())
+        );
+        Ok(
+            sqlx::query_scalar("SELECT id FROM disputes ORDER BY id DESC LIMIT 1")
+                .fetch_one(&self.pool)
+                .await?,
+        )
+    }
+
+    async fn verified_visitor_bank(&mut self, admin: &mut TestApp) -> TestResult {
+        self.visitor
+            .post_form(
+                "/rekening-bank",
+                &[
+                    ("bank_code", "bca"),
+                    ("account_no", "1234567890"),
+                    ("account_name", "Budi Santoso"),
+                ],
+            )
+            .await?;
+        let id: i64 =
+            sqlx::query_scalar("SELECT id FROM bank_accounts WHERE account_name = 'Budi Santoso'")
+                .fetch_one(&self.pool)
+                .await?;
+        admin
+            .post_form(
+                &format!("/admin/bank-accounts/{id}/review"),
+                &[("decision", "approve")],
+            )
+            .await?;
+        self.visitor
+            .post_form(&format!("/rekening-bank/{id}/primary"), &[])
+            .await?;
+        Ok(())
+    }
+}
+
+async fn pay_transfer(
+    admin: &mut TestApp,
+    kind: &str,
+    id: i64,
+) -> TestResult<testkit::TestResponse> {
+    admin
+        .post_multipart(
+            &format!("/admin/{kind}/{id}/paid"),
+            &[("transfer_ref", "TRX-001"), ("note", "")],
+            Some(("proof", PNG_BYTES)),
+        )
+        .await
+}
+
+async fn balance(pool: &PgPool, account: &str) -> TestResult<i64> {
+    Ok(sqlx::query_scalar(
+        "SELECT COALESCE(SUM(CASE WHEN credit_account = $1 THEN amount_idr ELSE 0 END), 0)::bigint
+              - COALESCE(SUM(CASE WHEN debit_account = $1 THEN amount_idr ELSE 0 END), 0)::bigint
+         FROM wallet_ledgers",
+    )
+    .bind(account)
+    .fetch_one(pool)
+    .await?)
+}
+
+async fn assert_ledger_invariants(pool: &PgPool) -> TestResult {
+    let accounts: Vec<String> = sqlx::query_scalar(
+        "SELECT debit_account FROM wallet_ledgers UNION SELECT credit_account FROM wallet_ledgers",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut sum = 0;
+    for account in &accounts {
+        sum += balance(pool, account).await?;
+    }
+    assert_eq!(sum, 0, "jumlah saldo semua akun harus nol");
+    let held: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(amount_idr), 0)::bigint FROM escrow_holds WHERE status = 'hold'",
+    )
+    .fetch_one(pool)
+    .await?;
+    assert_eq!(
+        balance(pool, "escrow:hold").await?,
+        held,
+        "saldo escrow harus sama dengan escrow yang ditahan"
+    );
+    Ok(())
+}
+
+async fn agency_id(pool: &PgPool) -> TestResult<i64> {
+    Ok(
+        sqlx::query_scalar("SELECT id FROM agencies WHERE company_name = 'Amanah Jaya Mandiri'")
+            .fetch_one(pool)
+            .await?,
+    )
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn lifecycle_auto_release_and_payout_reach_released(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/start"), &[])
+        .await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/finish"), &[])
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "completed_by_agency");
+    scenario
+        .visitor
+        .post_form(&format!("/pesanan/{code}/confirm"), &[])
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "completed");
+
+    web::jobs::run_once(&scenario.visitor.state()?).await?;
+    assert_eq!(
+        scenario.order_status(&code).await?,
+        "completed",
+        "belum lewat masa dispute"
+    );
+
+    sqlx::query("UPDATE orders SET completed_at = now() - interval '25 hours'")
+        .execute(&pool)
+        .await?;
+    web::jobs::run_once(&scenario.visitor.state()?).await?;
+    assert_eq!(scenario.order_status(&code).await?, "payout_pending");
+
+    let (subtotal, fee): (i64, i64) =
+        sqlx::query_as("SELECT subtotal_idr, platform_fee_idr FROM orders WHERE code = $1")
+            .bind(&code)
+            .fetch_one(&pool)
+            .await?;
+    let agency = agency_id(&pool).await?;
+    assert_eq!(
+        balance(&pool, &format!("agency:{agency}:payable")).await?,
+        subtotal
+    );
+    assert_eq!(balance(&pool, "platform:revenue").await?, fee);
+
+    let payout_id: i64 = sqlx::query_scalar("SELECT id FROM payouts")
+        .fetch_one(&pool)
+        .await?;
+    let mut admin = scenario.admin().await?;
+    pay_transfer(&mut admin, "payouts", payout_id).await?;
+    assert_eq!(scenario.order_status(&code).await?, "released");
+    assert_eq!(
+        balance(&pool, &format!("agency:{agency}:payable")).await?,
+        0
+    );
+    assert_eq!(balance(&pool, "external:bank_out").await?, subtotal);
+    assert_ledger_invariants(&pool).await?;
+
+    let detail = scenario
+        .agency
+        .get(&format!("/agency/orders/{code}"))
+        .await?;
+    assert!(detail.body.contains("Sudah Ditransfer"));
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn silent_visitor_is_auto_confirmed(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/start"), &[])
+        .await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/finish"), &[])
+        .await?;
+    sqlx::query("UPDATE orders SET completed_by_agency_at = now() - interval '73 hours'")
+        .execute(&pool)
+        .await?;
+    web::jobs::run_once(&scenario.visitor.state()?).await?;
+    assert_eq!(scenario.order_status(&code).await?, "completed");
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn full_refund_requires_verified_bank_and_settles(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/start"), &[])
+        .await?;
+    let dispute = scenario.open_dispute(&code).await?;
+    assert_eq!(scenario.order_status(&code).await?, "disputed");
+
+    let evidence: String = sqlx::query_scalar("SELECT file_path FROM dispute_evidences")
+        .fetch_one(&pool)
+        .await?;
+    let own = scenario
+        .visitor
+        .get(&format!("/media/private/{evidence}"))
+        .await?;
+    assert_eq!(own.status, StatusCode::OK);
+    let mut agency_view = TestApp::new_from(&scenario.visitor);
+    agency_view.login(DEMO_AGENCY_EMAIL, DEMO_PASSWORD).await?;
+    assert_eq!(
+        agency_view
+            .get(&format!("/media/private/{evidence}"))
+            .await?
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    let mut admin = scenario.admin().await?;
+    assert_eq!(
+        admin
+            .get(&format!("/media/private/{evidence}"))
+            .await?
+            .status,
+        StatusCode::OK
+    );
+    admin
+        .post_form(
+            &format!("/admin/disputes/{dispute}/decide"),
+            &[
+                ("decision", "full_refund"),
+                ("note", "Pekerjaan tidak dilakukan"),
+            ],
+        )
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "refund_pending");
+    let refund_id: i64 = sqlx::query_scalar("SELECT id FROM refunds")
+        .fetch_one(&pool)
+        .await?;
+
+    pay_transfer(&mut admin, "refunds", refund_id).await?;
+    let queue = admin.get("/admin/refunds").await?;
+    assert!(
+        queue
+            .body
+            .contains("Pengunjung belum memiliki rekening utama yang terverifikasi")
+    );
+    assert_eq!(scenario.order_status(&code).await?, "refund_pending");
+
+    scenario.verified_visitor_bank(&mut admin).await?;
+    pay_transfer(&mut admin, "refunds", refund_id).await?;
+    assert_eq!(scenario.order_status(&code).await?, "refunded");
+    let visitor_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = 'budi@contoh.id'")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(
+        balance(&pool, &format!("customer:{visitor_id}:refundable")).await?,
+        0
+    );
+    assert_eq!(
+        balance(&pool, "platform:revenue").await?,
+        0,
+        "fee ikut dikembalikan pada refund penuh"
+    );
+    assert_ledger_invariants(&pool).await?;
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn partial_resolution_finishes_after_both_transfers(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    let total = scenario.total(&code).await?;
+    let dispute = scenario.open_dispute(&code).await?;
+    let mut admin = scenario.admin().await?;
+    scenario.verified_visitor_bank(&mut admin).await?;
+    let refund = total / 4;
+    admin
+        .post_form(
+            &format!("/admin/disputes/{dispute}/decide"),
+            &[
+                ("decision", "partial"),
+                ("refund_amount", &refund.to_string()),
+                ("note", "Dibagi sesuai hari kerja"),
+            ],
+        )
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "refund_pending");
+
+    let release = total - refund;
+    let fee = release * 500 / 10_000;
+    assert_eq!(balance(&pool, "platform:revenue").await?, fee);
+    let agency = agency_id(&pool).await?;
+    assert_eq!(
+        balance(&pool, &format!("agency:{agency}:payable")).await?,
+        release - fee
+    );
+
+    let payout_id: i64 = sqlx::query_scalar("SELECT id FROM payouts")
+        .fetch_one(&pool)
+        .await?;
+    pay_transfer(&mut admin, "payouts", payout_id).await?;
+    assert_eq!(scenario.order_status(&code).await?, "refund_pending");
+    let refund_id: i64 = sqlx::query_scalar("SELECT id FROM refunds")
+        .fetch_one(&pool)
+        .await?;
+    pay_transfer(&mut admin, "refunds", refund_id).await?;
+    assert_eq!(scenario.order_status(&code).await?, "partially_refunded");
+    assert_ledger_invariants(&pool).await?;
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn rejected_dispute_restores_previous_status(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/start"), &[])
+        .await?;
+    let dispute = scenario.open_dispute(&code).await?;
+    let mut admin = scenario.admin().await?;
+    admin
+        .post_form(&format!("/admin/disputes/{dispute}/investigate"), &[])
+        .await?;
+    admin
+        .post_form(
+            &format!("/admin/disputes/{dispute}/decide"),
+            &[("decision", "reject"), ("note", "Bukti tidak cukup")],
+        )
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "in_progress");
+    let again = scenario.open_dispute(&code).await?;
+    assert_ne!(
+        again, dispute,
+        "dispute baru boleh dibuka setelah yang lama ditolak"
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cancelling_full_refund_reopens_dispute_and_escrow(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    let dispute = scenario.open_dispute(&code).await?;
+    let mut admin = scenario.admin().await?;
+    admin
+        .post_form(
+            &format!("/admin/disputes/{dispute}/decide"),
+            &[("decision", "full_refund"), ("note", "Refund penuh")],
+        )
+        .await?;
+    let refund_id: i64 = sqlx::query_scalar("SELECT id FROM refunds")
+        .fetch_one(&pool)
+        .await?;
+    admin
+        .post_form(
+            &format!("/admin/refunds/{refund_id}/cancel"),
+            &[("reason", "Salah keputusan")],
+        )
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "disputed");
+    let (dispute_status, escrow_status): (String, String) = sqlx::query_as(
+        "SELECT d.status, e.status FROM disputes d JOIN escrow_holds e ON e.order_id = d.order_id WHERE d.id = $1",
+    )
+    .bind(dispute)
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(
+        (dispute_status.as_str(), escrow_status.as_str()),
+        ("investigating", "hold")
+    );
+    assert_ledger_invariants(&pool).await?;
+
+    admin
+        .post_form(
+            &format!("/admin/disputes/{dispute}/decide"),
+            &[
+                ("decision", "full_release"),
+                ("note", "Pekerjaan sudah dilakukan"),
+            ],
+        )
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "payout_pending");
+    assert_ledger_invariants(&pool).await?;
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn dispute_window_closes_after_completion(pool: PgPool) -> TestResult {
+    let mut scenario = Scenario::start(pool.clone()).await?;
+    let code = scenario.paid_order().await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/start"), &[])
+        .await?;
+    scenario
+        .agency
+        .post_form(&format!("/agency/orders/{code}/finish"), &[])
+        .await?;
+    scenario
+        .visitor
+        .post_form(&format!("/pesanan/{code}/confirm"), &[])
+        .await?;
+    sqlx::query("UPDATE orders SET completed_at = now() - interval '25 hours'")
+        .execute(&pool)
+        .await?;
+    scenario
+        .visitor
+        .post_multipart(
+            &format!("/pesanan/{code}/dispute"),
+            &[(
+                "complaint",
+                "Hasil pekerjaan tidak sesuai dengan kontrak yang disepakati",
+            )],
+            None,
+        )
+        .await?;
+    assert_eq!(scenario.order_status(&code).await?, "completed");
+    assert_eq!(count(&pool, "SELECT count(*) FROM disputes").await?, 0);
+    Ok(())
+}

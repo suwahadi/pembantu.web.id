@@ -17,6 +17,8 @@ const DEFAULT_CONTRACT_SIGN_HOURS: &str = "48";
 const DEFAULT_PAYMENT_EXPIRY_MINUTES: &str = "1440";
 const DEFAULT_RECONCILE_AFTER_MINUTES: &str = "30";
 const DEFAULT_JOB_INTERVAL_SECONDS: &str = "900";
+const DEFAULT_AUTO_CONFIRM_HOURS: &str = "72";
+const DEFAULT_DISPUTE_WINDOW_HOURS: &str = "24";
 const TEST_SERVER_KEY: &str = "test-server-key";
 const TEST_SIGNATURE_SECRET: &str = "test-signature-secret";
 
@@ -27,6 +29,8 @@ pub struct BusinessRules {
     pub payment_expiry_minutes: u32,
     pub reconcile_after_minutes: i32,
     pub job_interval: Duration,
+    pub auto_confirm_hours: i32,
+    pub dispute_window_hours: i32,
 }
 
 impl BusinessRules {
@@ -56,6 +60,8 @@ impl BusinessRules {
                 "JOB_INTERVAL_SECONDS",
                 DEFAULT_JOB_INTERVAL_SECONDS,
             )?),
+            auto_confirm_hours: parse_or("AUTO_CONFIRM_HOURS", DEFAULT_AUTO_CONFIRM_HOURS)?,
+            dispute_window_hours: parse_or("DISPUTE_WINDOW_HOURS", DEFAULT_DISPUTE_WINDOW_HOURS)?,
         })
     }
 
@@ -66,6 +72,8 @@ impl BusinessRules {
             payment_expiry_minutes: 1440,
             reconcile_after_minutes: 30,
             job_interval: Duration::from_secs(900),
+            auto_confirm_hours: 72,
+            dispute_window_hours: 24,
         }
     }
 }

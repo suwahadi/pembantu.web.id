@@ -1,16 +1,20 @@
 mod admin;
 mod agency;
+mod agency_orders;
 mod auth;
 mod banks;
 mod catalog;
 mod checkout;
 mod contracts;
 mod dashboard;
+mod disputes;
 mod health;
 mod home;
+mod media;
 mod onboarding;
 mod orders;
 mod profile;
+mod transfers;
 mod webhook;
 
 use std::time::Duration;
@@ -30,13 +34,17 @@ use tower_sessions::cookie::SameSite;
 use tower_sessions::{Expiry, SessionManagerLayer};
 use tower_sessions_sqlx_store::PostgresStore;
 
-use crate::error::StatusPage;
+use crate::error::{AppResult, StatusPage};
+use crate::extract::Member;
+use crate::session::{self, FlashKind};
 use crate::state::AppState;
 
 const SESSION_COOKIE: &str = "pembantu_session";
 const SESSION_SCHEMA: &str = "public";
 const SESSION_TABLE: &str = "sessions";
 const UPLOAD_LIMIT_BYTES: usize = 3 * 1024 * 1024;
+const EVIDENCE_LIMIT_BYTES: usize = 26 * 1024 * 1024;
+const PROOF_LIMIT_BYTES: usize = 6 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; img-src 'self' data: https://api.midtrans.com https://api.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
 const STATIC_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
@@ -125,6 +133,46 @@ fn page_routes() -> Router<AppState> {
         .route("/pesanan", get(orders::index))
         .route("/pesanan/{code}", get(orders::show))
         .route("/pesanan/{code}/cancel", post(orders::cancel))
+        .route("/pesanan/{code}/confirm", post(orders::confirm))
+        .route(
+            "/pesanan/{code}/dispute",
+            get(orders::dispute_form)
+                .post(orders::dispute_submit)
+                .layer(DefaultBodyLimit::max(EVIDENCE_LIMIT_BYTES)),
+        )
+        .route("/media/private/{folder}/{file}", get(media::private_file))
+        .route("/agency/orders", get(agency_orders::index))
+        .route("/agency/orders/{code}", get(agency_orders::show))
+        .route("/agency/orders/{code}/start", post(agency_orders::start))
+        .route("/agency/orders/{code}/finish", post(agency_orders::finish))
+        .route("/admin/disputes", get(disputes::index))
+        .route("/admin/disputes/{id}", get(disputes::show))
+        .route(
+            "/admin/disputes/{id}/investigate",
+            post(disputes::investigate),
+        )
+        .route("/admin/disputes/{id}/decide", post(disputes::decide))
+        .route("/admin/refunds", get(transfers::refunds))
+        .route(
+            "/admin/refunds/{id}/process",
+            post(transfers::process_refund),
+        )
+        .route(
+            "/admin/refunds/{id}/paid",
+            post(transfers::pay_refund).layer(DefaultBodyLimit::max(PROOF_LIMIT_BYTES)),
+        )
+        .route("/admin/refunds/{id}/cancel", post(transfers::cancel_refund))
+        .route("/admin/payouts", get(transfers::payouts))
+        .route(
+            "/admin/payouts/{id}/process",
+            post(transfers::process_payout),
+        )
+        .route(
+            "/admin/payouts/{id}/paid",
+            post(transfers::pay_payout).layer(DefaultBodyLimit::max(PROOF_LIMIT_BYTES)),
+        )
+        .route("/admin/payouts/{id}/failed", post(transfers::fail_payout))
+        .route("/admin/payouts/{id}/retry", post(transfers::retry_payout))
         .route(
             "/pembayaran/{code}",
             get(orders::payment).post(orders::charge),
@@ -229,4 +277,22 @@ fn header_layer(name: HeaderName, value: &'static str) -> SetResponseHeaderLayer
 
 async fn not_found() -> StatusPage {
     StatusPage::not_found()
+}
+
+pub(crate) async fn flash_result<A>(
+    member: &Member<A>,
+    result: Result<String, db::error::ActionError>,
+    back: &str,
+) -> AppResult<axum::response::Response> {
+    use axum::response::{IntoResponse, Redirect};
+    use db::error::ActionError;
+    match result {
+        Ok(message) => session::flash(member.session(), FlashKind::Success, message).await?,
+        Err(ActionError::Rule(message)) => {
+            session::flash(member.session(), FlashKind::Error, message).await?
+        }
+        Err(ActionError::NotFound) => return Ok(StatusPage::not_found().into_response()),
+        Err(ActionError::Db(error)) => return Err(error.into()),
+    }
+    Ok(Redirect::to(back).into_response())
 }
