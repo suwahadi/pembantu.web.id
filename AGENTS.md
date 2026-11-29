@@ -63,7 +63,13 @@ Dokumentasi produk dan teknis ditulis di folder `docs/`, bukan di dalam kode.
 - Logika bisnis berada di crate `domain` dan service, bukan di handler HTTP atau template.
 - Webhook Midtrans wajib memverifikasi signature dan nominal, idempoten, dan membalas non-2xx saat gagal agar Midtrans mengirim ulang.
 
-## 4. Alur Git
+## 4. Komunikasi dengan Pemilik Proyek
+
+- Setiap pertanyaan atau keputusan yang butuh konfirmasi pemilik proyek wajib disampaikan dalam mode wizard: pertanyaan interaktif dengan pilihan jawaban, maksimal empat pertanyaan per putaran, dengan opsi yang direkomendasikan diletakkan pertama.
+- Jangan menaruh pertanyaan konfirmasi sebagai teks biasa di akhir jawaban.
+- Keputusan yang sudah dijawab dicatat di dokumen terkait (misalnya bagian Keputusan di `docs/PRD.md`), lalu di-commit dan di-push.
+
+## 5. Alur Git
 
 - Setiap tugas yang selesai langsung di-commit dan di-push ke branch kerja yang aktif. Jangan push ke `main` tanpa izin eksplisit.
 - Identitas author:

@@ -144,6 +144,7 @@ Setiap user story memiliki kriteria penerimaan (KP).
 
 **F-VIS-4 Detail pesanan** di `/pesanan/{order_code}`: status, kontrak, pembayaran, timeline, dan aksi sesuai status.
 - Aksi "Konfirmasi Selesai" (`completed_by_agency → completed`).
+- Aksi "Batalkan Pesanan" selama status `pending_payment`, dengan konfirmasi. Charge Midtrans yang aktif dibatalkan via API sebelum order menjadi `cancelled`.
 - Aksi "Ajukan Dispute" sesuai F-VIS-5.
 
 **F-VIS-5 Dispute** di `/pesanan/{order_code}/dispute`. Keluhan (20–2000 karakter) dan bukti opsional (gambar atau PDF, maksimal 5 file @ 5 MB).
@@ -599,6 +600,8 @@ Total perkiraan 10–13 minggu. Setiap fase selesai dengan commit dan push ke br
 5. Arahkan DNS ke VPS baru dan pantau log serta dashboard rekonsiliasi selama 48 jam.
 6. Rencana mundur: database Laravel tidak diubah selama cutover, sehingga DNS dan URL notifikasi Midtrans bisa dikembalikan dalam hitungan menit.
 
+Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti dengan inisialisasi database bersih (`migrate` lalu `seed` master data dan akun admin). Importer tetap diuji pada salinan database Replit untuk memastikan ia berfungsi.
+
 ## 16. Keputusan dan Pertanyaan Terbuka
 
 ### 16.1. Keputusan final
@@ -609,11 +612,10 @@ Total perkiraan 10–13 minggu. Setiap fase selesai dengan commit dan push ke br
 | D2 | Fee saat keputusan parsial | Fee dihitung dari bagian yang di-release saja (`fee = release × PLATFORM_FEE_BPS / 10000`) |
 | D3 | Auto-confirm | 72 jam setelah agency menandai selesai, lalu dispute window 24 jam berjalan |
 | D4 | Verifikasi ulang worker | Hanya perubahan nama, foto, kategori, dan dokumen. Harga, area, skill, dan ketersediaan tidak memicu verifikasi ulang |
+| D5 | Pembatalan oleh visitor | Visitor boleh membatalkan order `pending_payment`. Charge Midtrans yang aktif ikut dibatalkan |
+| D6 | Domain dan VPS | Domain produksi `pembantu.web.id`. Penyedia VPS dipilih sebelum fase 6 |
+| D7 | Data di database Replit | Hanya data uji. Importer tetap dibangun dan diuji, tetapi cutover boleh dimulai dengan database bersih berisi master data |
 
 ### 16.2. Pertanyaan terbuka
 
-| # | Pertanyaan | Asumsi di PRD ini |
-|---|---|---|
-| Q1 | Apakah visitor boleh membatalkan order `pending_payment` sendiri? | Ya |
-| Q2 | Domain dan penyedia VPS untuk produksi? | Ditentukan sebelum fase 6 |
-| Q3 | Apakah sudah ada data produksi nyata di database Replit? | Importer tetap dibangun. Jika tidak ada data, cukup dipakai untuk uji |
+Tidak ada pertanyaan terbuka saat ini.
