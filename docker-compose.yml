@@ -1,0 +1,57 @@
+# Stack produksi: aplikasi, PostgreSQL, dan Caddy sebagai reverse proxy dengan TLS otomatis.
+# Jalankan: docker compose up -d --build
+# Seed master data dan admin: docker compose run --rm app seed
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pembantu}
+      POSTGRES_USER: ${POSTGRES_USER:-pembantu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: pembantu:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_BIND: 0.0.0.0:8080
+      # Aplikasi berada di belakang Caddy, jadi IP klien dibaca dari X-Forwarded-For.
+      TRUST_PROXY: "true"
+      DATABASE_URL: postgres://${POSTGRES_USER:-pembantu}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pembantu}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/storage
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

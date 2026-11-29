@@ -382,16 +382,16 @@ Konvensi:
 | `users` | name, email (unik, citext), phone (unik), password_hash, address, status, primary_bank_account_id, onboarded_at, last_login_at | |
 | `roles` | code (`admin`/`agency`/`visitor`, unik), label | Perbaikan B5 |
 | `user_roles` | user_id, role_id | PK gabungan |
-| `sessions` | id, user_id, data, expires_at | Store untuk tower-sessions |
+| `sessions` | id, data, expiry_date | Kolom mengikuti skema tower-sessions-sqlx-store |
 | `locations` | city, slug (unik), province, district, postal_code, latitude, longitude | |
 | `service_categories` | code, name, slug, description, icon, sort_order, is_active | |
 | `service_skills` | category_id, name, sort_order, is_active | |
 | `agencies` | user_id (unik), company_name, description, business_license_no, tax_id, phone, address, location_id, primary_bank_account_id, verification_status, verified_at, verified_by, rejection_reason, rating_avg, orders_completed_count | |
-| `bank_accounts` | owner_type (`user`/`agency`), owner_id, bank_code, bank_name, account_no, account_name, verified_status, verified_at, verified_by, admin_note, deleted_at | Soft delete |
-| `workers` | public_id (unik), agency_id, category_id, location_id, name, gender, birth_date, photo_path, bio, experience_years, availability_status, is_available, is_active, verification_status, verified_at, verified_by, rejection_reason, rating, total_reviews, total_completed_orders, min_price_idr | `min_price_idr` adalah cache yang diperbarui saat harga berubah |
+| `bank_accounts` | user_id atau agency_id (tepat salah satu, dijaga CHECK), bank_code, bank_name, account_no, account_name, verified_status, verified_at, verified_by, admin_note, deleted_at | Soft delete |
+| `workers` | public_id (unik), agency_id, category_id, location_id, name, gender, birth_date, photo_path, bio, experience_years, is_available, is_active, verification_status, verified_at, verified_by, rejection_reason, rating, total_reviews, total_completed_orders, min_price_idr | `min_price_idr` adalah cache yang diperbarui saat harga berubah |
 | `worker_documents` | worker_id, document_type, document_no, file_path, issued_at, expired_at, verification_status | Dibawa dari skema lama, tanpa UI baru |
 | `worker_skills` | worker_id, skill_id, is_primary, sort_order, proficiency_level, experience_years | Unik (worker_id, skill_id) |
-| `worker_service_pricings` | worker_id, pricing_type, price_idr, min_order_amount, min_duration, max_duration, is_default, sort_order, is_active, effective_date, expiry_date | |
+| `worker_service_pricings` | worker_id, pricing_type, price_idr, min_order_amount_idr, min_duration, max_duration, is_default, sort_order, is_active, effective_date, expiry_date | |
 | `worker_service_areas` | worker_id, location_id, is_primary, radius_km, additional_fee_idr, is_active | Unik (worker_id, location_id) |
 | `contracts` | contract_no (unik), visitor_user_id, agency_id, worker_id, category_id, location_id, status, scheme, start_date, end_date, work_days, work_hours, location_address, scope_of_work, overtime_rules, terms_conditions, pricing_snapshot (JSONB), total_idr, platform_fee_idr, visitor_signed_at, agency_signed_at, rejected_reason, expires_at | `pricing_snapshot` menyimpan skema, unit, harga per unit, dan biaya area |
 | `orders` | code (unik), contract_id (unik), visitor_user_id, agency_id, worker_id, category_id, status, status_before_dispute, start_date, end_date, subtotal_idr, platform_fee_idr, total_idr, currency, completed_by_agency_at, completed_at, cancelled_at, notes | Index (visitor_user_id, created_at), (agency_id, status), (worker_id, status), (status) |
@@ -444,7 +444,7 @@ Pola HTMX:
 ### Keamanan
 - Password di-hash dengan Argon2id. Hash bcrypt lama diterima dan di-rehash.
 - Cookie session `HttpOnly`, `Secure`, dan `SameSite=Lax`.
-- Token CSRF untuk setiap request yang mengubah data.
+- Proteksi CSRF dengan `tower_http::csrf::CsrfLayer` berbasis header `Sec-Fetch-Site` dan `Origin` (skema yang sama dengan Go 1.25), ditambah cookie session `SameSite=Lax`. Webhook server-ke-server tetap diterima karena tidak membawa kedua header tersebut.
 - Header keamanan: CSP, HSTS, X-Frame-Options, Referrer-Policy.
 - Otorisasi kepemilikan diperiksa di service, bukan hanya di route.
 - Upload divalidasi dengan magic bytes, diberi nama acak, dan disimpan di luar web root.
@@ -482,8 +482,8 @@ crates/
   db/         pool SQLx, repository, transaksi, penulisan ledger
   midtrans/   client Core API, tipe request/response, verifikasi signature
   jobs/       antrean job Postgres, scheduler, handler job
-  web/        router Axum, handler, middleware auth/role/CSRF, template Askama, aset statis
-  migrate/    binary migrasi data dari skema Laravel
+  web/        router Axum, handler, extractor auth/role, session, template Askama
+  app/        binary `pembantu`: konfigurasi, logging, subcommand serve/migrate/seed/import-legacy
 migrations/
 templates/
 static/
@@ -504,18 +504,18 @@ Binary utama `pembantu` memiliki subcommand `serve` (HTTP + scheduler + worker),
 | Database | sqlx (postgres, runtime-tokio, tls-rustls, chrono, json, migrate) |
 | Session | tower-sessions, tower-sessions-sqlx-store |
 | Password | argon2, bcrypt |
-| Validasi | validator |
+| Validasi | validasi manual di crate `domain` (tanpa crate tambahan) |
 | HTTP client | reqwest (rustls) |
 | Kriptografi | sha2, subtle, rand |
 | Serialisasi | serde, serde_json |
 | Waktu | chrono, chrono-tz |
 | Error | thiserror, anyhow (hanya di binary) |
-| Konfigurasi | figment atau envy |
+| Konfigurasi | variabel lingkungan via `std::env`, `.env` lokal via dotenvy |
 | Log | tracing, tracing-subscriber |
 | Rate limit | tower_governor |
 | Penyimpanan file | object_store |
 | Scheduler | tokio-cron-scheduler |
-| Testing | sqlx::test, wiremock, proptest, axum-test |
+| Testing | sqlx::test, wiremock, proptest, tower::ServiceExt |
 
 Versi crate dikunci di `Cargo.lock` dan diperbarui dengan sengaja.
 
@@ -571,7 +571,7 @@ Dijalankan oleh subcommand `import-legacy --source <DATABASE_URL_LAMA>`:
 | Property-based (`proptest`) | Rangkaian operasi acak pada order tidak pernah melanggar invarian ledger |
 | Integrasi (`sqlx::test`) | Setiap service dengan database nyata, termasuk uji konkurensi callback dan resolusi dispute paralel |
 | Midtrans (`wiremock`) | Charge, cancel, cek status, webhook dengan signature valid/invalid, nominal tidak cocok, dan callback ganda |
-| HTTP (`axum-test`) | Otorisasi setiap route per role, CSRF, alur checkout sampai payout |
+| HTTP (router + `tower::ServiceExt`) | Otorisasi setiap route per role, CSRF, alur checkout sampai payout |
 | Migrasi | Import dump database Laravel contoh, lalu cocokkan jumlah baris dan invarian |
 | Manual | Uji end-to-end dengan Midtrans sandbox sebelum cutover |
 

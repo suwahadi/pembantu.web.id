@@ -1,0 +1,6 @@
+target
+.git
+.env
+static/dist
+docs
+bin

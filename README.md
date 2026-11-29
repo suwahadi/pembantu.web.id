@@ -5,3 +5,53 @@ Marketplace jasa tenaga kerja rumah tangga dengan sistem escrow, ditulis ulang k
 - Kebutuhan produk: [docs/PRD.md](docs/PRD.md)
 - Aturan pengembangan: [AGENTS.md](AGENTS.md)
 - Versi Laravel sebelumnya tersedia di commit `d7d166e` pada branch `main`.
+
+## Teknologi
+
+- Rust 1.100.1 (edition 2024), Axum, Tokio
+- PostgreSQL 16+ via SQLx (query diverifikasi saat compile, cache offline di `.sqlx/`)
+- Template Askama, HTMX, Alpine.js, Tailwind CSS (standalone CLI, tanpa Node.js)
+
+## Struktur
+
+| Folder | Isi |
+|---|---|
+| `crates/domain` | Aturan bisnis murni: role, validasi akun, hashing password, format tanggal |
+| `crates/db` | Pool, migrasi, repository, seeder master data |
+| `crates/web` | Router, extractor auth dan role, session, handler, integration test |
+| `crates/app` | Binary `pembantu` dengan subcommand `serve`, `migrate`, `seed` |
+| `migrations` | Skema PostgreSQL |
+| `templates` | Template HTML Askama |
+| `assets`, `static` | Sumber CSS Tailwind, htmx dan Alpine.js |
+
+## Menjalankan secara lokal
+
+Prasyarat: Rust (rustup akan memasang versi dari `rust-toolchain.toml`), PostgreSQL, dan `make`.
+
+```bash
+cp .env.example .env
+make tools
+make seed
+make run
+```
+
+Aplikasi berjalan di `http://127.0.0.1:8080`. Akun admin dibuat dari variabel `ADMIN_*` di `.env`.
+
+Perintah lain:
+
+| Perintah | Fungsi |
+|---|---|
+| `make css-watch` | Build ulang CSS setiap template berubah |
+| `make check` | `cargo fmt --check` dan `cargo clippy -D warnings` |
+| `make test` | Seluruh test, termasuk integration test dengan database |
+| `make prepare` | Perbarui cache query `.sqlx/` setelah mengubah query SQL |
+
+## Deploy dengan Docker
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose run --rm app seed
+```
+
+Stack berisi aplikasi, PostgreSQL 17, dan Caddy dengan TLS otomatis untuk domain di variabel `DOMAIN`. Migrasi database dijalankan otomatis saat aplikasi start.

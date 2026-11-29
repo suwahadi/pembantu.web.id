@@ -1,0 +1,43 @@
+# Pemeriksaan wajib sebelum merge: format, clippy, dan seluruh test terhadap PostgreSQL.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  SQLX_OFFLINE: "true"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: pembantu
+          POSTGRES_USER: pembantu
+          POSTGRES_PASSWORD: pembantu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pembantu"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # sqlx::test membuat database terpisah untuk setiap test dari koneksi ini.
+      DATABASE_URL: postgres://pembantu:pembantu@localhost:5432/pembantu
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang toolchain dari rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked

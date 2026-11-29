@@ -37,6 +37,8 @@ File yang boleh berisi komentar hanya:
 - File konfigurasi TOML/YAML (`Cargo.toml`, `rust-toolchain.toml`, file CI, dan sejenisnya)
 - `Dockerfile` dan `docker-compose.yml`
 
+File pihak ketiga yang disalin apa adanya ke `static/vendor/` (htmx, Alpine.js) tidak diubah dan tidak termasuk aturan ini.
+
 Dokumentasi produk dan teknis ditulis di folder `docs/`, bukan di dalam kode.
 
 ### 2.2. Gaya dan kualitas
