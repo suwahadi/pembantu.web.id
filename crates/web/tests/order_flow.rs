@@ -198,7 +198,7 @@ async fn checkout_to_settlement_moves_money_into_escrow(pool: PgPool) -> TestRes
     assert_eq!(
         ledger,
         (
-            "external:midtrans".to_owned(),
+            "external:gateway".to_owned(),
             "escrow:hold".to_owned(),
             total
         )

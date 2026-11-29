@@ -187,7 +187,7 @@ pub async fn payment_check(
                 session::flash(
                     member.session(),
                     FlashKind::Error,
-                    "Status belum dapat dicek ke Midtrans.",
+                    "Status belum dapat dicek ke payment gateway.",
                 )
                 .await?;
                 return Ok(
@@ -198,9 +198,9 @@ pub async fn payment_check(
         }
     }
     let message = if updated > 0 {
-        "Status pembayaran diperbarui dari Midtrans."
+        "Status pembayaran diperbarui dari payment gateway."
     } else {
-        "Tidak ada perubahan status di Midtrans."
+        "Tidak ada perubahan status di payment gateway."
     };
     session::flash(member.session(), FlashKind::Success, message).await?;
     Ok(axum::response::Redirect::to(&format!("/admin/payments/{code}")).into_response())

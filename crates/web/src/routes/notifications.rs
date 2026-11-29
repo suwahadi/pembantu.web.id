@@ -184,7 +184,9 @@ fn describe(row: &NotificationRow, role: Role) -> NotificationView {
         ),
         "payment_amount_mismatch" => (
             "Nominal pembayaran tidak cocok",
-            format!("Pembayaran order {code} tidak sesuai total. Periksa transaksi di Midtrans."),
+            format!(
+                "Pembayaran order {code} tidak sesuai total. Periksa transaksi di dashboard payment gateway."
+            ),
             Some("/admin/payments".to_owned()),
         ),
         "payment_settled_for_inactive_order" => (
@@ -194,7 +196,7 @@ fn describe(row: &NotificationRow, role: Role) -> NotificationView {
         ),
         "payment_reversal_detected" => (
             "Refund atau chargeback dari gateway",
-            format!("Midtrans melaporkan refund atau chargeback untuk order {code}."),
+            format!("Payment gateway melaporkan refund atau chargeback untuk order {code}."),
             Some("/admin/payments".to_owned()),
         ),
         "ledger_mismatch" => (

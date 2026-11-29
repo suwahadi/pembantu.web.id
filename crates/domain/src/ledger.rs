@@ -4,7 +4,7 @@ use crate::money::MoneyIdr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Account {
-    ExternalMidtrans,
+    ExternalGateway,
     EscrowHold,
     PlatformRevenue,
     AgencyPayable(i64),
@@ -15,7 +15,7 @@ pub enum Account {
 impl fmt::Display for Account {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Account::ExternalMidtrans => f.write_str("external:midtrans"),
+            Account::ExternalGateway => f.write_str("external:gateway"),
             Account::EscrowHold => f.write_str("escrow:hold"),
             Account::PlatformRevenue => f.write_str("platform:revenue"),
             Account::AgencyPayable(id) => write!(f, "agency:{id}:payable"),
@@ -78,7 +78,7 @@ pub fn settlement(order_id: i64, order_code: &str, total: MoneyIdr) -> Vec<Entry
     vec![Entry::order(
         order_id,
         "SETTLEMENT",
-        Account::ExternalMidtrans,
+        Account::ExternalGateway,
         Account::EscrowHold,
         total,
         format!("Pembayaran order {order_code} masuk escrow"),

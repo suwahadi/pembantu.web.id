@@ -9,15 +9,15 @@
 </section>
 {% endif %}
 <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-  <div class="card p-6"><p class="text-sm text-gray-500">GMV (order dibayar)</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ Metrics::money(metrics.gmv) }}</p></div>
-  <div class="card p-6"><p class="text-sm text-gray-500">Pendapatan platform</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ Metrics::money(metrics.platform_revenue) }}</p></div>
-  <div class="card p-6"><p class="text-sm text-gray-500">Escrow ditahan</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ Metrics::money(metrics.escrow_held) }}</p></div>
-  <div class="card p-6"><p class="text-sm text-gray-500">Order aktif / total</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ metrics.orders_active }} / {{ metrics.orders_total }}</p></div>
+  <div class="stat-note bg-tape-yellow"><p class="stat-note-label">GMV (order dibayar)</p><p class="stat-note-value">{{ Metrics::money(metrics.gmv) }}</p></div>
+  <div class="stat-note bg-tape-green"><p class="stat-note-label">Pendapatan platform</p><p class="stat-note-value">{{ Metrics::money(metrics.platform_revenue) }}</p></div>
+  <div class="stat-note bg-tape-blue"><p class="stat-note-label">Escrow ditahan</p><p class="stat-note-value">{{ Metrics::money(metrics.escrow_held) }}</p></div>
+  <div class="stat-note bg-tape-pink"><p class="stat-note-label">Order aktif / total</p><p class="stat-note-value">{{ metrics.orders_active }} / {{ metrics.orders_total }}</p></div>
 </div>
-<div class="mt-6 grid gap-6 sm:grid-cols-3">
-  <a href="/admin/disputes" class="card p-6 hover:shadow-theme-md"><p class="text-sm text-gray-500">Dispute terbuka</p><p class="mt-2 text-2xl font-semibold text-warning-600">{{ metrics.open_disputes }}</p></a>
-  <a href="/admin/refunds?status=queued" class="card p-6 hover:shadow-theme-md"><p class="text-sm text-gray-500">Refund menunggu</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ metrics.pending_refunds }}</p><p class="text-sm text-gray-500">{{ Metrics::money(metrics.pending_refund_amount) }}</p></a>
-  <a href="/admin/payouts?status=queued" class="card p-6 hover:shadow-theme-md"><p class="text-sm text-gray-500">Payout menunggu</p><p class="mt-2 text-2xl font-semibold text-gray-900">{{ metrics.pending_payouts }}</p><p class="text-sm text-gray-500">{{ Metrics::money(metrics.pending_payout_amount) }}</p></a>
+<div class="mt-10 grid gap-6 sm:grid-cols-3">
+  <a href="/admin/disputes" class="stat-note bg-white"><i class="tape bg-tape-pink" aria-hidden="true"></i><p class="stat-note-label">Dispute terbuka</p><p class="stat-note-value text-pen-red">{{ metrics.open_disputes }}</p></a>
+  <a href="/admin/refunds?status=queued" class="stat-note bg-white"><i class="tape bg-tape-blue" aria-hidden="true"></i><p class="stat-note-label">Refund menunggu</p><p class="stat-note-value">{{ metrics.pending_refunds }}</p><p class="text-sm font-semibold text-ink-muted">{{ Metrics::money(metrics.pending_refund_amount) }}</p></a>
+  <a href="/admin/payouts?status=queued" class="stat-note bg-white"><i class="tape bg-tape-yellow" aria-hidden="true"></i><p class="stat-note-label">Payout menunggu</p><p class="stat-note-value">{{ metrics.pending_payouts }}</p><p class="text-sm font-semibold text-ink-muted">{{ Metrics::money(metrics.pending_payout_amount) }}</p></a>
 </div>
 <div class="mt-6 grid gap-6 lg:grid-cols-2">
   <section class="card p-6">

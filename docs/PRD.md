@@ -275,7 +275,7 @@ Setiap entri memindahkan `amount` dari `debit_account` ke `credit_account`. Sald
 
 | Akun | Arti |
 |---|---|
-| `external:midtrans` | Sumber dana masuk dari gateway |
+| `external:gateway` | Sumber dana masuk dari gateway |
 | `escrow:hold` | Dana visitor yang ditahan platform |
 | `platform:revenue` | Pendapatan fee platform |
 | `agency:{id}:payable` | Kewajiban platform kepada agency |
@@ -284,7 +284,7 @@ Setiap entri memindahkan `amount` dari `debit_account` ke `credit_account`. Sald
 
 | Kejadian | Entri | `entry_key` |
 |---|---|---|
-| Settlement | `external:midtrans → escrow:hold` sebesar total | `ORDER:{id}:SETTLEMENT` |
+| Settlement | `external:gateway → escrow:hold` sebesar total | `ORDER:{id}:SETTLEMENT` |
 | Release penuh | `escrow:hold → agency:{a}:payable` sebesar agency_amount, dan `escrow:hold → platform:revenue` sebesar platform_fee | `ORDER:{id}:RELEASE:AGENCY`, `ORDER:{id}:RELEASE:FEE` |
 | Refund penuh | `escrow:hold → customer:{c}:refundable` sebesar total | `ORDER:{id}:REFUND` |
 | Parsial (refund R, release S = total − R) | `escrow:hold → customer:{c}:refundable` sebesar R, `escrow:hold → platform:revenue` sebesar `fee_s = S × PLATFORM_FEE_BPS / 10000` dibulatkan ke bawah, dan `escrow:hold → agency:{a}:payable` sebesar `S - fee_s` | `ORDER:{id}:SPLIT:REFUND`, `ORDER:{id}:SPLIT:FEE`, `ORDER:{id}:SPLIT:AGENCY` |
@@ -642,6 +642,8 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D19 | Cakupan revamp | Halaman publik dan pengunjung memakai gaya scrapbook penuh. Panel agency dan admin memakai warna dan font judul yang sama dengan tata letak lebih bersih agar tabel dan formulir tetap mudah dibaca |
 | D20 | Font isi dan angka | Caveat untuk judul dan aksen, Patrick Hand untuk teks pendek, dan font sans (Nunito) untuk harga, tanggal, nomor VA, tabel, dan formulir |
 | D21 | Kemiringan elemen | Kartu kandidat dan kotak langkah dibuat lurus. Selotip, polaroid, dan sticky note dekoratif di hero tetap sedikit miring |
+| D22 | Nama penyedia pembayaran | Nama penyedia payment gateway (saat ini Midtrans) tidak ditampilkan di frontend, termasuk panel admin, pesan, dan notifikasi, agar penyedia bisa diganti. Akun ledger `external:midtrans` diganti `external:gateway` lewat migrasi |
+| D23 | Panel agency dan admin | Panel dibuat lebih menyatu dengan gaya scrapbook, dengan tabel dan formulir tetap memakai font sans agar mudah dibaca |
 
 ### 16.2. Pertanyaan terbuka
 

@@ -34,7 +34,8 @@
   body {
     @apply bg-paper-desk font-sans text-ink antialiased;
   }
-  h1 {
+  h1,
+  h2:not(.font-script):not(.script-title) {
     font-family: theme("fontFamily.script");
     font-weight: 700;
     font-size-adjust: 0.52;
@@ -76,10 +77,22 @@
     @apply flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold;
   }
   .menu-item-active {
-    @apply bg-tape-yellow/50 text-ink;
+    @apply hl text-ink;
   }
   .menu-item-inactive {
-    @apply text-ink-soft hover:bg-paper;
+    @apply text-ink-soft hover:text-pen-blue;
+  }
+  .panel-menu .menu-item {
+    @apply rounded-none px-3 py-1.5 font-hand text-lg font-normal;
+  }
+  .stat-note {
+    @apply relative block p-5 pt-6 shadow-paper transition hover:-translate-y-0.5;
+  }
+  .stat-note-label {
+    @apply font-script text-2xl leading-tight text-ink;
+  }
+  .stat-note-value {
+    @apply mt-1 text-2xl font-extrabold text-ink;
   }
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;

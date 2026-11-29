@@ -1,13 +1,13 @@
 {% extends "layouts/base.html" %}
 {% block body %}
 <div class="flex min-h-screen" x-data="{ sidebar: false }">
-  <aside class="fixed inset-y-0 left-0 z-30 w-64 -translate-x-full border-r-2 border-dashed border-paper-edge bg-paper px-4 py-6 transition lg:static lg:translate-x-0"
+  <aside class="paper-sheet paper-margin panel-menu fixed inset-y-0 left-0 z-30 w-64 -translate-x-full py-6 pl-12 pr-4 transition sm:pl-12 lg:static lg:translate-x-0 [&::before]:left-8 sm:[&::before]:left-8"
          x-bind:class="sidebar ? 'translate-x-0' : ''">
-    <div class="mb-8 px-2">{% include "partials/logo.html" %}</div>
+    <div class="mb-8">{% include "partials/logo.html" %}</div>
     {% if let Some(user) = ctx.user %}
     <nav class="space-y-1">
       {% if user.has_role("admin") %}
-        <p class="px-3 pb-1 pt-3 font-script text-xl text-pen-red">Admin</p>
+        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Admin</p>
         <a href="/admin" class="menu-item {% if ctx.is_current("/admin") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
         <a href="/admin/orders" class="menu-item {% if ctx.is_section("/admin/orders") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Order</a>
         <a href="/admin/payments" class="menu-item {% if ctx.is_section("/admin/payments") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Pembayaran</a>
@@ -24,7 +24,7 @@
         <a href="/admin/profile" class="menu-item {% if ctx.is_current("/admin/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Akun</a>
       {% endif %}
       {% if user.has_role("agency") %}
-        <p class="px-3 pb-1 pt-3 font-script text-xl text-pen-red">Agency</p>
+        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Agency</p>
         <a href="/agency" class="menu-item {% if ctx.is_current("/agency") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
         <a href="/agency/orders" class="menu-item {% if ctx.is_section("/agency/orders") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Order</a>
         <a href="/agency/contracts" class="menu-item {% if ctx.is_current("/agency/contracts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Kontrak Masuk</a>
@@ -40,13 +40,13 @@
   <div class="flex min-w-0 flex-1 flex-col">
     <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b-2 border-dashed border-paper-edge bg-paper/95 px-4 backdrop-blur lg:px-8">
       <button type="button" class="btn-secondary lg:hidden" x-on:click="sidebar = !sidebar" aria-label="Menu">Menu</button>
-      <h1 class="text-2xl text-ink">{{ ctx.title }}</h1>
+      <h1 class="text-2xl text-ink"><span class="logo-mark px-1">{{ ctx.title }}</span></h1>
       <div class="flex items-center gap-2">
         {% include "partials/bell.html" %}
         {% include "partials/user_menu.html" %}
       </div>
     </header>
-    <main class="flex-1 px-4 py-8 lg:px-8">
+    <main class="paper-sheet m-0 flex-1 px-4 py-8 shadow-none sm:m-4 sm:shadow-paper lg:m-6 lg:px-10">
       {% include "partials/flash.html" %}
       {% block content %}{% endblock %}
     </main>

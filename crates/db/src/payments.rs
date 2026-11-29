@@ -71,7 +71,7 @@ pub enum UpdateOutcome {
 
 #[derive(Debug, thiserror::Error)]
 pub enum UpdateError {
-    #[error("transaksi Midtrans tidak dikenal")]
+    #[error("transaksi pembayaran tidak dikenal")]
     UnknownAttempt,
     #[error(transparent)]
     Db(#[from] DbError),

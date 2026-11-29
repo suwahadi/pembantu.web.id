@@ -153,7 +153,7 @@ async fn reconciliation_flags_tampered_ledger_once(pool: PgPool) -> TestResult {
 
     sqlx::query(
         "INSERT INTO wallet_ledgers (entry_key, debit_account, credit_account, amount_idr, ref_type, ref_id)
-         VALUES ('MANUAL:1', 'external:midtrans', 'escrow:hold', 1000, 'order', 0)",
+         VALUES ('MANUAL:1', 'external:gateway', 'escrow:hold', 1000, 'order', 0)",
     )
     .execute(&pool)
     .await?;
