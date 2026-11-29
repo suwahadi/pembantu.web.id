@@ -27,6 +27,10 @@ pub fn verify(plain: &str, stored: &str) -> Verification {
     verify_argon2(plain, stored)
 }
 
+pub fn is_supported_hash(stored: &str) -> bool {
+    is_legacy_bcrypt(stored) || PasswordHash::new(stored).is_ok()
+}
+
 fn is_legacy_bcrypt(stored: &str) -> bool {
     BCRYPT_PREFIXES
         .iter()

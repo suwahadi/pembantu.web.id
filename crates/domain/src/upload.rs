@@ -1,5 +1,6 @@
 pub const MAX_PHOTO_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_DOCUMENT_BYTES: usize = 5 * 1024 * 1024;
+pub const WORKER_PHOTO_DIR: &str = "workers";
 
 const JPEG_MAGIC: &[u8] = &[0xFF, 0xD8, 0xFF];
 const PNG_MAGIC: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];

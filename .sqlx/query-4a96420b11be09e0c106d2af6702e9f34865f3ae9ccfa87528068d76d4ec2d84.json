@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (id, name, email, phone, password_hash, address, status, onboarded_at,\n                            last_login_at, created_at, updated_at)\n         OVERRIDING SYSTEM VALUE VALUES ($1, $2, $3::text, $4, $5, $6, $7, $8, $9, $10, $11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a96420b11be09e0c106d2af6702e9f34865f3ae9ccfa87528068d76d4ec2d84"
+}

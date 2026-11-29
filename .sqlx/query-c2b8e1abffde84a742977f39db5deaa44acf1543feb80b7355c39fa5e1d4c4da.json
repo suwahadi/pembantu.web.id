@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT CASE\n             WHEN EXISTS (SELECT 1 FROM users) THEN 'users'\n             WHEN EXISTS (SELECT 1 FROM agencies) THEN 'agencies'\n             WHEN EXISTS (SELECT 1 FROM bank_accounts) THEN 'bank_accounts'\n             WHEN EXISTS (SELECT 1 FROM workers) THEN 'workers'\n             WHEN EXISTS (SELECT 1 FROM service_categories) THEN 'service_categories'\n             WHEN EXISTS (SELECT 1 FROM locations) THEN 'locations'\n         END AS occupied",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "occupied",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c2b8e1abffde84a742977f39db5deaa44acf1543feb80b7355c39fa5e1d4c4da"
+}

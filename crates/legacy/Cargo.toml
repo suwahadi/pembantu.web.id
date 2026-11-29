@@ -1,0 +1,25 @@
+[package]
+name = "legacy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = "0.4.45"
+db = { version = "0.1.0", path = "../db" }
+domain = { version = "0.1.0", path = "../domain" }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "chrono"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["fs"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+
+[dev-dependencies]
+axum = "0.8.9"
+testkit = { version = "0.1.0", path = "../testkit" }
+uuid = { version = "1.29.3", features = ["v4"] }
+tokio = { version = "1.54.1", features = ["fs", "macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

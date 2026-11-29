@@ -1394,6 +1394,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
+name = "legacy"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "db",
+ "domain",
+ "sqlx",
+ "testkit",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1661,6 +1676,7 @@ dependencies = [
  "db",
  "domain",
  "dotenvy",
+ "legacy",
  "tokio",
  "tower-sessions",
  "tower-sessions-sqlx-store",

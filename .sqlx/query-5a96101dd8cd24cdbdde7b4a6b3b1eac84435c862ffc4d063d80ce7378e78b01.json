@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_roles (user_id, role_id, created_at)\n             SELECT $1, id, $3 FROM roles WHERE code = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5a96101dd8cd24cdbdde7b4a6b3b1eac84435c862ffc4d063d80ce7378e78b01"
+}

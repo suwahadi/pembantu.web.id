@@ -480,3 +480,10 @@ fn demo_pricing(
 fn demo_money(amount: i64) -> Result<MoneyIdr, DbError> {
     MoneyIdr::new(amount).map_err(|error| DbError::InvalidData(error.to_string()))
 }
+
+pub fn category_code_for_slug(slug: &str) -> Option<&'static str> {
+    CATEGORIES
+        .iter()
+        .find(|category| category.slug == slug)
+        .map(|category| category.code)
+}

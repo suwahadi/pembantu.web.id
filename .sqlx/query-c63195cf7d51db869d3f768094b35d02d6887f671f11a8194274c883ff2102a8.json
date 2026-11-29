@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO worker_service_pricings (id, worker_id, pricing_type, price_idr, min_order_amount_idr,\n                                              min_duration, max_duration, description, is_default, sort_order,\n                                              is_active, effective_date, expiry_date, created_at, updated_at)\n         OVERRIDING SYSTEM VALUE\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Text",
+        "Bool",
+        "Int4",
+        "Bool",
+        "Date",
+        "Date",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c63195cf7d51db869d3f768094b35d02d6887f671f11a8194274c883ff2102a8"
+}

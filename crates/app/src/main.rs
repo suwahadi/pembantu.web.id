@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -33,6 +34,14 @@ enum Command {
         )]
         demo: bool,
     },
+    ImportLegacy {
+        #[arg(long, help = "URL database PostgreSQL aplikasi Laravel lama")]
+        source: String,
+        #[arg(long, help = "Folder storage/app/public milik aplikasi Laravel lama")]
+        legacy_storage: Option<PathBuf>,
+        #[arg(long, help = "Periksa dan tampilkan laporan tanpa menulis data")]
+        dry_run: bool,
+    },
 }
 
 #[tokio::main]
@@ -45,6 +54,19 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve => serve(config).await,
         Command::Migrate => migrate(&config).await,
         Command::Seed { demo } => seed(&config, demo).await,
+        Command::ImportLegacy {
+            source,
+            legacy_storage,
+            dry_run,
+        } => {
+            let options = legacy::ImportOptions {
+                source_url: source,
+                legacy_storage,
+                target_storage: config.storage_dir.clone(),
+                dry_run,
+            };
+            import_legacy(&config, &options).await
+        }
     }
 }
 
@@ -106,6 +128,15 @@ async fn seed(config: &AppConfig, demo: bool) -> anyhow::Result<()> {
     if demo {
         seed_demo(&pool).await?;
     }
+    Ok(())
+}
+
+async fn import_legacy(config: &AppConfig, options: &legacy::ImportOptions) -> anyhow::Result<()> {
+    let pool = db::connect(&config.database_url).await?;
+    db::migrate(&pool).await?;
+    let report = legacy::run(&pool, options).await?;
+    println!("{report}");
+    anyhow::ensure!(!report.is_blocked(), "import dibatalkan");
     Ok(())
 }
 

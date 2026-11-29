@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             (SELECT count(*) FROM locations) AS \"locations!\",\n             (SELECT count(*) FROM service_categories) AS \"service_categories!\",\n             (SELECT count(*) FROM service_skills) AS \"service_skills!\",\n             (SELECT count(*) FROM users) AS \"users!\",\n             (SELECT count(*) FROM user_roles) AS \"user_roles!\",\n             (SELECT count(*) FROM agencies) AS \"agencies!\",\n             (SELECT count(*) FROM bank_accounts) AS \"bank_accounts!\",\n             (SELECT count(*) FROM workers) AS \"workers!\",\n             (SELECT count(*) FROM worker_skills) AS \"worker_skills!\",\n             (SELECT count(*) FROM worker_service_pricings) AS \"worker_service_pricings!\",\n             (SELECT count(*) FROM worker_service_areas) AS \"worker_service_areas!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "locations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "service_categories!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "service_skills!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "user_roles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "agencies!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "bank_accounts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "workers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "worker_skills!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "worker_service_pricings!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "worker_service_areas!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "e7f78155288af2cfc78e6cfdf6daf32b3a0ae3be40a59e2426ba1403df0fc73e"
+}

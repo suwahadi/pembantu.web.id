@@ -3,7 +3,7 @@ use std::path::{Component, Path, PathBuf};
 
 use domain::upload::ImageKind;
 
-pub const WORKER_PHOTO_DIR: &str = "workers";
+pub const WORKER_PHOTO_DIR: &str = domain::upload::WORKER_PHOTO_DIR;
 pub const EVIDENCE_DIR: &str = "evidence";
 pub const PROOF_DIR: &str = "proofs";
 pub const PRIVATE_DIRS: [&str; 2] = [EVIDENCE_DIR, PROOF_DIR];
