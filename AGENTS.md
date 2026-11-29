@@ -4,7 +4,7 @@ Aturan wajib untuk setiap agent AI maupun developer yang bekerja di repo ini.
 
 ## 1. Konteks Proyek
 
-Pembantu.web.id adalah marketplace jasa tenaga kerja rumah tangga dengan sistem escrow. Repo ini sedang ditulis ulang dari Laravel 12 + Livewire ke Rust.
+Pembantu.web.id adalah marketplace jasa tenaga kerja rumah tangga dengan sistem escrow. Repo ini adalah hasil penulisan ulang dari Laravel 12 + Livewire ke Rust.
 
 - Toolchain: Rust stable 1.100.1, edition 2024, dikunci di `rust-toolchain.toml`.
 - Web: Axum + Tokio + tower-http.
@@ -14,7 +14,7 @@ Pembantu.web.id adalah marketplace jasa tenaga kerja rumah tangga dengan sistem 
 - Deploy: satu binary di Docker pada VPS, scheduler dan job worker berjalan di dalam binary.
 - Dokumen acuan produk: `docs/PRD.md`.
 
-Kode Laravel yang masih ada hanyalah referensi perilaku sampai cutover. Jangan menambah fitur atau memperbaiki kode Laravel kecuali diminta secara eksplisit.
+Kode Laravel tidak lagi ada di repo. Bila perlu acuan perilaku lama, lihat commit `d7d166e` di riwayat `main`, tetapi jangan menghidupkan kembali kode tersebut.
 
 ## 2. Aturan Kode Bersih
 

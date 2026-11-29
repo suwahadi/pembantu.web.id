@@ -6,7 +6,7 @@
 | Tanggal | 29 November 2026 |
 | Pemilik | suwahadi |
 | Toolchain | Rust stable 1.100.1, edition 2024 |
-| Acuan perilaku | Kode Laravel 12 + Livewire di repo ini (sampai cutover) |
+| Acuan perilaku | Kode Laravel 12 + Livewire di commit `d7d166e` (tidak lagi ada di branch aktif) |
 
 ---
 
@@ -634,6 +634,9 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D11 | Data uji importer | Importer diuji terhadap database Laravel tiruan yang dibangun dari migration dan seeder versi `laravel-final` |
 | D12 | VPS produksi | Belum tersedia. Fase 6 menyiapkan panduan deploy dan cutover yang dijalankan pemilik proyek saat VPS siap |
 | D13 | Cakupan importer | Hanya master data, pengguna, agency, rekening bank, dan tenaga kerja (skill, harga, area, foto). Transaksi uji dari Laravel tidak dibawa |
+| D14 | Integrasi ke `main` | Branch kerja di-merge langsung ke `main` tanpa pull request setelah fase 6 selesai |
+| D15 | Kode Laravel | Kode Laravel tidak disimpan di branch aktif. Versi terakhirnya tetap bisa diambil dari commit `d7d166e` di riwayat `main` |
+| D16 | Latihan import data Replit | Tidak dilakukan. Cutover dimulai dengan database bersih berisi master data dan akun admin sesuai D7 |
 
 ### 16.2. Pertanyaan terbuka
 
