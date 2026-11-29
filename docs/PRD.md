@@ -629,6 +629,9 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D8 | Pengujian Midtrans di fase 3 | Memakai server Midtrans tiruan (wiremock) dan simulasi webhook. Key sandbox asli diisi pemilik proyek di `.env` sebelum uji end-to-end fase 6 |
 | D9 | Variabel Midtrans untuk kartu | `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_3DS` dicantumkan di konfigurasi, tetapi baru dipakai saat pembayaran kartu ditambahkan |
 | D10 | Rotasi Signature Secret Key | Hanya key aktif yang diterima. Notifikasi yang gagal diverifikasi saat rotasi dipulihkan lewat job rekonsiliasi status ke API Midtrans |
+| D11 | Data uji importer | Importer diuji terhadap database Laravel tiruan yang dibangun dari migration dan seeder versi `laravel-final` |
+| D12 | VPS produksi | Belum tersedia. Fase 6 menyiapkan panduan deploy dan cutover yang dijalankan pemilik proyek saat VPS siap |
+| D13 | Cakupan importer | Hanya master data, pengguna, agency, rekening bank, dan tenaga kerja (skill, harga, area, foto). Transaksi uji dari Laravel tidak dibawa |
 
 ### 16.2. Pertanyaan terbuka
 
