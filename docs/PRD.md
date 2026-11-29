@@ -344,7 +344,8 @@ URL publik dan URL milik user memakai kode, bukan ID numerik (perbaikan B10).
 
 ### 7.1. Charge
 
-- Endpoint Core API `POST /v2/charge` dengan Basic Auth server key. Base URL sandbox atau production diatur lewat konfigurasi.
+- Endpoint Core API `POST /v2/charge` dengan Basic Auth Server Key. Server Key hanya dipakai untuk otentikasi API, sedangkan Signature Secret Key hanya untuk verifikasi notifikasi.
+- Variabel lingkungan: `MIDTRANS_IS_PRODUCTION`, `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_SECRET_KEY`, `MIDTRANS_SANITIZE`, `MIDTRANS_3DS`. `MIDTRANS_SANITIZE` memotong data pelanggan sesuai batas panjang field Midtrans sebelum dikirim. `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_3DS` disiapkan untuk pembayaran kartu dan belum dipakai selama metode pembayaran hanya VA dan GoPay. Base URL sandbox atau production diatur lewat konfigurasi.
 - Payload berisi `transaction_details` (order_id, gross_amount), `customer_details`, `item_details`, `custom_expiry`, dan `bank_transfer.bank` atau `gopay`.
 - Setiap charge membuat baris `payment_attempts` baru dengan nomor attempt berurutan. Baris `payments` (satu per order) menunjuk attempt aktif.
 - Mengganti metode bayar: attempt aktif dibatalkan via `POST /v2/{order_id}/cancel`, lalu attempt baru dibuat.
@@ -353,7 +354,7 @@ URL publik dan URL milik user memakai kode, bukan ID numerik (perbaikan B10).
 ### 7.2. Webhook `POST /api/payment/midtrans/notification`
 
 1. Parse JSON. Payload tidak valid dibalas 400.
-2. Verifikasi `signature_key = SHA512(order_id + status_code + gross_amount + server_key)` dengan perbandingan waktu-konstan. Signature salah dibalas 401 dan dicatat.
+2. Verifikasi `signature_key = SHA512(order_id + status_code + gross_amount + signature_secret_key)` dengan perbandingan waktu-konstan. Sejak 28 Oktober 2026 Midtrans memakai Signature Secret Key, bukan Server Key, untuk tanda tangan notifikasi. Jika `MIDTRANS_SIGNATURE_SECRET_KEY` kosong, aplikasi memakai Server Key (nilai keduanya sama sampai merchant membuat ulang salah satunya). Signature salah dibalas 401 dan dicatat.
 3. Cari attempt berdasarkan `midtrans_order_id` (bukan parsing regex). Attempt tidak ditemukan dibalas 404.
 4. Simpan payload mentah ke `payment_callbacks` (append-only).
 5. Proses status di dalam transaksi dengan lock pada order:
@@ -617,6 +618,8 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D6 | Domain dan VPS | Domain produksi `pembantu.web.id`. Penyedia VPS dipilih sebelum fase 6 |
 | D7 | Data di database Replit | Hanya data uji. Importer tetap dibangun dan diuji, tetapi cutover boleh dimulai dengan database bersih berisi master data |
 | D8 | Pengujian Midtrans di fase 3 | Memakai server Midtrans tiruan (wiremock) dan simulasi webhook. Key sandbox asli diisi pemilik proyek di `.env` sebelum uji end-to-end fase 6 |
+| D9 | Variabel Midtrans untuk kartu | `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_3DS` dicantumkan di konfigurasi, tetapi baru dipakai saat pembayaran kartu ditambahkan |
+| D10 | Rotasi Signature Secret Key | Hanya key aktif yang diterima. Notifikasi yang gagal diverifikasi saat rotasi dipulihkan lewat job rekonsiliasi status ke API Midtrans |
 
 ### 16.2. Pertanyaan terbuka
 
