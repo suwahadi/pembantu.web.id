@@ -19,6 +19,9 @@ pub const MAX_AREAS: usize = 10;
 pub const RADIUS_MAX_KM: i32 = 100;
 pub const DEFAULT_RADIUS_KM: i32 = 5;
 pub const PUBLIC_ID_LENGTH: usize = 8;
+pub const INITIALS_MAX: usize = 2;
+pub const EXCERPT_MAX_CHARS: usize = 90;
+const ELLIPSIS: char = '…';
 const PUBLIC_ID_ALPHABET: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -564,6 +567,28 @@ pub fn requires_reverification(before: IdentitySnapshot<'_>, after: IdentitySnap
         || before.photo_path != after.photo_path
 }
 
+pub fn name_initials(name: &str) -> String {
+    name.split_whitespace()
+        .filter_map(|word| word.chars().next())
+        .take(INITIALS_MAX)
+        .flat_map(char::to_uppercase)
+        .collect()
+}
+
+pub fn excerpt(text: &str, max_chars: usize) -> String {
+    let trimmed = text.trim();
+    if trimmed.chars().count() <= max_chars {
+        return trimmed.to_owned();
+    }
+    let cut: String = trimmed.chars().take(max_chars).collect();
+    let boundary = cut.rfind(char::is_whitespace).unwrap_or(cut.len());
+    let mut short = cut[..boundary]
+        .trim_end_matches([',', '.', ';', ':'])
+        .to_owned();
+    short.push(ELLIPSIS);
+    short
+}
+
 pub fn generate_public_id() -> String {
     (0..PUBLIC_ID_LENGTH)
         .map(|_| {
@@ -733,6 +758,24 @@ mod tests {
                 ..before
             }
         ));
+    }
+
+    #[test]
+    fn initials_take_first_two_words() {
+        assert_eq!(name_initials("agus salim"), "AS");
+        assert_eq!(name_initials("Maria"), "M");
+        assert_eq!(name_initials("  Sri  Wahyuni Lestari "), "SW");
+        assert_eq!(name_initials(""), "");
+    }
+
+    #[test]
+    fn excerpt_cuts_at_word_boundary() {
+        assert_eq!(excerpt(" Sabar dan rapi. ", 40), "Sabar dan rapi.");
+        assert_eq!(
+            excerpt("Sabar, terbiasa dengan balita", 16),
+            "Sabar, terbiasa…"
+        );
+        assert_eq!(excerpt("Bersertifikatcaregiver", 8), "Berserti…");
     }
 
     #[test]

@@ -1,19 +1,22 @@
-<a href="/worker/{{ worker.public_id }}" class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-theme-md">
-  <div class="relative aspect-[4/3] bg-brand-50">
+<a href="/worker/{{ worker.public_id }}" class="group relative mt-4 grid grid-cols-[96px_minmax(0,1fr)] gap-x-4 gap-y-2 bg-white p-3 shadow-paper transition hover:-translate-y-1 sm:flex sm:flex-col sm:gap-0 sm:p-3.5">
+  <i class="tape {% if loop.index0 % 4 == 0 %}bg-tape-yellow{% else if loop.index0 % 4 == 1 %}bg-tape-blue{% else if loop.index0 % 4 == 2 %}bg-tape-pink{% else %}bg-tape-green{% endif %}" aria-hidden="true"></i>
+  <div class="row-span-2 h-28 overflow-hidden bg-paper-desk sm:h-48">
     {% if let Some(photo) = worker.photo_path %}
     <img src="/media/{{ photo }}" alt="Foto {{ worker.name }}" class="h-full w-full object-cover" loading="lazy">
     {% else %}
-    <div class="flex h-full items-center justify-center text-5xl font-semibold text-brand-300">{{ worker.initial() }}</div>
+    <div class="initial-tile initial-tone-{{ loop.index0 % 4 }} text-5xl sm:text-7xl">{{ worker.initial() }}</div>
     {% endif %}
-    <span class="badge absolute left-3 top-3 bg-white/90 text-gray-700">{{ worker.category_name }}</span>
   </div>
-  <div class="flex flex-1 flex-col p-4">
-    <div class="flex items-start justify-between gap-2">
-      <h3 class="font-semibold text-gray-900 group-hover:text-brand-600">{{ worker.name }}</h3>
-      <span class="shrink-0 text-sm font-medium text-warning-600">&#9733; {{ worker.rating_text() }}</span>
-    </div>
-    <p class="mt-1 text-sm text-gray-500">{% if let Some(city) = worker.city %}{{ city }} &middot; {% endif %}{{ worker.experience_years }} tahun pengalaman</p>
-    <p class="mt-1 text-xs text-gray-400">{{ worker.agency_name }} &middot; {{ worker.total_reviews }} ulasan</p>
-    <p class="mt-auto pt-4 text-sm text-gray-500">Mulai <span class="text-base font-semibold text-gray-900">{{ worker.min_price() }}</span></p>
+  <div class="flex items-baseline justify-between gap-2 sm:mt-3">
+    <h3 class="font-script text-[1.75rem] leading-tight group-hover:text-pen-blue sm:text-[2rem]">{{ worker.name }}</h3>
+    <span class="shrink-0 text-sm font-extrabold text-pen-red">&#9733; {{ worker.rating_text() }}</span>
+  </div>
+  <p class="font-hand text-base leading-snug text-ink-soft sm:text-lg">{{ worker.category_name }}{% if let Some(city) = worker.city %} &middot; {{ city }}{% endif %} &middot; {{ worker.experience_years }} th &middot; {{ worker.total_reviews }} ulasan</p>
+  {% if let Some(bio) = worker.bio_excerpt() %}
+  <p class="col-span-2 font-note text-[0.95rem] leading-snug text-pen-blue sm:mt-2">&ldquo;{{ bio }}&rdquo;</p>
+  {% endif %}
+  <div class="col-span-2 mt-1 border-t-2 border-dashed border-paper-edge pt-2 sm:mt-auto sm:pt-3">
+    <p class="font-hand text-sm text-ink-muted">{{ worker.agency_name }}</p>
+    <p class="font-hand text-lg">mulai <span class="hl font-sans text-base font-extrabold">{{ worker.min_price() }}</span></p>
   </div>
 </a>

@@ -1,15 +1,15 @@
 <div id="worker-results">
-  <div class="mb-4 flex items-center justify-between text-sm text-gray-500">
-    <span>{{ results.total }} tenaga kerja ditemukan</span>
-    {% if query.is_filtered() %}<a href="/cari" class="font-medium text-brand-600 hover:underline">Hapus filter</a>{% endif %}
+  <div class="mb-2 flex items-center justify-between font-hand text-lg text-ink-soft">
+    <span class="hl">{{ results.total }} tenaga kerja ditemukan</span>
+    {% if query.is_filtered() %}<a href="/cari" class="text-pen-blue hover:underline">hapus filter &times;</a>{% endif %}
   </div>
   {% if results.items.is_empty() %}
-  <div class="card flex flex-col items-center px-6 py-16 text-center">
-    <h2 class="text-lg font-semibold text-gray-900">Belum ada tenaga kerja yang cocok</h2>
-    <p class="mt-1 text-sm text-gray-500">Coba ubah kategori, lokasi, atau kata kunci pencarian.</p>
+  <div class="sticky-note mx-auto mt-6 max-w-md rotate-1 bg-tape-pink text-center">
+    <h2 class="font-script text-3xl">Belum ada tenaga kerja yang cocok</h2>
+    <p class="mt-1">Coba ubah kategori, lokasi, atau kata kunci pencarian.</p>
   </div>
   {% else %}
-  <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+  <div class="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
     {% for worker in results.items %}
       {% include "partials/worker_card.html" %}
     {% endfor %}

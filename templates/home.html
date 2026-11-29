@@ -1,50 +1,66 @@
 {% extends "layouts/public.html" %}
 {% block content %}
-<section class="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-14 text-white sm:px-12">
-  <div class="max-w-2xl">
-    <span class="badge bg-white/15 text-white">Pembayaran aman dengan escrow</span>
-    <h1 class="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Temukan tenaga kerja rumah tangga terpercaya dari agency terverifikasi</h1>
-    <p class="mt-4 text-brand-100">Dana Anda ditahan di escrow dan baru diteruskan ke agency setelah pekerjaan selesai. Ada kendala? Ajukan dispute dan admin kami akan membantu.</p>
-    <form method="get" action="/cari" class="mt-8 grid gap-3 rounded-2xl bg-white p-3 sm:grid-cols-[minmax(0,1fr)_1fr_auto]">
-      <select name="kategori" class="field-input border-0 text-gray-700 shadow-none" aria-label="Kategori">
-        <option value="">Semua kategori</option>
+<section class="grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+  <div>
+    <h1 class="font-script text-[3.1rem] leading-[0.98] [font-size-adjust:none] sm:text-[5.4rem]">
+      Catatan untuk keluarga: cari bantuan yang <span class="hl">bisa dipercaya</span>, bayar yang <span class="circled">aman</span>.
+    </h1>
+    <p class="mt-5 max-w-xl font-hand text-xl leading-relaxed text-ink-soft sm:text-[1.4rem]">
+      Semua agency sudah dicek admin. Uangnya ditahan dulu (escrow) dan baru diteruskan setelah pekerjaan beres. Kalau ada masalah, tinggal ajukan sanggahan.
+    </p>
+    <form method="get" action="/cari" class="mt-7 flex flex-wrap items-center gap-x-2 gap-y-3 font-hand text-[1.4rem] sm:text-[1.6rem]">
+      <span>Saya butuh</span>
+      <select name="kategori" aria-label="Kategori" class="max-w-full border-0 border-b-2 border-dashed border-pen-blue bg-transparent py-0 pl-1 pr-8 font-hand text-[1.4rem] text-pen-blue focus:border-pen-red focus:ring-0 sm:text-[1.6rem]">
+        <option value="">apa saja</option>
         {% for category in categories %}<option value="{{ category.slug }}">{{ category.name }}</option>{% endfor %}
       </select>
-      <select name="lokasi" class="field-input border-0 text-gray-700 shadow-none" aria-label="Lokasi">
-        <option value="">Semua lokasi</option>
+      <span>di</span>
+      <select name="lokasi" aria-label="Lokasi" class="max-w-full border-0 border-b-2 border-dashed border-pen-blue bg-transparent py-0 pl-1 pr-8 font-hand text-[1.4rem] text-pen-blue focus:border-pen-red focus:ring-0 sm:text-[1.6rem]">
+        <option value="">mana saja</option>
         {% for location in locations %}<option value="{{ location.slug }}">{{ location.city }}</option>{% endfor %}
       </select>
-      <button type="submit" class="btn-primary">Cari</button>
+      <button type="submit" class="btn-primary -rotate-1 px-5 py-1.5 font-hand text-lg font-normal">cari &rarr;</button>
     </form>
+  </div>
+
+  <div class="relative mx-auto h-[460px] w-full max-w-[460px] sm:h-[500px]" aria-hidden="true">
+    {% for worker in featured %}
+    {% if loop.index0 < 2 %}
+    <div class="polaroid absolute w-[165px] sm:w-[240px] {% if loop.index0 == 0 %}left-0 top-8 -rotate-6{% else %}right-0 top-20 rotate-[5deg] sm:top-28{% endif %}">
+      <i class="tape {% if loop.index0 == 0 %}bg-tape-yellow{% else %}bg-tape-pink{% endif %}"></i>
+      <div class="h-[150px] overflow-hidden bg-paper-desk sm:h-[220px]">
+        {% if let Some(photo) = worker.photo_path %}
+        <img src="/media/{{ photo }}" alt="" class="h-full w-full object-cover">
+        {% else %}
+        <div class="initial-tile initial-tone-{{ loop.index0 % 4 }} text-7xl">{{ worker.initial() }}</div>
+        {% endif %}
+      </div>
+      <span class="polaroid-caption">{{ worker.name }} &#9733;{{ worker.rating_text() }}</span>
+    </div>
+    {% endif %}
+    {% endfor %}
+    <p class="absolute right-0 top-0 rotate-6 font-script text-2xl text-pen-red">&larr; dari agency terverifikasi</p>
+    <div class="sticky-note absolute bottom-0 left-4 w-[210px] -rotate-3 bg-tape-yellow sm:-bottom-6 sm:w-[230px]">
+      &check; agency dicek admin<br>&check; dana ditahan escrow<br>&check; bisa refund kalau ada masalah
+    </div>
   </div>
 </section>
 
-<section class="mt-12">
-  <h2 class="text-xl font-semibold text-gray-900">Kategori Jasa</h2>
-  <p class="mt-1 text-gray-500">Pilih jenis tenaga kerja sesuai kebutuhan keluarga Anda.</p>
-  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+<section class="mt-16">
+  <h2 class="script-title flex flex-wrap items-baseline gap-x-4">Butuh bantuan apa? <small class="font-script text-2xl text-pen-blue">(pilih salah satu)</small></h2>
+  <div class="mt-5 flex flex-wrap gap-3">
     {% for category in categories %}
-    <a href="/cari?kategori={{ category.slug }}" class="card p-5 transition hover:-translate-y-0.5 hover:shadow-theme-md">
-      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-lg font-semibold text-brand-600">{{ category.initial() }}</div>
-      <h3 class="mt-4 font-semibold text-gray-900">{{ category.name }}</h3>
-      {% if let Some(description) = category.description %}
-      <p class="mt-1 text-sm text-gray-500">{{ description }}</p>
-      {% endif %}
+    <a href="/cari?kategori={{ category.slug }}" class="sketch-chip hover:-rotate-1 hover:bg-tape-yellow/40">
+      {{ category.name }} <b class="font-sans text-base font-bold text-pen-red">&middot; {{ category.worker_count }}</b>
     </a>
     {% endfor %}
   </div>
 </section>
 
 {% if !featured.is_empty() %}
-<section class="mt-12">
-  <div class="flex items-end justify-between">
-    <div>
-      <h2 class="text-xl font-semibold text-gray-900">Tenaga Kerja Pilihan</h2>
-      <p class="mt-1 text-gray-500">Rating tertinggi dari agency terverifikasi.</p>
-    </div>
-    <a href="/cari" class="text-sm font-medium text-brand-600 hover:underline">Lihat semua</a>
-  </div>
-  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+<section class="mt-14">
+  <h2 class="script-title flex flex-wrap items-baseline gap-x-4">Kandidat pilihan <a href="/cari" class="font-script text-2xl text-pen-blue hover:underline">lihat semua &rarr;</a></h2>
+  <div class="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
     {% for worker in featured %}
       {% include "partials/worker_card.html" %}
     {% endfor %}
@@ -52,18 +68,24 @@
 </section>
 {% endif %}
 
-<section class="mt-12 grid gap-4 md:grid-cols-3">
-  <div class="card p-6">
-    <h3 class="font-semibold text-gray-900">1. Pilih &amp; buat kontrak</h3>
-    <p class="mt-2 text-sm text-gray-500">Tentukan jadwal, lokasi, dan lingkup pekerjaan. Agency menyetujui kontrak sebelum Anda membayar.</p>
-  </div>
-  <div class="card p-6">
-    <h3 class="font-semibold text-gray-900">2. Bayar ke escrow</h3>
-    <p class="mt-2 text-sm text-gray-500">Bayar lewat Virtual Account atau GoPay. Dana ditahan aman oleh platform.</p>
-  </div>
-  <div class="card p-6">
-    <h3 class="font-semibold text-gray-900">3. Konfirmasi selesai</h3>
-    <p class="mt-2 text-sm text-gray-500">Setelah pekerjaan selesai dan masa sengketa lewat, dana diteruskan ke agency.</p>
+<section class="mt-16">
+  <h2 class="script-title">Cara kerjanya</h2>
+  <div class="mt-6 grid gap-6 md:grid-cols-3">
+    <div class="sticky-note bg-tape-yellow">
+      <span class="font-script text-5xl leading-none">1</span>
+      <h3 class="mt-1 font-script text-3xl">Sepakati kontrak</h3>
+      <p class="mt-1">Tentukan jadwal, lokasi, dan lingkup kerja. Agency menyetujui kontrak sebelum Anda membayar.</p>
+    </div>
+    <div class="sticky-note bg-tape-blue">
+      <span class="font-script text-5xl leading-none">2</span>
+      <h3 class="mt-1 font-script text-3xl">Bayar ke escrow</h3>
+      <p class="mt-1">Lewat Virtual Account atau GoPay. Uang ditahan platform, belum diteruskan ke agency.</p>
+    </div>
+    <div class="sticky-note bg-tape-pink">
+      <span class="font-script text-5xl leading-none">3</span>
+      <h3 class="mt-1 font-script text-3xl">Konfirmasi</h3>
+      <p class="mt-1">Puas? Dana diteruskan setelah masa sanggah lewat. Ada masalah? Ajukan sanggahan dan admin membantu.</p>
+    </div>
   </div>
 </section>
 {% endblock %}

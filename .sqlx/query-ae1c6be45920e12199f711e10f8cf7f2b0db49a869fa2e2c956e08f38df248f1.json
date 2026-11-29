@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, slug, description, icon FROM service_categories\n         WHERE is_active ORDER BY sort_order, name",
+  "query": "SELECT c.id, c.name, c.slug, c.description, c.icon,\n                  (SELECT count(*) FROM workers w JOIN agencies a ON a.id = w.agency_id\n                   WHERE w.category_id = c.id AND w.is_active AND w.is_available\n                     AND w.verification_status = 'verified' AND a.verification_status = 'verified') AS \"worker_count!\"\n           FROM service_categories c\n           WHERE c.is_active ORDER BY c.sort_order, c.name",
   "describe": {
     "columns": [
       {
@@ -57,6 +57,12 @@
             "name": "icon"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "worker_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -67,8 +73,9 @@
       false,
       false,
       true,
-      true
+      true,
+      null
     ]
   },
-  "hash": "87827c3df8d06fed5da28cb6eff45a27d726eec8b3d6bb28edc07382fa410549"
+  "hash": "ae1c6be45920e12199f711e10f8cf7f2b0db49a869fa2e2c956e08f38df248f1"
 }

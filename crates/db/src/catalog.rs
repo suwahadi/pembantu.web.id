@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use crate::error::DbError;
 
 pub const PAGE_SIZE: i64 = 12;
-pub const FEATURED_LIMIT: i64 = 8;
+pub const FEATURED_LIMIT: i64 = 6;
 
 #[derive(Debug, Clone)]
 pub struct CategorySummary {
@@ -15,16 +15,7 @@ pub struct CategorySummary {
     pub slug: String,
     pub description: Option<String>,
     pub icon: Option<String>,
-}
-
-impl CategorySummary {
-    pub fn initial(&self) -> String {
-        self.name
-            .chars()
-            .next()
-            .map(String::from)
-            .unwrap_or_default()
-    }
+    pub worker_count: i64,
 }
 
 #[derive(Debug, Clone)]
@@ -107,19 +98,23 @@ pub struct WorkerCard {
     pub total_reviews: i32,
     pub experience_years: i32,
     pub min_price_idr: i64,
+    pub bio: Option<String>,
 }
 
 impl WorkerCard {
+    pub fn bio_excerpt(&self) -> Option<String> {
+        self.bio
+            .as_deref()
+            .map(|bio| domain::worker::excerpt(bio, domain::worker::EXCERPT_MAX_CHARS))
+            .filter(|text| !text.is_empty())
+    }
+
     pub fn min_price(&self) -> MoneyIdr {
         MoneyIdr::new(self.min_price_idr).unwrap_or_default()
     }
 
     pub fn initial(&self) -> String {
-        self.name
-            .chars()
-            .next()
-            .map(String::from)
-            .unwrap_or_default()
+        domain::worker::name_initials(&self.name)
     }
 
     pub fn rating_text(&self) -> String {
@@ -200,11 +195,7 @@ pub struct WorkerProfile {
 
 impl WorkerProfile {
     pub fn initial(&self) -> String {
-        self.name
-            .chars()
-            .next()
-            .map(String::from)
-            .unwrap_or_default()
+        domain::worker::name_initials(&self.name)
     }
 
     pub fn rating_text(&self) -> String {
@@ -235,8 +226,12 @@ pub enum Visibility {
 pub async fn active_categories(pool: &PgPool) -> Result<Vec<CategorySummary>, DbError> {
     let rows = sqlx::query_as!(
         CategorySummary,
-        "SELECT id, name, slug, description, icon FROM service_categories
-         WHERE is_active ORDER BY sort_order, name"
+        r#"SELECT c.id, c.name, c.slug, c.description, c.icon,
+                  (SELECT count(*) FROM workers w JOIN agencies a ON a.id = w.agency_id
+                   WHERE w.category_id = c.id AND w.is_active AND w.is_available
+                     AND w.verification_status = 'verified' AND a.verification_status = 'verified') AS "worker_count!"
+           FROM service_categories c
+           WHERE c.is_active ORDER BY c.sort_order, c.name"#
     )
     .fetch_all(pool)
     .await?;
@@ -263,7 +258,7 @@ pub async fn search_workers(pool: &PgPool, search: &WorkerSearch) -> Result<Sear
     let rows = sqlx::query!(
         r#"SELECT w.public_id, w.name, w.photo_path, c.name AS category_name, l.city AS "city?",
                   a.company_name AS agency_name, w.rating::float8 AS "rating!", w.total_reviews,
-                  w.experience_years, w.min_price_idr, count(*) OVER () AS "total!"
+                  w.experience_years, w.min_price_idr, w.bio, count(*) OVER () AS "total!"
            FROM workers w
            JOIN agencies a ON a.id = w.agency_id
            JOIN service_categories c ON c.id = w.category_id
@@ -308,6 +303,7 @@ pub async fn search_workers(pool: &PgPool, search: &WorkerSearch) -> Result<Sear
             total_reviews: row.total_reviews,
             experience_years: row.experience_years,
             min_price_idr: row.min_price_idr,
+            bio: row.bio,
         })
         .collect();
     Ok(SearchPage { items, total, page })

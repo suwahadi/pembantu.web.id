@@ -2,9 +2,10 @@
 {% import "partials/forms.html" as forms %}
 {% block content %}
 <div class="mx-auto max-w-lg">
-  <div class="card p-8">
-    <h1 class="text-2xl font-semibold text-gray-900">Buat Akun</h1>
-    <p class="mt-1 text-sm text-gray-500">Daftar sebagai pencari jasa atau sebagai agency penyalur tenaga kerja.</p>
+  <div class="relative bg-white p-6 pt-10 shadow-paper sm:p-8 sm:pt-11">
+    <i class="tape bg-tape-pink" aria-hidden="true"></i>
+    <h1 class="font-script text-5xl leading-none [font-size-adjust:none]">Buat akun</h1>
+    <p class="mt-2 font-hand text-lg text-ink-soft">Daftar sebagai pencari jasa atau sebagai agency penyalur tenaga kerja.</p>
     <form method="post" action="/register" class="mt-6 space-y-5" x-data="{ role: '{{ role }}' }">
       <fieldset>
         <legend class="field-label">Jenis Akun</legend>
@@ -55,7 +56,7 @@
         </label>
         {% call forms::field_error(errors, "terms") %}{% endcall %}
       </div>
-      <button type="submit" class="btn-primary w-full">Daftar</button>
+      <button type="submit" class="btn-primary w-full py-3 font-hand text-xl font-normal">Daftar &rarr;</button>
     </form>
     <p class="mt-6 text-center text-sm text-gray-500">Sudah punya akun? <a href="/login" class="font-medium text-brand-600 hover:underline">Masuk</a></p>
   </div>

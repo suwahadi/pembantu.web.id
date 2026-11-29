@@ -44,11 +44,7 @@ impl AgencyWorkerRow {
     }
 
     pub fn initial(&self) -> String {
-        self.name
-            .chars()
-            .next()
-            .map(String::from)
-            .unwrap_or_default()
+        domain::worker::name_initials(&self.name)
     }
 }
 

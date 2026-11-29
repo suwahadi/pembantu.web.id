@@ -1,86 +1,89 @@
 {% extends "layouts/public.html" %}
 {% block content %}
-<nav class="mb-4 text-sm text-gray-500"><a href="/cari" class="hover:text-brand-600">Cari Tenaga Kerja</a> &rsaquo; {{ worker.name }}</nav>
-<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-  <div class="space-y-6">
-    <section class="card overflow-hidden">
-      <div class="flex flex-col gap-6 p-6 sm:flex-row">
-        <div class="h-40 w-40 shrink-0 overflow-hidden rounded-2xl bg-brand-50">
+<nav class="mb-6 font-hand text-lg text-ink-muted"><a href="/cari" class="text-pen-blue hover:underline">cari tenaga kerja</a> &rsaquo; {{ worker.name }}</nav>
+<div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+  <div class="space-y-10">
+    <section class="flex flex-col gap-8 sm:flex-row sm:items-start">
+      <div class="polaroid mx-auto w-[220px] shrink-0 -rotate-2 sm:mx-0">
+        <i class="tape bg-tape-yellow" aria-hidden="true"></i>
+        <div class="h-[230px] overflow-hidden bg-paper-desk">
           {% if let Some(photo) = worker.photo_path %}
           <img src="/media/{{ photo }}" alt="Foto {{ worker.name }}" class="h-full w-full object-cover">
           {% else %}
-          <div class="flex h-full items-center justify-center text-6xl font-semibold text-brand-300">{{ worker.initial() }}</div>
+          <div class="initial-tile initial-tone-0 text-8xl">{{ worker.initial() }}</div>
           {% endif %}
         </div>
-        <div class="min-w-0">
-          <span class="badge bg-brand-50 text-brand-700">{{ worker.category_name }}</span>
-          <h1 class="mt-2 text-2xl font-semibold text-gray-900">{{ worker.name }}</h1>
-          <p class="mt-1 text-gray-500">{{ worker.agency_name }}{% if let Some(city) = worker.city %} &middot; {{ city }}{% endif %}</p>
-          <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div><dt class="text-xs text-gray-500">Rating</dt><dd class="font-semibold text-gray-900">&#9733; {{ worker.rating_text() }}</dd></div>
-            <div><dt class="text-xs text-gray-500">Ulasan</dt><dd class="font-semibold text-gray-900">{{ worker.total_reviews }}</dd></div>
-            <div><dt class="text-xs text-gray-500">Pengalaman</dt><dd class="font-semibold text-gray-900">{{ worker.experience_years }} tahun</dd></div>
-            <div><dt class="text-xs text-gray-500">Pesanan selesai</dt><dd class="font-semibold text-gray-900">{{ worker.total_completed_orders }}</dd></div>
-          </dl>
-          <p class="mt-3 text-sm text-gray-500">
-            {% if let Some(gender) = worker.gender_label() %}{{ gender }}{% endif %}{% if let Some(age) = age %} &middot; {{ age }} tahun{% endif %}
-          </p>
-        </div>
+        <span class="polaroid-caption">&#9733; {{ worker.rating_text() }} &middot; {{ worker.total_reviews }} ulasan</span>
+      </div>
+      <div class="min-w-0">
+        <span class="sketch-chip bg-tape-yellow/50 text-base">{{ worker.category_name }}</span>
+        <h1 class="mt-3 font-script text-5xl leading-none [font-size-adjust:none] sm:text-6xl">{{ worker.name }}</h1>
+        <p class="mt-2 font-hand text-xl text-ink-soft">{{ worker.agency_name }}{% if let Some(city) = worker.city %} &middot; {{ city }}{% endif %}</p>
+        <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+          <div><dt class="font-hand text-base text-ink-muted">rating</dt><dd class="text-lg font-extrabold">&#9733; {{ worker.rating_text() }}</dd></div>
+          <div><dt class="font-hand text-base text-ink-muted">ulasan</dt><dd class="text-lg font-extrabold">{{ worker.total_reviews }}</dd></div>
+          <div><dt class="font-hand text-base text-ink-muted">pengalaman</dt><dd class="text-lg font-extrabold">{{ worker.experience_years }} tahun</dd></div>
+          <div><dt class="font-hand text-base text-ink-muted">pesanan selesai</dt><dd class="text-lg font-extrabold">{{ worker.total_completed_orders }}</dd></div>
+        </dl>
+        <p class="mt-3 font-hand text-lg text-ink-muted">
+          {% if let Some(gender) = worker.gender_label() %}{{ gender }}{% endif %}{% if let Some(age) = age %} &middot; {{ age }} tahun{% endif %}
+        </p>
       </div>
     </section>
 
     {% if let Some(bio) = worker.bio %}
-    <section class="card p-6">
-      <h2 class="text-lg font-semibold text-gray-900">Tentang</h2>
-      <p class="mt-3 whitespace-pre-line text-gray-600">{{ bio }}</p>
+    <section>
+      <h2 class="script-title">Tentang</h2>
+      <p class="mt-3 whitespace-pre-line font-note text-lg leading-relaxed text-pen-blue">{{ bio }}</p>
     </section>
     {% endif %}
 
     {% if !worker.skills.is_empty() %}
-    <section class="card p-6">
-      <h2 class="text-lg font-semibold text-gray-900">Keahlian</h2>
-      <div class="mt-3 flex flex-wrap gap-2">
+    <section>
+      <h2 class="script-title">Keahlian</h2>
+      <div class="mt-4 flex flex-wrap gap-3">
         {% for skill in worker.skills %}
-        <span class="badge {% if skill.is_primary %}bg-brand-500 text-white{% else %}bg-gray-100 text-gray-700{% endif %} px-3 py-1 text-sm">{{ skill.name }}</span>
+        <span class="sketch-chip {% if skill.is_primary %}bg-tape-yellow{% endif %}">{{ skill.name }}</span>
         {% endfor %}
       </div>
     </section>
     {% endif %}
 
-    <section class="card p-6">
-      <h2 class="text-lg font-semibold text-gray-900">Area Layanan</h2>
-      <ul class="mt-3 divide-y divide-gray-100">
+    <section>
+      <h2 class="script-title">Area layanan</h2>
+      <ul class="mt-3">
         {% for area in worker.areas %}
-        <li class="flex items-center justify-between py-3 text-sm">
-          <span class="font-medium text-gray-900">{{ area.city }}{% if area.is_primary %} <span class="badge ml-2 bg-success-50 text-success-700">Utama</span>{% endif %}</span>
-          <span class="text-gray-500">Radius {{ area.radius_km }} km{% if !area.additional_fee.is_zero() %} &middot; biaya tambahan {{ area.additional_fee }}{% endif %}</span>
+        <li class="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-dashed border-paper-edge py-3">
+          <span class="font-hand text-xl">{{ area.city }}{% if area.is_primary %} <span class="hl ml-1 text-base">utama</span>{% endif %}</span>
+          <span class="text-sm text-ink-muted">Radius {{ area.radius_km }} km{% if !area.additional_fee.is_zero() %} &middot; biaya tambahan <b class="text-ink">{{ area.additional_fee }}</b>{% endif %}</span>
         </li>
         {% endfor %}
       </ul>
     </section>
   </div>
 
-  <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
-    <section class="card p-6">
-      <h2 class="text-lg font-semibold text-gray-900">Skema Harga</h2>
+  <aside class="space-y-6 lg:sticky lg:top-8 lg:self-start">
+    <section class="relative bg-white p-6 pt-8 shadow-paper">
+      <i class="tape bg-tape-blue" aria-hidden="true"></i>
+      <h2 class="font-script text-4xl">Skema harga</h2>
       <ul class="mt-4 space-y-3">
         {% for pricing in worker.pricings %}
-        <li class="rounded-xl border {% if pricing.is_default %}border-brand-200 bg-brand-25{% else %}border-gray-200{% endif %} p-4">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700">{{ pricing.pricing_type.label() }}</span>
-            {% if pricing.is_default %}<span class="badge bg-brand-100 text-brand-700">Rekomendasi</span>{% endif %}
+        <li class="rounded-md border-2 {% if pricing.is_default %}border-ink bg-tape-yellow/30{% else %}border-paper-edge{% endif %} p-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-hand text-lg">{{ pricing.pricing_type.label() }}</span>
+            {% if pricing.is_default %}<span class="font-script text-xl text-pen-red">rekomendasi!</span>{% endif %}
           </div>
-          <p class="mt-1 text-xl font-semibold text-gray-900">{{ pricing.price }}<span class="text-sm font-normal text-gray-500"> / {{ pricing.pricing_type.unit() }}</span></p>
-          {% if !pricing.min_order.is_zero() %}<p class="mt-1 text-xs text-gray-500">Minimal order {{ pricing.min_order }}</p>{% endif %}
-          {% if let Some(description) = pricing.description %}<p class="mt-1 text-xs text-gray-500">{{ description }}</p>{% endif %}
+          <p class="mt-1 text-xl font-extrabold">{{ pricing.price }}<span class="text-sm font-semibold text-ink-muted"> / {{ pricing.pricing_type.unit() }}</span></p>
+          {% if !pricing.min_order.is_zero() %}<p class="mt-1 text-xs text-ink-muted">Minimal order {{ pricing.min_order }}</p>{% endif %}
+          {% if let Some(description) = pricing.description %}<p class="mt-1 text-xs text-ink-muted">{{ description }}</p>{% endif %}
         </li>
         {% endfor %}
       </ul>
-      <a href="/checkout/{{ worker.public_id }}" class="btn-primary mt-5 w-full">Pesan Sekarang</a>
-      <p class="mt-2 text-center text-xs text-gray-500">Bayar setelah agency menyetujui kontrak.</p>
+      <a href="/checkout/{{ worker.public_id }}" class="btn-primary mt-5 w-full py-3 font-hand text-xl font-normal">Pesan sekarang &rarr;</a>
+      <p class="mt-2 text-center font-hand text-base text-ink-muted">Bayar setelah agency menyetujui kontrak.</p>
     </section>
-    <section class="card p-5 text-sm text-gray-600">
-      <p class="font-medium text-gray-900">Pembayaran aman</p>
+    <section class="sticky-note rotate-1 bg-tape-yellow">
+      <p class="font-script text-2xl">Pembayaran aman</p>
       <p class="mt-1">Dana ditahan di escrow dan baru diteruskan ke agency setelah pekerjaan selesai.</p>
     </section>
   </aside>
