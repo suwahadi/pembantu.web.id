@@ -637,6 +637,8 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D14 | Integrasi ke `main` | Branch kerja di-merge langsung ke `main` tanpa pull request setelah fase 6 selesai |
 | D15 | Kode Laravel | Kode Laravel tidak disimpan di branch aktif. Versi terakhirnya tetap bisa diambil dari commit `d7d166e` di riwayat `main` |
 | D16 | Latihan import data Replit | Tidak dilakukan. Cutover dimulai dengan database bersih berisi master data dan akun admin sesuai D7 |
+| D17 | Tenaga kerja tanpa foto | Ditampilkan dengan huruf inisial nama, warnanya mengikuti tema desain |
+| D18 | Arah desain revamp | Gaya "Scrapbook Catatan": kertas bergaris, selotip, polaroid, sticky note, dan coretan stabilo. Judul memakai Caveat, teks memakai Patrick Hand dan Kalam. Dipilih dari 20 mockup (A–T) dan dibuat versi desktop serta mobile untuk halaman home |
 
 ### 16.2. Pertanyaan terbuka
 
