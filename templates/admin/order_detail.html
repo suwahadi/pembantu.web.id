@@ -1,0 +1,56 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<a href="/admin/orders" class="text-sm text-gray-500 hover:text-brand-600">&larr; Semua order</a>
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-gray-500">Kontrak {{ order.contract_no }} &middot; periode {{ order.period_text() }}</p>
+  <span class="badge bg-brand-50 px-3 py-1 text-sm text-brand-700">{{ order.status_label() }}</span>
+</div>
+<div class="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+  <div class="space-y-6">
+    <section class="card p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Para Pihak &amp; Pekerjaan</h2>
+      <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+        <div><dt class="text-gray-500">Pengunjung</dt><dd class="text-gray-900">{{ order.visitor_name }} &middot; {{ order.visitor_email }}</dd></div>
+        <div><dt class="text-gray-500">Agency</dt><dd class="text-gray-900">{{ order.agency_name }}</dd></div>
+        <div><dt class="text-gray-500">Tenaga kerja</dt><dd class="text-gray-900">{{ order.worker_name }} &middot; {{ order.category_name }}</dd></div>
+        <div><dt class="text-gray-500">Skema</dt><dd class="text-gray-900">{{ order.scheme_label() }} &middot; {{ order.unit_count() }} unit</dd></div>
+        <div class="sm:col-span-2"><dt class="text-gray-500">Alamat</dt><dd class="text-gray-900">{% if let Some(city) = order.city %}{{ city }} &middot; {% endif %}{{ order.location_address }}</dd></div>
+      </dl>
+    </section>
+    <section class="card overflow-x-auto">
+      <h2 class="px-6 pt-6 text-lg font-semibold text-gray-900">Ledger</h2>
+      <div class="mt-4">{% include "partials/ledger_table.html" %}</div>
+    </section>
+    {% include "partials/timeline.html" %}
+  </div>
+  <aside class="space-y-4">
+    <section class="card p-6 text-sm">
+      <h2 class="text-lg font-semibold text-gray-900">Nilai</h2>
+      <table class="mt-3 w-full">
+        <tr><td class="py-1 text-gray-500">Total</td><td class="py-1 text-right font-semibold">{{ order.total() }}</td></tr>
+        <tr><td class="py-1 text-gray-500">Biaya platform</td><td class="py-1 text-right">{{ order.snapshot_money("platform_fee") }}</td></tr>
+        <tr><td class="py-1 text-gray-500">Bagian agency</td><td class="py-1 text-right">{{ order.snapshot_money("agency_amount") }}</td></tr>
+      </table>
+    </section>
+    <section class="card p-6 text-sm">
+      <div class="flex items-center justify-between"><h2 class="text-lg font-semibold text-gray-900">Pembayaran</h2><a href="/admin/payments/{{ order.code }}" class="text-brand-600 hover:underline">Detail</a></div>
+      {% for attempt in attempts %}
+      <p class="mt-2 text-gray-600">#{{ attempt.attempt_no }} {{ attempt.payment_type }}{% if let Some(bank) = attempt.bank %} {{ bank }}{% endif %} &middot; {{ attempt.status_label() }}</p>
+      {% endfor %}
+      {% if attempts.is_empty() %}<p class="mt-2 text-gray-500">Belum ada tagihan.</p>{% endif %}
+    </section>
+    {% if let Some(dispute) = dispute %}
+    <section class="card p-6 text-sm">
+      <h2 class="text-lg font-semibold text-gray-900">Dispute</h2>
+      <p class="mt-2 text-gray-600">{{ dispute.status_label() }}{% if dispute.decision.is_some() %} &middot; {{ dispute.decision_label() }}{% endif %}</p>
+    </section>
+    {% endif %}
+    {% for refund in refunds %}
+    <section class="card p-6 text-sm"><h2 class="font-semibold text-gray-900">Refund #{{ refund.id }}</h2><p class="mt-1 text-gray-600">{{ refund.amount() }} &middot; {{ refund.refund_status_label() }}</p></section>
+    {% endfor %}
+    {% for payout in payouts %}
+    <section class="card p-6 text-sm"><h2 class="font-semibold text-gray-900">Payout #{{ payout.id }}</h2><p class="mt-1 text-gray-600">{{ payout.amount() }} &middot; {{ payout.payout_status_label() }}</p></section>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

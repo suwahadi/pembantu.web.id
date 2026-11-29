@@ -1,3 +1,4 @@
+pub mod admin;
 pub mod agencies;
 pub mod audit;
 pub mod banks;

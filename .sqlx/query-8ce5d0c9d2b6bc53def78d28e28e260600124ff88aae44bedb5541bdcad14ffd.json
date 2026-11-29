@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.code AS order_code, u.name AS visitor_name, p.status, p.amount_idr,\n                  pa.payment_type AS \"payment_type?\", pa.bank,\n                  (SELECT count(*) FROM payment_attempts x WHERE x.order_id = o.id) AS \"attempts!\",\n                  p.settled_at, p.updated_at\n           FROM payments p\n           JOIN orders o ON o.id = p.order_id\n           JOIN users u ON u.id = o.visitor_user_id\n           LEFT JOIN payment_attempts pa ON pa.id = p.active_attempt_id\n           WHERE ($1::text IS NULL OR p.status = $1)\n           ORDER BY p.updated_at DESC LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "visitor_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payments",
+            "name": "amount_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "payment_type?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "payment_type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "bank",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "bank"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "attempts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "settled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "payments",
+            "name": "settled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "payments",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      true,
+      false
+    ]
+  },
+  "hash": "8ce5d0c9d2b6bc53def78d28e28e260600124ff88aae44bedb5541bdcad14ffd"
+}

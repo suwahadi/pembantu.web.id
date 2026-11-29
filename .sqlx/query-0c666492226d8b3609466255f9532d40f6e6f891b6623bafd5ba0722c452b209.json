@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT entry_key, debit_account, credit_account, amount_idr, ref_type, ref_id, description, created_at\n         FROM wallet_ledgers\n         WHERE (ref_type = 'order' AND ref_id = $1)\n            OR (ref_type = 'refund' AND ref_id IN (SELECT id FROM refunds WHERE order_id = $1))\n            OR (ref_type = 'payout' AND ref_id IN (SELECT id FROM payouts WHERE order_id = $1))\n         ORDER BY created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "entry_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "entry_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "debit_account",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "debit_account"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "credit_account",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "credit_account"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "amount_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "ref_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "ref_type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "ref_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "ref_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "wallet_ledgers",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "0c666492226d8b3609466255f9532d40f6e6f891b6623bafd5ba0722c452b209"
+}

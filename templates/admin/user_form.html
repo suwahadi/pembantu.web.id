@@ -1,0 +1,48 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<a href="/admin/users" class="text-sm text-gray-500 hover:text-brand-600">&larr; Semua pengguna</a>
+<form method="post" action="{{ action }}" class="card mt-4 max-w-2xl space-y-5 p-6">
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">
+      <label for="name" class="field-label">Nama Lengkap</label>
+      <input id="name" name="name" value="{{ form.name }}" class="field-input{% call forms::invalid_class(errors, "name") %}{% endcall %}">
+      {% call forms::field_error(errors, "name") %}{% endcall %}
+    </div>
+    <div>
+      <label for="email" class="field-label">Email</label>
+      <input id="email" name="email" type="email" value="{{ form.email }}" class="field-input{% call forms::invalid_class(errors, "email") %}{% endcall %}">
+      {% call forms::field_error(errors, "email") %}{% endcall %}
+    </div>
+    <div>
+      <label for="phone" class="field-label">Telepon</label>
+      <input id="phone" name="phone" value="{{ form.phone }}" class="field-input{% call forms::invalid_class(errors, "phone") %}{% endcall %}">
+      {% call forms::field_error(errors, "phone") %}{% endcall %}
+    </div>
+    <div>
+      <label for="password" class="field-label">Kata Sandi{% if !is_create %} (kosongkan jika tidak diubah){% endif %}</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" class="field-input{% call forms::invalid_class(errors, "password") %}{% endcall %}">
+      {% call forms::field_error(errors, "password") %}{% endcall %}
+    </div>
+    <div>
+      <label for="status" class="field-label">Status</label>
+      <select id="status" name="status" class="field-input{% call forms::invalid_class(errors, "status") %}{% endcall %}">
+        <option value="active">Aktif</option>
+        <option value="inactive" {% if form.is_inactive() %}selected{% endif %}>Nonaktif</option>
+      </select>
+      {% call forms::field_error(errors, "status") %}{% endcall %}
+    </div>
+  </div>
+  <fieldset>
+    <legend class="field-label">Peran</legend>
+    <div class="flex flex-wrap gap-4">
+      {% for role in roles %}
+      <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="role_{{ role.code() }}" value="1" class="rounded border-gray-300 text-brand-500" {% if form.has_role(role) %}checked{% endif %}> {{ role.label() }}</label>
+      {% endfor %}
+    </div>
+    {% call forms::field_error(errors, "roles") %}{% endcall %}
+    <p class="mt-2 text-xs text-gray-500">Memberi peran agency otomatis membuat profil agency berstatus menunggu verifikasi.</p>
+  </fieldset>
+  <button type="submit" class="btn-primary">Simpan</button>
+</form>
+{% endblock %}

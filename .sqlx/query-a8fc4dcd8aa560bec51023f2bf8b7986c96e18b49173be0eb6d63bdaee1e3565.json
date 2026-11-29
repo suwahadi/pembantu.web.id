@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET name = $2, email = $3::text, phone = $4, status = $5,\n                password_hash = COALESCE($6, password_hash)\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a8fc4dcd8aa560bec51023f2bf8b7986c96e18b49173be0eb6d63bdaee1e3565"
+}

@@ -1,0 +1,16 @@
+<table class="min-w-full text-xs">
+  <thead class="border-b border-gray-200 bg-gray-50 text-left uppercase text-gray-500">
+    <tr><th class="px-4 py-2">Entry</th><th class="px-4 py-2">Dari</th><th class="px-4 py-2">Ke</th><th class="px-4 py-2 text-right">Nominal</th></tr>
+  </thead>
+  <tbody class="divide-y divide-gray-100">
+    {% for entry in ledger %}
+    <tr>
+      <td class="px-4 py-2 font-mono text-gray-600">{{ entry.entry_key }}</td>
+      <td class="px-4 py-2 font-mono text-gray-600">{{ entry.debit_account }}</td>
+      <td class="px-4 py-2 font-mono text-gray-600">{{ entry.credit_account }}</td>
+      <td class="px-4 py-2 text-right text-gray-900">{{ entry.amount() }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if ledger.is_empty() %}<p class="px-4 py-6 text-center text-sm text-gray-500">Belum ada entri ledger.</p>{% endif %}

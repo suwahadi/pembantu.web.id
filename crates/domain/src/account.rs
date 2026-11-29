@@ -261,3 +261,152 @@ mod tests {
         assert!(errors.get("new_password").is_none());
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UserStatus {
+    Active,
+    Inactive,
+}
+
+impl UserStatus {
+    pub fn code(self) -> &'static str {
+        match self {
+            UserStatus::Active => "active",
+            UserStatus::Inactive => "inactive",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            UserStatus::Active => "Aktif",
+            UserStatus::Inactive => "Nonaktif",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            "active" => Some(UserStatus::Active),
+            "inactive" => Some(UserStatus::Inactive),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AdminUserInput {
+    pub name: String,
+    pub email: String,
+    pub phone: String,
+    pub password: String,
+    pub roles: Vec<String>,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminUserDraft {
+    pub name: String,
+    pub email: String,
+    pub phone: String,
+    pub password: Option<String>,
+    pub roles: Vec<Role>,
+    pub status: UserStatus,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdminUserMode {
+    Create,
+    Edit { editing_self: bool },
+}
+
+impl AdminUserInput {
+    pub fn validate(&self, mode: AdminUserMode) -> Result<AdminUserDraft, FieldErrors> {
+        let mut errors = FieldErrors::new();
+        let name = check_name(&self.name, &mut errors);
+        let email = check_email(&self.email, &mut errors);
+        let phone = check_phone(&self.phone, &mut errors);
+        let password = match (mode, self.password.is_empty()) {
+            (AdminUserMode::Edit { .. }, true) => None,
+            _ => {
+                if char_count(&self.password) < PASSWORD_MIN {
+                    errors.add("password", "Kata sandi minimal 8 karakter");
+                }
+                Some(self.password.clone())
+            }
+        };
+        let mut roles: Vec<Role> = self
+            .roles
+            .iter()
+            .filter_map(|code| code.parse().ok())
+            .collect();
+        roles.sort();
+        roles.dedup();
+        if roles.is_empty() {
+            errors.add("roles", "Pilih minimal satu peran");
+        }
+        let status = UserStatus::from_code(&self.status).unwrap_or(UserStatus::Active);
+        if let AdminUserMode::Edit { editing_self: true } = mode {
+            if !roles.contains(&Role::Admin) {
+                errors.add(
+                    "roles",
+                    "Anda tidak dapat mencabut peran admin dari akun sendiri",
+                );
+            }
+            if status == UserStatus::Inactive {
+                errors.add("status", "Anda tidak dapat menonaktifkan akun sendiri");
+            }
+        }
+        errors.into_result(AdminUserDraft {
+            name,
+            email,
+            phone,
+            password,
+            roles,
+            status,
+        })
+    }
+}
+
+#[cfg(test)]
+mod admin_tests {
+    use super::*;
+
+    fn input() -> AdminUserInput {
+        AdminUserInput {
+            name: "Sari Dewi".into(),
+            email: "sari@contoh.id".into(),
+            phone: "081234567890".into(),
+            password: String::new(),
+            roles: vec![
+                "visitor".into(),
+                "agency".into(),
+                "agency".into(),
+                "bogus".into(),
+            ],
+            status: "active".into(),
+        }
+    }
+
+    #[test]
+    fn create_requires_password() {
+        assert!(input().validate(AdminUserMode::Create).is_err());
+        let draft = input().validate(AdminUserMode::Edit {
+            editing_self: false,
+        });
+        assert_eq!(
+            draft.map(|d| d.roles),
+            Ok(vec![Role::Agency, Role::Visitor])
+        );
+    }
+
+    #[test]
+    fn admin_cannot_lock_themselves_out() {
+        let mut own = input();
+        own.status = "inactive".into();
+        let errors = own
+            .validate(AdminUserMode::Edit { editing_self: true })
+            .err()
+            .unwrap_or_default();
+        assert!(errors.get("roles").is_some());
+        assert!(errors.get("status").is_some());
+    }
+}

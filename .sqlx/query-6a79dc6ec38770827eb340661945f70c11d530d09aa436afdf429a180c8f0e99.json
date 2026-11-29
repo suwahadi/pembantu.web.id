@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agencies (user_id, company_name, phone) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a79dc6ec38770827eb340661945f70c11d530d09aa436afdf429a180c8f0e99"
+}

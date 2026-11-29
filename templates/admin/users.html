@@ -1,0 +1,33 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <form method="get" action="/admin/users" class="flex flex-wrap items-end gap-3">
+    <div><label for="q" class="field-label">Cari</label><input id="q" name="q" value="{{ query.q }}" placeholder="Nama, email, telepon" class="field-input"></div>
+    <div><label for="role" class="field-label">Peran</label>
+      <select id="role" name="role" class="field-input"><option value="">Semua</option>{% for role in roles %}<option value="{{ role.code() }}" {% if query.role == role.code() %}selected{% endif %}>{{ role.label() }}</option>{% endfor %}</select></div>
+    <div><label for="status" class="field-label">Status</label>
+      <select id="status" name="status" class="field-input"><option value="">Semua</option><option value="active" {% if query.status == "active" %}selected{% endif %}>Aktif</option><option value="inactive" {% if query.status == "inactive" %}selected{% endif %}>Nonaktif</option></select></div>
+    <button type="submit" class="btn-secondary">Terapkan</button>
+  </form>
+  <a href="/admin/users/create" class="btn-primary">Tambah Pengguna</a>
+</div>
+<div class="card overflow-x-auto">
+  <table class="min-w-full text-sm">
+    <thead class="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase text-gray-500">
+      <tr><th class="px-5 py-3">Nama</th><th class="px-5 py-3">Kontak</th><th class="px-5 py-3">Peran</th><th class="px-5 py-3">Status</th><th class="px-5 py-3"></th></tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for user in users %}
+      <tr>
+        <td class="px-5 py-3 font-medium text-gray-900">{{ user.name }}</td>
+        <td class="px-5 py-3 text-gray-600">{{ user.email }}<br><span class="text-xs text-gray-400">{{ user.phone }}</span></td>
+        <td class="px-5 py-3 text-gray-600">{{ user.role_labels() }}</td>
+        <td class="px-5 py-3"><span class="badge {% if user.is_active() %}bg-success-50 text-success-700{% else %}bg-gray-100 text-gray-600{% endif %}">{{ user.status_label() }}</span></td>
+        <td class="px-5 py-3 text-right"><a href="/admin/users/{{ user.id }}/edit" class="font-medium text-brand-600 hover:underline">Ubah</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if users.is_empty() %}<p class="px-6 py-10 text-center text-sm text-gray-500">Tidak ada pengguna.</p>{% endif %}
+</div>
+{% endblock %}

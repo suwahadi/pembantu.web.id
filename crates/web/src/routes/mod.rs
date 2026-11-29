@@ -1,4 +1,6 @@
 mod admin;
+mod admin_orders;
+mod admin_users;
 mod agency;
 mod agency_orders;
 mod auth;
@@ -150,6 +152,24 @@ fn page_routes() -> Router<AppState> {
         .route("/agency/orders/{code}", get(agency_orders::show))
         .route("/agency/orders/{code}/start", post(agency_orders::start))
         .route("/agency/orders/{code}/finish", post(agency_orders::finish))
+        .route("/admin/users", get(admin_users::index))
+        .route(
+            "/admin/users/create",
+            get(admin_users::new).post(admin_users::create),
+        )
+        .route(
+            "/admin/users/{id}/edit",
+            get(admin_users::edit).post(admin_users::update),
+        )
+        .route("/admin/orders", get(admin_orders::orders_index))
+        .route("/admin/orders/{code}", get(admin_orders::order_show))
+        .route("/admin/payments", get(admin_orders::payments_index))
+        .route("/admin/payments/{code}", get(admin_orders::payment_show))
+        .route(
+            "/admin/payments/{code}/check",
+            post(admin_orders::payment_check),
+        )
+        .route("/admin/escrow", get(admin_orders::escrow_index))
         .route("/admin/disputes", get(disputes::index))
         .route("/admin/disputes/{id}", get(disputes::show))
         .route(

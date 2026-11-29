@@ -9,9 +9,13 @@
       {% if user.has_role("admin") %}
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase text-gray-400">Admin</p>
         <a href="/admin" class="menu-item {% if ctx.is_current("/admin") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
+        <a href="/admin/orders" class="menu-item {% if ctx.is_section("/admin/orders") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Order</a>
+        <a href="/admin/payments" class="menu-item {% if ctx.is_section("/admin/payments") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Pembayaran</a>
+        <a href="/admin/escrow" class="menu-item {% if ctx.is_current("/admin/escrow") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Escrow</a>
         <a href="/admin/disputes" class="menu-item {% if ctx.is_section("/admin/disputes") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dispute</a>
         <a href="/admin/refunds" class="menu-item {% if ctx.is_current("/admin/refunds") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Antrean Refund</a>
         <a href="/admin/payouts" class="menu-item {% if ctx.is_current("/admin/payouts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Antrean Payout</a>
+        <a href="/admin/users" class="menu-item {% if ctx.is_section("/admin/users") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Pengguna</a>
         <a href="/admin/agencies" class="menu-item {% if ctx.is_current("/admin/agencies") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Agency</a>
         <a href="/admin/workers" class="menu-item {% if ctx.is_section("/admin/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Tenaga Kerja</a>
         <a href="/admin/bank-accounts" class="menu-item {% if ctx.is_current("/admin/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Rekening</a>
