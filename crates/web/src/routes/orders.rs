@@ -30,6 +30,8 @@ use crate::views::{PageContext, render};
 const JAKARTA_OFFSET_SECONDS: i32 = 7 * 3600;
 const HX_REDIRECT: HeaderName = HeaderName::from_static("hx-redirect");
 const PAYMENT_UNAVAILABLE: &str = "Pembayaran online belum tersedia. Silakan hubungi admin.";
+const CHARGE_THROTTLED: &str =
+    "Terlalu banyak permintaan pembayaran. Tunggu beberapa menit lalu coba lagi.";
 const CHARGE_FAILED: &str =
     "Gagal membuat tagihan pembayaran. Silakan coba lagi atau pilih metode lain.";
 const CANCEL_PREVIOUS_FAILED: &str =
@@ -402,6 +404,14 @@ pub async fn charge(
     Form(form): Form<MethodForm>,
 ) -> AppResult<Response> {
     let back = Redirect::to(&format!("/pembayaran/{code}")).into_response();
+    if !state
+        .limiters
+        .charge
+        .try_acquire(&member.user.id.to_string())
+    {
+        session::flash(member.session(), FlashKind::Error, CHARGE_THROTTLED).await?;
+        return Ok(back);
+    }
     let Ok(method) = form.method.parse::<PaymentMethod>() else {
         session::flash(
             member.session(),

@@ -1,6 +1,7 @@
 use askama::Template;
 use axum::Form;
 use axum::extract::State;
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Redirect, Response};
 use db::users::{self, UniqueFieldError};
 use domain::account::RegistrationInput;
@@ -18,6 +19,8 @@ use crate::views::{PageContext, render};
 const INVALID_CREDENTIALS: &str = "Email atau kata sandi salah.";
 const INACTIVE_ACCOUNT: &str = "Akun Anda dinonaktifkan. Silakan hubungi admin.";
 const THROTTLED: &str = "Terlalu banyak percobaan masuk. Silakan coba lagi dalam 1 menit.";
+const REGISTER_THROTTLED: &str =
+    "Terlalu banyak pendaftaran dari jaringan Anda. Silakan coba lagi nanti.";
 const WELCOME: &str = "Akun berhasil dibuat. Selamat datang di Pembantu.web.id!";
 
 #[derive(Debug, Default, Deserialize)]
@@ -89,7 +92,7 @@ pub async fn login(
     Form(form): Form<LoginForm>,
 ) -> AppResult<Response> {
     let key = throttle_key(&ip, &form.email);
-    if state.login_throttle.is_blocked(&key) {
+    if state.limiters.login.is_blocked(&key) {
         return login_failed(&viewer, &form, THROTTLED).await;
     }
     let email = form.email.trim().to_lowercase();
@@ -101,13 +104,13 @@ pub async fn login(
     let verification = verify_password(form.password.clone(), stored_hash).await?;
     let (Some(credentials), Verification::Valid { needs_rehash }) = (credentials, verification)
     else {
-        state.login_throttle.record_failure(&key);
+        state.limiters.login.record(&key);
         return login_failed(&viewer, &form, INVALID_CREDENTIALS).await;
     };
     if !credentials.is_active {
         return login_failed(&viewer, &form, INACTIVE_ACCOUNT).await;
     }
-    state.login_throttle.reset(&key);
+    state.limiters.login.reset(&key);
     if needs_rehash {
         let upgraded = hash_password(form.password.clone()).await?;
         users::update_password_hash(&state.pool, credentials.user_id, &upgraded).await?;
@@ -171,9 +174,15 @@ pub async fn register_form(viewer: Viewer) -> AppResult<Response> {
 
 pub async fn register(
     State(state): State<AppState>,
+    ClientIp(ip): ClientIp,
     viewer: Viewer,
     Form(form): Form<RegisterForm>,
 ) -> AppResult<Response> {
+    if !state.limiters.register.try_acquire(&ip) {
+        let errors = single_error("email", REGISTER_THROTTLED);
+        let page = register_failed(&viewer, &form, errors).await?;
+        return Ok((StatusCode::TOO_MANY_REQUESTS, page).into_response());
+    }
     let input = RegistrationInput {
         name: form.name.clone(),
         email: form.email.clone(),

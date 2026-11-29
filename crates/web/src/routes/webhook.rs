@@ -6,10 +6,29 @@ use db::payments::{self, PaymentUpdate, UpdateError, UpdateSource};
 use midtrans::Notification;
 use serde_json::Value;
 
+use crate::extract::ClientIp;
 use crate::state::AppState;
 
-pub async fn midtrans_notification(State(state): State<AppState>, body: Bytes) -> Response {
-    let Ok(payload) = serde_json::from_slice::<Value>(&body) else {
+pub async fn midtrans_notification(
+    State(state): State<AppState>,
+    ClientIp(ip): ClientIp,
+    body: Bytes,
+) -> Response {
+    if state.limiters.webhook_rejections.is_blocked(&ip) {
+        return (StatusCode::TOO_MANY_REQUESTS, "terlalu banyak permintaan").into_response();
+    }
+    let response = process(&state, &body).await;
+    if matches!(
+        response.status(),
+        StatusCode::BAD_REQUEST | StatusCode::UNAUTHORIZED | StatusCode::NOT_FOUND
+    ) {
+        state.limiters.webhook_rejections.record(&ip);
+    }
+    response
+}
+
+async fn process(state: &AppState, body: &Bytes) -> Response {
+    let Ok(payload) = serde_json::from_slice::<Value>(body) else {
         return (StatusCode::BAD_REQUEST, "payload tidak valid").into_response();
     };
     let Ok(notification) = serde_json::from_value::<Notification>(payload.clone()) else {

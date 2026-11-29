@@ -43,5 +43,6 @@ ENV APP_ENV=production \
     STORAGE_DIR=/app/storage
 EXPOSE 8080
 USER nonroot
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 CMD ["/app/pembantu", "healthcheck"]
 ENTRYPOINT ["/app/pembantu"]
 CMD ["serve"]

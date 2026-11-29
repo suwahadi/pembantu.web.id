@@ -1,3 +1,4 @@
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -5,7 +6,8 @@ use anyhow::Context;
 use clap::{Parser, Subcommand};
 use db::users::UniqueFieldError;
 use domain::role::Role;
-use tokio::net::TcpListener;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
 use tower_sessions::session_store::ExpiredDeletion;
 use tracing_subscriber::EnvFilter;
 use web::config::Environment;
@@ -15,6 +17,10 @@ const DEFAULT_LOG_FILTER: &str = "info,tower_http=info,sqlx=warn";
 const SESSION_CLEANUP_INTERVAL: Duration = Duration::from_secs(3600);
 const DEFAULT_ADMIN_NAME: &str = "Administrator";
 const DEMO_PASSWORD: &str = "demo12345";
+const HEALTH_REQUEST: &str =
+    "GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+const HEALTHY_STATUS: &str = "200";
+const HEALTHCHECK_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Parser)]
 #[command(name = "pembantu", version, about = "Server aplikasi Pembantu.web.id")]
@@ -42,6 +48,7 @@ enum Command {
         #[arg(long, help = "Periksa dan tampilkan laporan tanpa menulis data")]
         dry_run: bool,
     },
+    Healthcheck,
 }
 
 #[tokio::main]
@@ -54,6 +61,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve => serve(config).await,
         Command::Migrate => migrate(&config).await,
         Command::Seed { demo } => seed(&config, demo).await,
+        Command::Healthcheck => healthcheck(config.bind_addr).await,
         Command::ImportLegacy {
             source,
             legacy_storage,
@@ -95,7 +103,7 @@ async fn serve(config: AppConfig) -> anyhow::Result<()> {
     tracing::info!(%bind_addr, "server berjalan");
     axum::serve(
         listener,
-        router.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        router.into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(shutdown_signal())
     .await?;
@@ -129,6 +137,39 @@ async fn seed(config: &AppConfig, demo: bool) -> anyhow::Result<()> {
         seed_demo(&pool).await?;
     }
     Ok(())
+}
+
+async fn healthcheck(bind_addr: SocketAddr) -> anyhow::Result<()> {
+    let target = local_target(bind_addr);
+    let probe = async {
+        let mut stream = TcpStream::connect(target).await?;
+        stream.write_all(HEALTH_REQUEST.as_bytes()).await?;
+        let mut response = Vec::new();
+        stream.read_to_end(&mut response).await?;
+        anyhow::Ok(response)
+    };
+    let response = tokio::time::timeout(HEALTHCHECK_TIMEOUT, probe)
+        .await
+        .context("health check melewati batas waktu")??;
+    let status_line = String::from_utf8_lossy(&response)
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .to_owned();
+    anyhow::ensure!(
+        status_line.split_whitespace().nth(1) == Some(HEALTHY_STATUS),
+        "aplikasi tidak sehat: {status_line}"
+    );
+    Ok(())
+}
+
+fn local_target(bind_addr: SocketAddr) -> SocketAddr {
+    let ip = match bind_addr.ip() {
+        IpAddr::V4(ip) if ip.is_unspecified() => IpAddr::V4(Ipv4Addr::LOCALHOST),
+        IpAddr::V6(ip) if ip.is_unspecified() => IpAddr::V6(Ipv6Addr::LOCALHOST),
+        ip => ip,
+    };
+    SocketAddr::new(ip, bind_addr.port())
 }
 
 async fn import_legacy(config: &AppConfig, options: &legacy::ImportOptions) -> anyhow::Result<()> {

@@ -6,7 +6,7 @@ use midtrans::{MidtransClient, MidtransError};
 
 use crate::config::AppConfig;
 use crate::storage::Storage;
-use crate::throttle::LoginThrottle;
+use crate::throttle::Limiters;
 
 const TIMING_GUARD_SECRET: &str = "timing-guard-never-matches";
 
@@ -22,7 +22,7 @@ pub enum StateError {
 pub struct AppState {
     pub pool: PgPool,
     pub config: Arc<AppConfig>,
-    pub login_throttle: Arc<LoginThrottle>,
+    pub limiters: Arc<Limiters>,
     pub asset_version: Arc<str>,
     pub timing_guard_hash: Arc<str>,
     pub storage: Arc<Storage>,
@@ -40,7 +40,7 @@ impl AppState {
             midtrans,
             pool,
             config: Arc::new(config),
-            login_throttle: Arc::new(LoginThrottle::default()),
+            limiters: Arc::new(Limiters::default()),
             asset_version: asset_version.into(),
             timing_guard_hash: timing_guard_hash.into(),
         })

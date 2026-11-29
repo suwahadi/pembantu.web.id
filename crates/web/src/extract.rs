@@ -1,5 +1,5 @@
 use std::marker::PhantomData;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
 use axum::extract::{ConnectInfo, FromRequestParts};
@@ -238,10 +238,10 @@ fn forwarded_ip(parts: &Parts) -> Option<String> {
         .get(FORWARDED_FOR)?
         .to_str()
         .ok()?
-        .split(',')
+        .rsplit(',')
         .next()
-        .map(|ip| ip.trim().to_owned())
-        .filter(|ip| !ip.is_empty())
+        .and_then(|ip| ip.trim().parse::<IpAddr>().ok())
+        .map(|ip| ip.to_string())
 }
 
 const HX_TARGET: &str = "hx-target";
