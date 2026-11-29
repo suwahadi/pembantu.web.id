@@ -454,7 +454,12 @@ async fn agency_rejection_and_expiry_close_contracts(pool: PgPool) -> TestResult
 }
 
 const PDF_BYTES: &[u8] = b"%PDF-1.7 bukti";
-const PNG_BYTES: &[u8] = &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00];
+fn proof_png() -> TestResult<Vec<u8>> {
+    let image = image::RgbImage::from_pixel(4, 4, image::Rgb([20, 120, 60]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut out, image::ImageFormat::Png)?;
+    Ok(out.into_inner())
+}
 
 impl Scenario {
     async fn paid_order(&mut self) -> TestResult<String> {
@@ -536,11 +541,12 @@ async fn pay_transfer(
     kind: &str,
     id: i64,
 ) -> TestResult<testkit::TestResponse> {
+    let proof = proof_png()?;
     admin
         .post_multipart(
             &format!("/admin/{kind}/{id}/paid"),
             &[("transfer_ref", "TRX-001"), ("note", "")],
-            Some(("proof", PNG_BYTES)),
+            Some(("proof", &proof)),
         )
         .await
 }

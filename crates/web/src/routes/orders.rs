@@ -13,7 +13,6 @@ use db::transfers::{self, TransferRow};
 use domain::datetime::format_datetime;
 use domain::dispute::{MAX_EVIDENCE_FILES, validate_complaint};
 use domain::status::PaymentStatus;
-use domain::upload::validate_document;
 use domain::validation::FieldErrors;
 use midtrans::{ChargeRequest, Customer, PaymentInstruction, PaymentMethod};
 use serde::Deserialize;
@@ -25,6 +24,7 @@ use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::storage::EVIDENCE_DIR;
+use crate::uploads;
 use crate::views::{PageContext, render};
 
 const JAKARTA_OFFSET_SECONDS: i32 = 7 * 3600;
@@ -279,8 +279,8 @@ pub async fn dispute_submit(
         Err(errors) => errors,
     };
     for bytes in &files {
-        match validate_document(bytes) {
-            Ok(kind) => checked.push((kind, *bytes)),
+        match uploads::document(bytes).await {
+            Ok(document) => checked.push(document),
             Err(error) => errors.add("evidence", error.to_string()),
         }
     }
@@ -288,16 +288,16 @@ pub async fn dispute_submit(
         return render_dispute(&member, order, complaint_raw, errors).await;
     }
     let mut stored = Vec::with_capacity(checked.len());
-    for (kind, bytes) in checked {
+    for document in checked {
         let path = state
             .storage
-            .save_image(EVIDENCE_DIR, kind, bytes)
+            .save_upload(EVIDENCE_DIR, &document)
             .await
             .map_err(AppError::Storage)?;
         stored.push(EvidenceUpload {
             file_path: path,
-            mime_type: kind.mime().to_owned(),
-            size_bytes: i64::try_from(bytes.len()).unwrap_or(i64::MAX),
+            mime_type: document.kind.mime().to_owned(),
+            size_bytes: i64::try_from(document.bytes.len()).unwrap_or(i64::MAX),
         });
     }
     let opened = disputes::open(

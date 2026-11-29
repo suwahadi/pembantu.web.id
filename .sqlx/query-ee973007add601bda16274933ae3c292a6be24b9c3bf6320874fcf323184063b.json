@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT photo_path AS \"path!\" FROM workers WHERE photo_path IS NOT NULL\n           UNION SELECT file_path FROM worker_documents\n           UNION SELECT file_path FROM dispute_evidences\n           UNION SELECT proof_file_path FROM refunds WHERE proof_file_path IS NOT NULL\n           UNION SELECT proof_file_path FROM payouts WHERE proof_file_path IS NOT NULL\n           UNION SELECT photo_path FROM testimonials WHERE photo_path IS NOT NULL\n           UNION SELECT value FROM settings WHERE key = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "path!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ee973007add601bda16274933ae3c292a6be24b9c3bf6320874fcf323184063b"
+}

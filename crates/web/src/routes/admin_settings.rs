@@ -8,7 +8,6 @@ use db::settings::SettingWrite;
 use domain::settings::{
     SettingGroup, SettingKind, SettingSpec, normalize, secret_hint, specs_for, toggle_value,
 };
-use domain::upload::validate_photo;
 use serde::Deserialize;
 
 use crate::error::{AppError, AppResult, StatusPage};
@@ -18,6 +17,7 @@ use crate::session::{self, FlashKind};
 use crate::settings::{ResolvedValue, ValueSource};
 use crate::state::AppState;
 use crate::storage::BRANDING_DIR;
+use crate::uploads;
 use crate::views::{PageContext, render};
 
 const CLEAR_PREFIX: &str = "clear:";
@@ -258,8 +258,8 @@ async fn collect_image(
     collected: &mut Collected,
 ) -> AppResult<()> {
     if let Some(bytes) = upload {
-        let kind = match validate_photo(bytes) {
-            Ok(kind) => kind,
+        let image = match uploads::photo(bytes).await {
+            Ok(image) => image,
             Err(error) => {
                 collected.errors.push(format!("{}: {error}", spec.label));
                 return Ok(());
@@ -267,7 +267,7 @@ async fn collect_image(
         };
         let path = state
             .storage
-            .save_image(BRANDING_DIR, kind, bytes)
+            .save_upload(BRANDING_DIR, &image)
             .await
             .map_err(AppError::Storage)?;
         collected.new_files.push(path.clone());

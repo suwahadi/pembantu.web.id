@@ -473,6 +473,13 @@ impl SettingKey {
     }
 }
 
+pub fn image_keys() -> impl Iterator<Item = &'static str> {
+    SPECS
+        .iter()
+        .filter(|spec| spec.kind == SettingKind::Image)
+        .map(|spec| spec.code)
+}
+
 pub fn specs_for(group: SettingGroup) -> impl Iterator<Item = &'static SettingSpec> {
     SPECS.iter().filter(move |spec| spec.group == group)
 }

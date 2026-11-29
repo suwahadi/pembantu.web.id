@@ -16,6 +16,7 @@ brevo = { version = "0.1.0", path = "../brevo" }
 chrono = "0.4.45"
 db = { version = "0.1.0", path = "../db" }
 domain = { version = "0.1.0", path = "../domain" }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 midtrans = { version = "0.1.0", path = "../midtrans" }
 pulldown-cmark = "0.13.6"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -29,6 +30,7 @@ tower-sessions = "0.15.0"
 tower-sessions-sqlx-store = { version = "0.16.0", features = ["postgres"] }
 tracing = "0.1.44"
 uuid = { version = "1.29.3", features = ["v4"] }
+webp = { version = "0.3.1", default-features = false }
 
 [lints]
 workspace = true

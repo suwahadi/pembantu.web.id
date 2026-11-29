@@ -5,9 +5,12 @@ use testkit::{
     seed_admin_and_demo, visitor_registration,
 };
 
-const PNG_PIXEL: &[u8] = &[
-    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
-];
+fn png_pixel() -> TestResult<Vec<u8>> {
+    let image = image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 255, 255, 255]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut out, image::ImageFormat::Png)?;
+    Ok(out.into_inner())
+}
 
 async fn scalar_i64(pool: &PgPool, sql: &'static str) -> TestResult<i64> {
     Ok(sqlx::query_scalar(sql).fetch_one(pool).await?)
@@ -65,11 +68,12 @@ async fn new_worker_is_hidden_until_admin_verifies(pool: PgPool) -> TestResult {
     agency.login(DEMO_AGENCY_EMAIL, DEMO_PASSWORD).await?;
 
     let fields = worker_form(&pool, "Ani Rahmawati").await?;
+    let photo = png_pixel()?;
     let created = agency
         .post_multipart(
             "/agency/workers/create",
             &borrowed(&fields),
-            Some(("photo", PNG_PIXEL)),
+            Some(("photo", &photo)),
         )
         .await?;
     assert_eq!(created.location(), Some("/agency/workers"));

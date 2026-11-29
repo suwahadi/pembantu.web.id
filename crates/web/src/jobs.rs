@@ -4,6 +4,7 @@ use db::payments::{self, UpdateSource};
 
 use crate::payment_sync::{SyncError, sync_from_gateway};
 use crate::state::AppState;
+use crate::storage_sweep::{ORPHAN_GRACE, sweep_orphans};
 
 const JOB_LOCK_KEY: i64 = 7_101_001;
 const LEDGER_ALERT_KIND: &str = "ledger_mismatch";
@@ -18,9 +19,11 @@ pub enum JobError {
 }
 
 const EMAIL_INTERVAL: Duration = Duration::from_secs(30);
+const ORPHAN_SWEEP_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
 pub fn spawn(state: AppState) {
     spawn_email_worker(state.clone());
+    spawn_orphan_sweeper(state.clone());
     let interval = state.config.business.job_interval;
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(interval.max(Duration::from_secs(1)));
@@ -42,6 +45,20 @@ fn spawn_email_worker(state: AppState) {
                 Ok(0) => {}
                 Ok(sent) => tracing::info!(sent, "email notifikasi terkirim"),
                 Err(error) => tracing::error!(%error, "pengiriman email notifikasi gagal"),
+            }
+        }
+    });
+}
+
+fn spawn_orphan_sweeper(state: AppState) {
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(ORPHAN_SWEEP_INTERVAL);
+        loop {
+            ticker.tick().await;
+            match sweep_orphans(&state, ORPHAN_GRACE).await {
+                Ok(0) => {}
+                Ok(removed) => tracing::info!(removed, "pembersihan file yatim selesai"),
+                Err(error) => tracing::error!(%error, "pembersihan file yatim gagal"),
             }
         }
     });

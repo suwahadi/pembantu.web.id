@@ -5,7 +5,6 @@ use axum::response::{Html, IntoResponse, Redirect, Response};
 use db::content::{self, FaqRow, PageRow, TestimonialRow, Visibility};
 use db::error::ActionError;
 use domain::content::{FaqInput, PageInput, SystemPage, TestimonialInput};
-use domain::upload::validate_photo;
 use domain::validation::FieldErrors;
 use serde::Deserialize;
 
@@ -18,6 +17,7 @@ use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::storage::TESTIMONIAL_DIR;
+use crate::uploads;
 use crate::views::{PageContext, render};
 
 const PAGES_PATH: &str = "/admin/pages";
@@ -547,9 +547,10 @@ async fn save_testimonial(
     let kept = existing.clone().filter(|_| !remove_photo);
     let form = TestimonialForm::from_upload(&upload, kept.clone());
     let validated = form.input().validate();
-    let checked_photo = upload
-        .file("photo")
-        .map(|bytes| validate_photo(bytes).map(|kind| (kind, bytes)));
+    let checked_photo = match upload.file("photo") {
+        Some(bytes) => Some(uploads::photo(bytes).await),
+        None => None,
+    };
     let (draft, photo) = match (validated, checked_photo.transpose()) {
         (Ok(draft), Ok(photo)) => (draft, photo),
         (validated, photo) => {
@@ -561,10 +562,10 @@ async fn save_testimonial(
         }
     };
     let new_path = match photo {
-        Some((kind, bytes)) => Some(
+        Some(photo) => Some(
             state
                 .storage
-                .save_image(TESTIMONIAL_DIR, kind, bytes)
+                .save_upload(TESTIMONIAL_DIR, &photo)
                 .await
                 .map_err(AppError::Storage)?,
         ),
