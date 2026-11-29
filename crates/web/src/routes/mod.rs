@@ -1,0 +1,141 @@
+mod auth;
+mod dashboard;
+mod health;
+mod home;
+mod onboarding;
+mod profile;
+
+use std::time::Duration;
+
+use axum::Router;
+use axum::http::{HeaderName, HeaderValue, StatusCode, header};
+use axum::routing::{get, post};
+use tower::ServiceBuilder;
+use tower_http::catch_panic::CatchPanicLayer;
+use tower_http::csrf::CsrfLayer;
+use tower_http::services::ServeDir;
+use tower_http::set_header::SetResponseHeaderLayer;
+use tower_http::timeout::TimeoutLayer;
+use tower_http::trace::TraceLayer;
+use tower_sessions::cookie::SameSite;
+use tower_sessions::{Expiry, SessionManagerLayer};
+use tower_sessions_sqlx_store::PostgresStore;
+
+use crate::error::StatusPage;
+use crate::state::AppState;
+
+const SESSION_COOKIE: &str = "pembantu_session";
+const SESSION_SCHEMA: &str = "public";
+const SESSION_TABLE: &str = "sessions";
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+const STATIC_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
+const HSTS: &str = "max-age=31536000; includeSubDomains";
+
+#[derive(Debug, thiserror::Error)]
+#[error("konfigurasi session store tidak valid: {0}")]
+pub struct SessionStoreError(String);
+
+pub fn session_store(pool: db::PgPool) -> Result<PostgresStore, SessionStoreError> {
+    PostgresStore::new(pool)
+        .with_schema_name(SESSION_SCHEMA)
+        .and_then(|store| store.with_table_name(SESSION_TABLE))
+        .map_err(SessionStoreError)
+}
+
+pub fn build_router(state: AppState, store: PostgresStore) -> Router {
+    let session_layer = session_layer(&state, store);
+    let static_files = ServiceBuilder::new()
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(STATIC_CACHE_CONTROL),
+        ))
+        .service(ServeDir::new(&state.config.static_dir));
+    let hsts = state.config.is_production().then(|| {
+        SetResponseHeaderLayer::if_not_present(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static(HSTS),
+        )
+    });
+
+    Router::new()
+        .merge(page_routes())
+        .route("/api/health", get(health::check))
+        .nest_service("/static", static_files)
+        .fallback(not_found)
+        .layer(session_layer)
+        .layer(CsrfLayer::new())
+        .layer(header_layer(
+            header::CONTENT_SECURITY_POLICY,
+            CONTENT_SECURITY_POLICY,
+        ))
+        .layer(header_layer(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
+        .layer(header_layer(header::X_FRAME_OPTIONS, "DENY"))
+        .layer(header_layer(
+            header::REFERRER_POLICY,
+            "strict-origin-when-cross-origin",
+        ))
+        .layer(tower::util::option_layer(hsts))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            REQUEST_TIMEOUT,
+        ))
+        .layer(CatchPanicLayer::new())
+        .layer(TraceLayer::new_for_http())
+        .with_state(state)
+}
+
+fn page_routes() -> Router<AppState> {
+    Router::new()
+        .route("/", get(home::index))
+        .route("/login", get(auth::login_form).post(auth::login))
+        .route("/register", get(auth::register_form).post(auth::register))
+        .route("/logout", post(auth::logout))
+        .route(
+            "/onboarding",
+            get(onboarding::show).post(onboarding::complete),
+        )
+        .route(
+            "/profil",
+            get(profile::show_public).post(profile::update_public),
+        )
+        .route("/profil/password", post(profile::change_password_public))
+        .route("/pesanan", get(dashboard::visitor_orders))
+        .route("/agency", get(dashboard::agency))
+        .route(
+            "/agency/profile",
+            get(profile::show_agency).post(profile::update_agency),
+        )
+        .route(
+            "/agency/profile/password",
+            post(profile::change_password_agency),
+        )
+        .route("/admin", get(dashboard::admin))
+        .route(
+            "/admin/profile",
+            get(profile::show_admin).post(profile::update_admin),
+        )
+        .route(
+            "/admin/profile/password",
+            post(profile::change_password_admin),
+        )
+}
+
+fn session_layer(state: &AppState, store: PostgresStore) -> SessionManagerLayer<PostgresStore> {
+    let idle =
+        time::Duration::try_from(state.config.session_idle).unwrap_or(time::Duration::hours(2));
+    SessionManagerLayer::new(store)
+        .with_name(SESSION_COOKIE)
+        .with_http_only(true)
+        .with_same_site(SameSite::Lax)
+        .with_secure(state.config.is_production())
+        .with_expiry(Expiry::OnInactivity(idle))
+}
+
+fn header_layer(name: HeaderName, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
+    SetResponseHeaderLayer::if_not_present(name, HeaderValue::from_static(value))
+}
+
+async fn not_found() -> StatusPage {
+    StatusPage::not_found()
+}

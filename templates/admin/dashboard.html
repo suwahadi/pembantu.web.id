@@ -1,0 +1,25 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-5">
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Total Pengguna</p>
+    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ overview.total_users }}</p>
+  </div>
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Pencari Jasa</p>
+    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ overview.visitors }}</p>
+  </div>
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Agency</p>
+    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ overview.agencies }}</p>
+  </div>
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Agency Menunggu Verifikasi</p>
+    <p class="mt-2 text-3xl font-semibold text-warning-600">{{ overview.agencies_pending }}</p>
+  </div>
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Tenaga Kerja Menunggu Verifikasi</p>
+    <p class="mt-2 text-3xl font-semibold text-warning-600">{{ overview.workers_pending }}</p>
+  </div>
+</div>
+{% endblock %}

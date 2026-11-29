@@ -1,0 +1,8 @@
+{% if let Some(flash) = ctx.flash %}
+<div x-data="{ open: true }" x-show="open" x-cloak
+     class="mb-6 flex items-start justify-between gap-4 rounded-xl border px-4 py-3 text-sm {% if flash.is_success() %}border-success-100 bg-success-50 text-success-700{% else %}border-error-100 bg-error-50 text-error-700{% endif %}"
+     role="status">
+  <span>{{ flash.message }}</span>
+  <button type="button" class="font-semibold" x-on:click="open = false" aria-label="Tutup">&times;</button>
+</div>
+{% endif %}

@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.company_name, a.verification_status,\n                  (SELECT count(*) FROM workers w WHERE w.agency_id = a.id) AS \"worker_count!\"\n           FROM agencies a WHERE a.user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "company_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "company_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "verification_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "verification_status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "worker_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "049a3861240b2437cfab245f078c9f634f68c216d5493936efacfc5bbd5e53fd"
+}

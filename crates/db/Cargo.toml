@@ -1,0 +1,16 @@
+[package]
+name = "db"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = "0.4.45"
+domain = { version = "0.1.0", path = "../domain" }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "chrono", "json", "sqlx-toml"] }
+thiserror = "2.0.21"
+
+[lints]
+workspace = true

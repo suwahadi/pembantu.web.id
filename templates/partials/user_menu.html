@@ -1,0 +1,19 @@
+{% if let Some(user) = ctx.user %}
+<div class="relative" x-data="{ open: false }" x-on:click.outside="open = false">
+  <button type="button" class="flex items-center gap-3 rounded-full py-1 pl-1 pr-3 hover:bg-gray-100" x-on:click="open = !open">
+    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700">{{ user.initial() }}</span>
+    <span class="hidden text-left sm:block">
+      <span class="block text-sm font-medium text-gray-900">{{ user.name }}</span>
+      <span class="block text-xs text-gray-500">{{ user.role_label() }}</span>
+    </span>
+  </button>
+  <div x-show="open" x-cloak class="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-theme-md">
+    <p class="truncate px-3 py-2 text-xs text-gray-500">{{ user.email }}</p>
+    <a href="{{ user.home_path() }}" class="menu-item menu-item-inactive">Dashboard</a>
+    <a href="{{ user.profile_path() }}" class="menu-item menu-item-inactive">Profil Saya</a>
+    <form method="post" action="/logout" hx-boost="false">
+      <button type="submit" class="menu-item menu-item-inactive text-error-600">Keluar</button>
+    </form>
+  </div>
+</div>
+{% endif %}

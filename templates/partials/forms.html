@@ -1,0 +1,7 @@
+{% macro field_error(errors, field) %}
+{% if let Some(message) = errors.get(field) %}<p class="field-error">{{ message }}</p>{% endif %}
+{% endmacro %}
+
+{% macro invalid_class(errors, field) %}
+{% if errors.get(field).is_some() %} field-input-invalid{% endif %}
+{% endmacro %}

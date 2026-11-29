@@ -1,0 +1,49 @@
+{% import "partials/forms.html" as forms %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Informasi Pribadi</h2>
+    <form method="post" action="{{ action }}" class="mt-6 space-y-5">
+      <div>
+        <label for="name" class="field-label">Nama Lengkap</label>
+        <input id="name" name="name" value="{{ form.name }}" class="field-input{% call forms::invalid_class(errors, "name") %}{% endcall %}">
+        {% call forms::field_error(errors, "name") %}{% endcall %}
+      </div>
+      <div>
+        <label for="email" class="field-label">Email</label>
+        <input id="email" name="email" type="email" value="{{ form.email }}" class="field-input{% call forms::invalid_class(errors, "email") %}{% endcall %}">
+        {% call forms::field_error(errors, "email") %}{% endcall %}
+      </div>
+      <div>
+        <label for="phone" class="field-label">Nomor Telepon</label>
+        <input id="phone" name="phone" type="tel" value="{{ form.phone }}" class="field-input{% call forms::invalid_class(errors, "phone") %}{% endcall %}">
+        {% call forms::field_error(errors, "phone") %}{% endcall %}
+      </div>
+      <div>
+        <label for="address" class="field-label">Alamat</label>
+        <textarea id="address" name="address" rows="3" class="field-input{% call forms::invalid_class(errors, "address") %}{% endcall %}">{{ form.address }}</textarea>
+        {% call forms::field_error(errors, "address") %}{% endcall %}
+      </div>
+      <button type="submit" class="btn-primary">Simpan Profil</button>
+    </form>
+  </section>
+  <section class="card p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Ubah Kata Sandi</h2>
+    <form method="post" action="{{ action }}/password" class="mt-6 space-y-5">
+      <div>
+        <label for="current_password" class="field-label">Kata Sandi Saat Ini</label>
+        <input id="current_password" name="current_password" type="password" autocomplete="current-password" class="field-input{% call forms::invalid_class(password_errors, "current_password") %}{% endcall %}">
+        {% call forms::field_error(password_errors, "current_password") %}{% endcall %}
+      </div>
+      <div>
+        <label for="new_password" class="field-label">Kata Sandi Baru</label>
+        <input id="new_password" name="new_password" type="password" autocomplete="new-password" class="field-input{% call forms::invalid_class(password_errors, "new_password") %}{% endcall %}">
+        {% call forms::field_error(password_errors, "new_password") %}{% endcall %}
+      </div>
+      <div>
+        <label for="new_password_confirmation" class="field-label">Konfirmasi Kata Sandi Baru</label>
+        <input id="new_password_confirmation" name="new_password_confirmation" type="password" autocomplete="new-password" class="field-input">
+      </div>
+      <button type="submit" class="btn-primary">Ubah Kata Sandi</button>
+    </form>
+  </section>
+</div>

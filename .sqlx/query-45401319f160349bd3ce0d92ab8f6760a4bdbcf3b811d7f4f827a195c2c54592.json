@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO locations (city, slug, province) VALUES ($1, $2, $3)\n         ON CONFLICT (slug) DO UPDATE SET city = EXCLUDED.city, province = EXCLUDED.province",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "45401319f160349bd3ce0d92ab8f6760a4bdbcf3b811d7f4f827a195c2c54592"
+}

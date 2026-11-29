@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO roles (code, label) VALUES ($1, $2)\n             ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3259bb0f29452731f2b63a00a4a8f2d313e07a9a3948bbf64c438a8563d0a70e"
+}

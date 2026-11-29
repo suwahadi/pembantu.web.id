@@ -1,0 +1,47 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<section class="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-14 text-white sm:px-12">
+  <div class="max-w-2xl">
+    <span class="badge bg-white/15 text-white">Pembayaran aman dengan escrow</span>
+    <h1 class="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Temukan tenaga kerja rumah tangga terpercaya dari agency terverifikasi</h1>
+    <p class="mt-4 text-brand-100">Dana Anda ditahan di escrow dan baru diteruskan ke agency setelah pekerjaan selesai. Ada kendala? Ajukan dispute dan admin kami akan membantu.</p>
+    {% if ctx.user.is_none() %}
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="/register" class="btn bg-white text-brand-700 hover:bg-brand-50">Daftar Sekarang</a>
+      <a href="/login" class="btn border border-white/40 text-white hover:bg-white/10">Sudah punya akun</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="mt-12">
+  <h2 class="text-xl font-semibold text-gray-900">Kategori Jasa</h2>
+  <p class="mt-1 text-gray-500">Pilih jenis tenaga kerja sesuai kebutuhan keluarga Anda.</p>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    {% for category in categories %}
+    <div class="card p-5">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-lg font-semibold text-brand-600">{{ category.initial() }}</div>
+      <h3 class="mt-4 font-semibold text-gray-900">{{ category.name }}</h3>
+      {% if let Some(description) = category.description %}
+      <p class="mt-1 text-sm text-gray-500">{{ description }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mt-12 grid gap-4 md:grid-cols-3">
+  <div class="card p-6">
+    <h3 class="font-semibold text-gray-900">1. Pilih &amp; buat kontrak</h3>
+    <p class="mt-2 text-sm text-gray-500">Tentukan jadwal, lokasi, dan lingkup pekerjaan. Agency menyetujui kontrak sebelum Anda membayar.</p>
+  </div>
+  <div class="card p-6">
+    <h3 class="font-semibold text-gray-900">2. Bayar ke escrow</h3>
+    <p class="mt-2 text-sm text-gray-500">Bayar lewat Virtual Account atau GoPay. Dana ditahan aman oleh platform.</p>
+  </div>
+  <div class="card p-6">
+    <h3 class="font-semibold text-gray-900">3. Konfirmasi selesai</h3>
+    <p class="mt-2 text-sm text-gray-500">Setelah pekerjaan selesai dan masa sengketa lewat, dana diteruskan ke agency.</p>
+  </div>
+</section>
+{% endblock %}

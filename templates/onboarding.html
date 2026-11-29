@@ -1,0 +1,24 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <div class="card p-8">
+    <span class="badge bg-brand-50 text-brand-700">{% if is_agency %}Akun Agency{% else %}Akun Pencari Jasa{% endif %}</span>
+    <h1 class="mt-4 text-2xl font-semibold text-gray-900">Selamat datang di Pembantu.web.id</h1>
+    <p class="mt-1 text-gray-500">Berikut langkah singkat untuk memulai.</p>
+    <ol class="mt-8 space-y-6">
+      {% for step in steps %}
+      <li class="flex gap-4">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 font-semibold text-white">{{ loop.index }}</span>
+        <div>
+          <h2 class="font-semibold text-gray-900">{{ step.title }}</h2>
+          <p class="mt-1 text-sm text-gray-500">{{ step.description }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <form method="post" action="/onboarding" class="mt-8">
+      <button type="submit" class="btn-primary w-full sm:w-auto">Mulai Sekarang</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

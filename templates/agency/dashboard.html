@@ -1,0 +1,28 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+{% if let Some(agency) = agency %}
+<div class="grid gap-6 md:grid-cols-3">
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Nama Agency</p>
+    <p class="mt-2 text-lg font-semibold text-gray-900">{{ agency.company_name }}</p>
+  </div>
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Status Verifikasi</p>
+    <p class="mt-2">
+      <span class="badge {% if agency.is_verified() %}bg-success-50 text-success-700{% else %}bg-warning-50 text-warning-700{% endif %}">{{ agency.verification_label() }}</span>
+    </p>
+  </div>
+  <div class="card p-6">
+    <p class="text-sm text-gray-500">Jumlah Tenaga Kerja</p>
+    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ agency.worker_count }}</p>
+  </div>
+</div>
+{% if !agency.is_verified() %}
+<div class="mt-6 rounded-xl border border-warning-100 bg-warning-50 px-5 py-4 text-sm text-warning-700">
+  Agency Anda sedang menunggu verifikasi admin. Tenaga kerja Anda akan tampil di katalog setelah agency terverifikasi.
+</div>
+{% endif %}
+{% else %}
+<div class="card p-6 text-sm text-gray-500">Profil agency belum tersedia. Silakan hubungi admin.</div>
+{% endif %}
+{% endblock %}

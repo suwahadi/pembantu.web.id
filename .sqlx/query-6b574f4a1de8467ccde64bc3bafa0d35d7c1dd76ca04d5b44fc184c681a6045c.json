@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO service_skills (category_id, name, sort_order) VALUES ($1, $2, $3)\n             ON CONFLICT (category_id, name) DO UPDATE SET sort_order = EXCLUDED.sort_order",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6b574f4a1de8467ccde64bc3bafa0d35d7c1dd76ca04d5b44fc184c681a6045c"
+}
