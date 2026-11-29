@@ -150,11 +150,62 @@ pub async fn list_for_visitor(
     Ok(rows)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    Visitor(i64),
+    Agency(i64),
+    Admin,
+}
+
+impl Scope {
+    fn visitor(self) -> Option<i64> {
+        match self {
+            Scope::Visitor(id) => Some(id),
+            Scope::Agency(_) | Scope::Admin => None,
+        }
+    }
+
+    fn agency(self) -> Option<i64> {
+        match self {
+            Scope::Agency(id) => Some(id),
+            Scope::Visitor(_) | Scope::Admin => None,
+        }
+    }
+}
+
+pub async fn list_for_agency(
+    pool: &PgPool,
+    agency_id: i64,
+    status: Option<OrderStatus>,
+) -> Result<Vec<OrderRow>, DbError> {
+    let status = status.map(OrderStatus::code);
+    let rows = sqlx::query_as!(
+        OrderRow,
+        "SELECT o.code, o.status, w.name AS worker_name, u.name AS agency_name, c.name AS category_name,
+                o.total_idr, o.start_date, o.end_date, o.created_at
+         FROM orders o
+         JOIN workers w ON w.id = o.worker_id
+         JOIN users u ON u.id = o.visitor_user_id
+         JOIN service_categories c ON c.id = o.category_id
+         WHERE o.agency_id = $1 AND ($2::text IS NULL OR o.status = $2)
+         ORDER BY o.created_at DESC",
+        agency_id,
+        status
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
 pub async fn find_for_visitor(
     pool: &PgPool,
     visitor_user_id: i64,
     code: &str,
 ) -> Result<Option<OrderDetail>, DbError> {
+    find(pool, Scope::Visitor(visitor_user_id), code).await
+}
+
+pub async fn find(pool: &PgPool, scope: Scope, code: &str) -> Result<Option<OrderDetail>, DbError> {
     let Some(row) = sqlx::query!(
         r#"SELECT o.id, o.code, o.status, o.visitor_user_id, u.name AS visitor_name, u.email::text AS "visitor_email!",
                   u.phone AS visitor_phone, a.company_name AS agency_name, w.public_id AS worker_public_id,
@@ -169,8 +220,10 @@ pub async fn find_for_visitor(
            JOIN service_categories c ON c.id = o.category_id
            JOIN contracts ct ON ct.id = o.contract_id
            LEFT JOIN locations l ON l.id = ct.location_id
-           WHERE o.visitor_user_id = $1 AND o.code = $2"#,
-        visitor_user_id,
+           WHERE ($1::bigint IS NULL OR o.visitor_user_id = $1) AND ($2::bigint IS NULL OR o.agency_id = $2)
+             AND o.code = $3"#,
+        scope.visitor(),
+        scope.agency(),
         code
     )
     .fetch_optional(pool)

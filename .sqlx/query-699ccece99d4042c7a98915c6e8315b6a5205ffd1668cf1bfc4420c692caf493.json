@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.payee_user_id AS \"owner!\" FROM refunds r WHERE r.proof_file_path = $1\n           UNION\n           SELECT a.user_id FROM payouts p JOIN agencies a ON a.id = p.agency_id WHERE p.proof_file_path = $1\n           UNION\n           SELECT e.submitted_by_user_id FROM dispute_evidences e WHERE e.file_path = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "owner!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "699ccece99d4042c7a98915c6e8315b6a5205ffd1668cf1bfc4420c692caf493"
+}

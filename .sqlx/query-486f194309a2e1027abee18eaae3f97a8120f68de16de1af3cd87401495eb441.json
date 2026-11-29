@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.bank_name, b.account_no, b.account_name FROM users u\n         JOIN bank_accounts b ON b.id = u.primary_bank_account_id\n         WHERE u.id = $1 AND b.verified_status = 'verified' AND b.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "bank_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "bank_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "account_no"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "account_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "account_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "486f194309a2e1027abee18eaae3f97a8120f68de16de1af3cd87401495eb441"
+}

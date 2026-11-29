@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT amount_idr FROM refunds WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "refunds",
+            "name": "amount_idr"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d1c1c6ddf60a844500ee18e67ec26f71ba5367deea4a6784743fb0ec8d0fe72e"
+}

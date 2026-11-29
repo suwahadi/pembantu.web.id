@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO dispute_evidences (dispute_id, submitted_by_user_id, file_path, mime_type, size_bytes)\n             VALUES ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "535a7b6599f2a5e36efb00c23009b2cc885d461fe468d27813b3b8c741e312c5"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (ct.pricing_snapshot->>'fee_bps')::bigint AS \"fee_bps\" FROM orders o\n           JOIN contracts ct ON ct.id = o.contract_id WHERE o.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fee_bps",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "17cad73dd526e8cf44b6bec1f7933415a15ccf8d526b3c6697973776bad92351"
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO refunds (order_id, dispute_id, payee_user_id, bank_account_id, bank_name_snapshot,\n                account_no_snapshot, account_name_snapshot, amount_idr, status, reason)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'queued', $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c72fe610f049231de2c7a3b09387bbd94c4fc412b453a24a5067e50bf6105848"
+}

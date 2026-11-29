@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE refunds r SET bank_account_id = b.id, bank_name_snapshot = b.bank_name,\n                    account_no_snapshot = b.account_no, account_name_snapshot = b.account_name\n             FROM users u JOIN bank_accounts b ON b.id = u.primary_bank_account_id\n             WHERE r.id = $1 AND u.id = $2 AND b.verified_status = 'verified' AND b.deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b039bf504fd233a4225ff5b534e6f586939c58f926bc84d766122920dd7b0973"
+}

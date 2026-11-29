@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM orders WHERE status = 'completed_by_agency'\n         AND completed_by_agency_at <= now() - make_interval(hours => $1) ORDER BY id LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fa1bbb0ca19281c147ea23d17437aac49d13537c7a55b4200b1bbdba4ed894e7"
+}

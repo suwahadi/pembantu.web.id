@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payouts p SET bank_account_id = b.id, bank_name_snapshot = b.bank_name,\n                    account_no_snapshot = b.account_no, account_name_snapshot = b.account_name\n             FROM agencies a JOIN bank_accounts b ON b.id = a.primary_bank_account_id\n             WHERE p.id = $1 AND a.id = $2 AND b.verified_status = 'verified' AND b.deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a1775bdb1d025cbc5b72d91fd4387a48d9350b5c8ba701631a06c071b8428442"
+}

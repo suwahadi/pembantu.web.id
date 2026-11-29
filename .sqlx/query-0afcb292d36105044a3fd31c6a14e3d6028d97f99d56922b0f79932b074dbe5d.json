@@ -1,0 +1,215 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.order_id, o.code AS order_code, o.status AS order_status, d.status, d.complaint, d.decision,\n                  d.refund_amount_idr, d.release_amount_idr, d.resolution_note, u.name AS visitor_name,\n                  u.email::text AS \"visitor_email!\", a.company_name AS agency_name, w.name AS worker_name, o.total_idr,\n                  d.created_at, d.resolved_at\n           FROM disputes d\n           JOIN orders o ON o.id = d.order_id\n           JOIN users u ON u.id = o.visitor_user_id\n           JOIN agencies a ON a.id = o.agency_id\n           JOIN workers w ON w.id = o.worker_id\n           WHERE d.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "order_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "complaint",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "complaint"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "decision",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "refund_amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "refund_amount_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "release_amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "release_amount_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "resolution_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "resolution_note"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "visitor_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "visitor_email!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "agency_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "company_name"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "worker_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "total_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "total_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "resolved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "disputes",
+            "name": "resolved_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "0afcb292d36105044a3fd31c6a14e3d6028d97f99d56922b0f79932b074dbe5d"
+}

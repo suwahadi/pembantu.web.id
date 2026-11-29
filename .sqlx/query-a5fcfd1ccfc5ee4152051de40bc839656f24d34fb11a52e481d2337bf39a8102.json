@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE escrow_holds SET status = $2, refunded_at = NULL WHERE order_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a5fcfd1ccfc5ee4152051de40bc839656f24d34fb11a52e481d2337bf39a8102"
+}

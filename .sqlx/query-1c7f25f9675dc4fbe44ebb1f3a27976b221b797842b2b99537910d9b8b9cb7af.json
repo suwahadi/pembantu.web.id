@@ -1,0 +1,151 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, o.code, o.status, o.status_before_dispute, o.visitor_user_id, o.agency_id,\n                a.user_id AS agency_user_id, o.subtotal_idr, o.platform_fee_idr, o.total_idr, o.completed_at\n         FROM orders o JOIN agencies a ON a.id = o.agency_id\n         WHERE ($1::bigint IS NULL OR o.id = $1)\n           AND ($2::bigint IS NULL OR o.visitor_user_id = $2)\n           AND ($3::bigint IS NULL OR o.agency_id = $3)\n           AND ($4::text IS NULL OR o.code = $4)\n         FOR UPDATE OF o",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status_before_dispute",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "status_before_dispute"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "visitor_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "visitor_user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "agency_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "agency_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "agency_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "subtotal_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "subtotal_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "platform_fee_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "platform_fee_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "total_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "total_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "completed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "completed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "1c7f25f9675dc4fbe44ebb1f3a27976b221b797842b2b99537910d9b8b9cb7af"
+}

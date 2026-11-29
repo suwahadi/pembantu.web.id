@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE escrow_holds SET status = $2,\n                released_at = CASE WHEN $2 IN ('released', 'split') THEN now() ELSE released_at END,\n                refunded_at = CASE WHEN $2 IN ('refunded', 'split') THEN now() ELSE refunded_at END\n         WHERE order_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "034809c1b0a7158512f5faa597a44e0ac227307c1a1f397d9b5debcb90b5b7b6"
+}

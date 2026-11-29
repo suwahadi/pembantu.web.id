@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE disputes SET status = $2, decision = NULL, refund_amount_idr = 0, release_amount_idr = 0,\n                    resolved_at = NULL, resolved_by_user_id = NULL\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d018e0446569c83c08f3095f0780d3cade77383c6955319c8ce57dc3e20ab39"
+}
