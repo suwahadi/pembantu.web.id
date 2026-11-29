@@ -108,7 +108,7 @@ Setiap user story memiliki kriteria penerimaan (KP).
 - Skill sebagai tag dari master `service_skills` sesuai kategori, dengan penanda skill utama.
 - Skema harga lebih dari satu: per jam, harian, mingguan, bulanan. Masing-masing memiliki harga, durasi min/maks, minimal order, dan penanda default.
 - Area layanan lebih dari satu: lokasi, radius, biaya tambahan, dan penanda area utama.
-- KP: worker baru atau worker yang data utamanya berubah berstatus `unverified` sampai diverifikasi admin.
+- KP: worker baru berstatus `unverified` sampai diverifikasi admin. Perubahan nama, foto, kategori, atau dokumen mengembalikan worker ke `unverified` dan menyembunyikannya dari katalog. Perubahan harga, area, skill, dan ketersediaan tidak memengaruhi status verifikasi.
 - KP: agency hanya bisa melihat dan mengubah worker miliknya.
 
 **F-AG-3 Antrean kontrak.** Daftar kontrak berstatus `signed_by_visitor`. Agency bisa menandatangani atau menolak dengan alasan.
@@ -599,14 +599,21 @@ Total perkiraan 10–13 minggu. Setiap fase selesai dengan commit dan push ke br
 5. Arahkan DNS ke VPS baru dan pantau log serta dashboard rekonsiliasi selama 48 jam.
 6. Rencana mundur: database Laravel tidak diubah selama cutover, sehingga DNS dan URL notifikasi Midtrans bisa dikembalikan dalam hitungan menit.
 
-## 16. Pertanyaan Terbuka
+## 16. Keputusan dan Pertanyaan Terbuka
+
+### 16.1. Keputusan final
+
+| # | Topik | Keputusan |
+|---|---|---|
+| D1 | Fee saat refund penuh | Fee ikut dikembalikan, visitor menerima total penuh |
+| D2 | Fee saat keputusan parsial | Fee dihitung dari bagian yang di-release saja (`fee = release × PLATFORM_FEE_BPS / 10000`) |
+| D3 | Auto-confirm | 72 jam setelah agency menandai selesai, lalu dispute window 24 jam berjalan |
+| D4 | Verifikasi ulang worker | Hanya perubahan nama, foto, kategori, dan dokumen. Harga, area, skill, dan ketersediaan tidak memicu verifikasi ulang |
+
+### 16.2. Pertanyaan terbuka
 
 | # | Pertanyaan | Asumsi di PRD ini |
 |---|---|---|
-| Q1 | Apakah fee platform ikut dikembalikan saat refund penuh? | Ya, visitor menerima total penuh |
-| Q2 | Pada keputusan parsial, apakah fee dihitung dari bagian yang di-release saja? | Ya, `fee = release × 5%` |
-| Q3 | Berapa lama visitor diberi waktu konfirmasi sebelum auto-confirm? | 72 jam |
-| Q4 | Apakah perubahan data worker oleh agency mewajibkan verifikasi ulang? | Ya, untuk nama, foto, kategori, dan dokumen. Harga dan ketersediaan tidak |
-| Q5 | Apakah visitor boleh membatalkan order `pending_payment` sendiri? | Ya |
-| Q6 | Domain dan penyedia VPS untuk produksi? | Ditentukan sebelum fase 6 |
-| Q7 | Apakah sudah ada data produksi nyata di database Replit? | Importer tetap dibangun. Jika tidak ada data, cukup dipakai untuk uji |
+| Q1 | Apakah visitor boleh membatalkan order `pending_payment` sendiri? | Ya |
+| Q2 | Domain dan penyedia VPS untuk produksi? | Ditentukan sebelum fase 6 |
+| Q3 | Apakah sudah ada data produksi nyata di database Replit? | Importer tetap dibangun. Jika tidak ada data, cukup dipakai untuk uji |
