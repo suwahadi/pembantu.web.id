@@ -639,6 +639,9 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D16 | Latihan import data Replit | Tidak dilakukan. Cutover dimulai dengan database bersih berisi master data dan akun admin sesuai D7 |
 | D17 | Tenaga kerja tanpa foto | Ditampilkan dengan huruf inisial nama, warnanya mengikuti tema desain |
 | D18 | Arah desain revamp | Gaya "Scrapbook Catatan": kertas bergaris, selotip, polaroid, sticky note, dan coretan stabilo. Judul memakai Caveat, teks memakai Patrick Hand dan Kalam. Dipilih dari 20 mockup (A–T) dan dibuat versi desktop serta mobile untuk halaman home |
+| D19 | Cakupan revamp | Halaman publik dan pengunjung memakai gaya scrapbook penuh. Panel agency dan admin memakai warna dan font judul yang sama dengan tata letak lebih bersih agar tabel dan formulir tetap mudah dibaca |
+| D20 | Font isi dan angka | Caveat untuk judul dan aksen, Patrick Hand untuk teks pendek, dan font sans (Nunito) untuk harga, tanggal, nomor VA, tabel, dan formulir |
+| D21 | Kemiringan elemen | Kartu kandidat dan kotak langkah dibuat lurus. Selotip, polaroid, dan sticky note dekoratif di hero tetap sedikit miring |
 
 ### 16.2. Pertanyaan terbuka
 
