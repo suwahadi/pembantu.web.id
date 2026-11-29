@@ -5,6 +5,7 @@
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
       {% include "partials/logo.html" %}
       <nav class="flex items-center gap-2">
+        <a href="/cari" class="hidden px-3 text-sm font-medium text-gray-700 hover:text-brand-600 sm:block">Cari Tenaga Kerja</a>
         {% if ctx.user.is_some() %}
           {% include "partials/user_menu.html" %}
         {% else %}

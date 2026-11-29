@@ -1,0 +1,54 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<h1 class="text-2xl font-semibold text-gray-900">Cari Tenaga Kerja</h1>
+<p class="mt-1 text-gray-500">Semua tenaga kerja berasal dari agency yang sudah diverifikasi.</p>
+<div class="mt-6 grid gap-6 lg:grid-cols-[280px_1fr]">
+  <form method="get" action="/cari" class="card h-fit space-y-5 p-5"
+        hx-get="/cari" hx-target="#worker-results" hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="change, submit, keyup changed delay:400ms from:#q">
+    <div>
+      <label for="q" class="field-label">Kata kunci</label>
+      <input id="q" name="q" value="{{ query.q }}" placeholder="Nama atau keahlian" class="field-input">
+    </div>
+    <div>
+      <label for="kategori" class="field-label">Kategori</label>
+      <select id="kategori" name="kategori" class="field-input">
+        <option value="">Semua kategori</option>
+        {% for category in categories %}
+        <option value="{{ category.slug }}" {% if query.kategori == category.slug %}selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="lokasi" class="field-label">Lokasi</label>
+      <select id="lokasi" name="lokasi" class="field-input">
+        <option value="">Semua lokasi</option>
+        {% for location in locations %}
+        <option value="{{ location.slug }}" {% if query.lokasi == location.slug %}selected{% endif %}>{{ location.city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="rating" class="field-label">Rating minimal</label>
+      <select id="rating" name="rating" class="field-input">
+        <option value="">Semua rating</option>
+        {% for (value, label) in ratings %}
+        <option value="{{ value }}" {% if query.is_rating(value) %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="urut" class="field-label">Urutkan</label>
+      <select id="urut" name="urut" class="field-input">
+        {% for sort in sorts %}
+        <option value="{{ sort.code() }}" {% if query.urut == sort.code() %}selected{% endif %}>{{ sort.label() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <noscript><button type="submit" class="btn-primary w-full">Terapkan</button></noscript>
+  </form>
+  <div>
+    {% include "catalog/results.html" %}
+  </div>
+</div>
+{% endblock %}

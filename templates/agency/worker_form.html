@@ -1,0 +1,190 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+{% if let Some((status, reason)) = verification %}
+  {% if status == "rejected" %}
+  <div class="mb-6 rounded-xl border border-error-100 bg-error-50 px-5 py-4 text-sm text-error-700">
+    Tenaga kerja ini ditolak admin{% if let Some(reason) = reason %}: {{ reason }}{% endif %}. Perbaiki data lalu simpan untuk diperiksa ulang.
+  </div>
+  {% elif status == "unverified" %}
+  <div class="mb-6 rounded-xl border border-warning-100 bg-warning-50 px-5 py-4 text-sm text-warning-700">Tenaga kerja ini sedang menunggu verifikasi admin.</div>
+  {% endif %}
+{% endif %}
+<form method="post" action="{{ action }}" enctype="multipart/form-data" hx-boost="false" class="space-y-6"
+      x-data="Object.assign({{ form.alpine_state() }}, {
+        addPricing() { this.pricings.push({ pricing_type: 'daily', price: '', min_order: '', min_duration: '', max_duration: '', description: '' }) },
+        removePricing(index) { this.pricings.splice(index, 1); if (this.defaultPricing >= this.pricings.length) { this.defaultPricing = 0 } },
+        addArea() { this.areas.push({ location_id: '', radius_km: '', additional_fee: '', notes: '' }) },
+        removeArea(index) { this.areas.splice(index, 1); if (this.primaryArea >= this.areas.length) { this.primaryArea = 0 } }
+      })">
+  <section class="card p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Data Diri</h2>
+    <div class="mt-6 grid gap-5 md:grid-cols-2">
+      <div class="md:col-span-2 flex items-center gap-5">
+        <div class="h-24 w-24 overflow-hidden rounded-2xl bg-brand-50">
+          {% if let Some(photo) = form.photo_path %}<img src="/media/{{ photo }}" alt="Foto" class="h-full w-full object-cover">{% else %}<div class="flex h-full items-center justify-center text-sm text-brand-400">Belum ada foto</div>{% endif %}
+        </div>
+        <div>
+          <label for="photo" class="field-label">Foto (JPG, PNG, WebP, maks. 2 MB)</label>
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="block text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-brand-700">
+          {% call forms::field_error(errors, "photo") %}{% endcall %}
+        </div>
+      </div>
+      <div>
+        <label for="name" class="field-label">Nama Lengkap</label>
+        <input id="name" name="name" value="{{ form.name }}" class="field-input{% call forms::invalid_class(errors, "name") %}{% endcall %}">
+        {% call forms::field_error(errors, "name") %}{% endcall %}
+      </div>
+      <div>
+        <label for="category_id" class="field-label">Kategori Jasa</label>
+        <select id="category_id" name="category_id" x-model="category" class="field-input{% call forms::invalid_class(errors, "category_id") %}{% endcall %}">
+          <option value="">Pilih kategori</option>
+          {% for category in categories %}
+          <option value="{{ category.id }}" {% if form.category_id == category.id.to_string() %}selected{% endif %}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+        {% call forms::field_error(errors, "category_id") %}{% endcall %}
+      </div>
+      <div>
+        <label for="gender" class="field-label">Jenis Kelamin</label>
+        <select id="gender" name="gender" class="field-input{% call forms::invalid_class(errors, "gender") %}{% endcall %}">
+          <option value="">Tidak disebutkan</option>
+          <option value="female" {% if form.gender == "female" %}selected{% endif %}>Perempuan</option>
+          <option value="male" {% if form.gender == "male" %}selected{% endif %}>Laki-laki</option>
+        </select>
+        {% call forms::field_error(errors, "gender") %}{% endcall %}
+      </div>
+      <div>
+        <label for="birth_date" class="field-label">Tanggal Lahir</label>
+        <input id="birth_date" name="birth_date" type="date" value="{{ form.birth_date }}" class="field-input{% call forms::invalid_class(errors, "birth_date") %}{% endcall %}">
+        {% call forms::field_error(errors, "birth_date") %}{% endcall %}
+      </div>
+      <div>
+        <label for="experience_years" class="field-label">Pengalaman (tahun)</label>
+        <input id="experience_years" name="experience_years" type="number" min="0" max="60" value="{{ form.experience_years }}" class="field-input{% call forms::invalid_class(errors, "experience_years") %}{% endcall %}">
+        {% call forms::field_error(errors, "experience_years") %}{% endcall %}
+      </div>
+      <div class="flex items-end gap-6 pb-2">
+        <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="is_available" value="1" class="rounded border-gray-300 text-brand-500" {% if form.is_available %}checked{% endif %}> Tersedia untuk dipesan</label>
+        <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="is_active" value="1" class="rounded border-gray-300 text-brand-500" {% if form.is_active %}checked{% endif %}> Aktif</label>
+      </div>
+      <div class="md:col-span-2">
+        <label for="bio" class="field-label">Deskripsi</label>
+        <textarea id="bio" name="bio" rows="4" class="field-input{% call forms::invalid_class(errors, "bio") %}{% endcall %}">{{ form.bio }}</textarea>
+        {% call forms::field_error(errors, "bio") %}{% endcall %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Keahlian</h2>
+    <p class="mt-1 text-sm text-gray-500">Pilih kategori terlebih dahulu. Tandai satu keahlian sebagai keahlian utama.</p>
+    <p class="mt-4 text-sm text-gray-400" x-show="!category">Belum ada kategori yang dipilih.</p>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      {% for skill in skills %}
+      <div x-show="category == '{{ skill.category_id }}'" class="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
+        <label class="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" name="skill_ids" value="{{ skill.id }}" x-bind:disabled="category != '{{ skill.category_id }}'" class="rounded border-gray-300 text-brand-500" {% if form.has_skill(skill.id) %}checked{% endif %}>
+          {{ skill.name }}
+        </label>
+        <label class="flex items-center gap-1 text-xs text-gray-500">
+          <input type="radio" name="primary_skill" value="{{ skill.id }}" x-bind:disabled="category != '{{ skill.category_id }}'" class="border-gray-300 text-brand-500" {% if form.is_primary_skill(skill.id) %}checked{% endif %}> Utama
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+    {% call forms::field_error(errors, "skills") %}{% endcall %}
+  </section>
+
+  <section class="card p-6">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-gray-900">Skema Harga</h2>
+      <button type="button" class="btn-secondary" x-on:click="addPricing()" x-show="pricings.length < 4">Tambah Skema</button>
+    </div>
+    {% call forms::field_error(errors, "pricings") %}{% endcall %}
+    <div class="mt-4 space-y-4">
+      <template x-for="(row, index) in pricings" x-bind:key="index">
+        <div class="grid gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-6">
+          <div>
+            <label class="field-label">Skema</label>
+            <select name="pricing_type" x-model="row.pricing_type" class="field-input">
+              {% for kind in pricing_types %}<option value="{{ kind.code() }}">{{ kind.label() }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Harga (Rp)</label>
+            <input name="pricing_price" x-model="row.price" inputmode="numeric" placeholder="3.500.000" class="field-input">
+          </div>
+          <div>
+            <label class="field-label">Minimal order</label>
+            <input name="pricing_min_order" x-model="row.min_order" inputmode="numeric" class="field-input">
+          </div>
+          <div>
+            <label class="field-label">Durasi min</label>
+            <input name="pricing_min_duration" x-model="row.min_duration" type="number" min="1" class="field-input">
+          </div>
+          <div>
+            <label class="field-label">Durasi maks</label>
+            <input name="pricing_max_duration" x-model="row.max_duration" type="number" min="1" class="field-input">
+          </div>
+          <div class="flex flex-col justify-end gap-2">
+            <label class="flex items-center gap-2 text-sm text-gray-700"><input type="radio" name="default_pricing" x-bind:value="index" x-model.number="defaultPricing" class="border-gray-300 text-brand-500"> Rekomendasi</label>
+            <button type="button" class="text-left text-sm text-error-600" x-on:click="removePricing(index)" x-show="pricings.length > 1">Hapus</button>
+          </div>
+          <div class="md:col-span-6">
+            <input name="pricing_description" x-model="row.description" placeholder="Keterangan (opsional)" class="field-input">
+          </div>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <section class="card p-6">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-gray-900">Area Layanan</h2>
+      <button type="button" class="btn-secondary" x-on:click="addArea()" x-show="areas.length < 10">Tambah Area</button>
+    </div>
+    {% call forms::field_error(errors, "areas") %}{% endcall %}
+    <div class="mt-4 space-y-4">
+      <template x-for="(row, index) in areas" x-bind:key="index">
+        <div class="grid gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-5">
+          <div class="md:col-span-2">
+            <label class="field-label">Kota</label>
+            <select name="area_location" x-model="row.location_id" class="field-input">
+              <option value="">Pilih kota</option>
+              {% for location in locations %}<option value="{{ location.id }}">{{ location.city }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Radius (km)</label>
+            <input name="area_radius" x-model="row.radius_km" type="number" min="0" max="100" placeholder="5" class="field-input">
+          </div>
+          <div>
+            <label class="field-label">Biaya tambahan</label>
+            <input name="area_fee" x-model="row.additional_fee" inputmode="numeric" placeholder="0" class="field-input">
+          </div>
+          <div class="flex flex-col justify-end gap-2">
+            <label class="flex items-center gap-2 text-sm text-gray-700"><input type="radio" name="primary_area" x-bind:value="index" x-model.number="primaryArea" class="border-gray-300 text-brand-500"> Area utama</label>
+            <button type="button" class="text-left text-sm text-error-600" x-on:click="removeArea(index)" x-show="areas.length > 1">Hapus</button>
+          </div>
+          <div class="md:col-span-5">
+            <input name="area_notes" x-model="row.notes" placeholder="Catatan (opsional)" class="field-input">
+          </div>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="/agency/workers" class="btn-secondary">Batal</a>
+    <button type="submit" class="btn-primary">Simpan Tenaga Kerja</button>
+  </div>
+</form>
+{% if let Some(public_id) = public_id %}
+  {% if form.photo_path.is_some() %}
+  <form method="post" action="/agency/workers/{{ public_id }}/photo/delete" class="mt-4 text-right">
+    <button type="submit" class="text-sm text-error-600 hover:underline">Hapus foto</button>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

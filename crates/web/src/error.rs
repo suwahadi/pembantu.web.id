@@ -18,6 +18,10 @@ pub enum AppError {
     MissingUser,
     #[error("session layer tidak terpasang")]
     MissingSession,
+    #[error("gagal menyimpan file: {0}")]
+    Storage(std::io::Error),
+    #[error("{0}")]
+    Unexpected(String),
 }
 
 #[derive(Template)]
@@ -34,6 +38,14 @@ impl StatusPage {
             code: StatusCode::NOT_FOUND.as_u16(),
             title: "Halaman tidak ditemukan",
             message: "Halaman yang Anda cari tidak tersedia atau sudah dipindahkan.",
+        }
+    }
+
+    pub fn bad_request() -> Self {
+        Self {
+            code: StatusCode::BAD_REQUEST.as_u16(),
+            title: "Permintaan tidak valid",
+            message: "Data yang dikirim tidak dapat diproses. Silakan ulangi dari halaman sebelumnya.",
         }
     }
 

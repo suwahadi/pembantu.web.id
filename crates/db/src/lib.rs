@@ -1,9 +1,14 @@
 pub mod agencies;
+pub mod audit;
+pub mod banks;
 pub mod catalog;
 pub mod error;
+pub mod locations;
+pub mod reviews;
 pub mod seed;
 pub mod stats;
 pub mod users;
+pub mod workers;
 
 pub use error::DbError;
 pub use sqlx::PgPool;

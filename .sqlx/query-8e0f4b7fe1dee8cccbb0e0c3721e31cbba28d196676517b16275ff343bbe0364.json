@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bank_accounts (agency_id, bank_code, bank_name, account_no, account_name, verified_status, verified_at)\n         VALUES ($1, 'bca', 'BCA', '1234567890', 'Amanah Jaya Mandiri', 'verified', now()) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8e0f4b7fe1dee8cccbb0e0c3721e31cbba28d196676517b16275ff343bbe0364"
+}

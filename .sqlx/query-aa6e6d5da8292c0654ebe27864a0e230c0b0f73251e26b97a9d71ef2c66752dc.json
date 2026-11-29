@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO worker_skills (worker_id, skill_id, is_primary, sort_order) VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aa6e6d5da8292c0654ebe27864a0e230c0b0f73251e26b97a9d71ef2c66752dc"
+}

@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.bank_name, b.account_no, b.account_name, b.verified_status, b.admin_note,\n                  COALESCE(b.id = COALESCE(u.primary_bank_account_id, a.primary_bank_account_id), false) AS \"is_primary!\"\n           FROM bank_accounts b\n           LEFT JOIN users u ON u.id = b.user_id\n           LEFT JOIN agencies a ON a.id = b.agency_id\n           WHERE b.deleted_at IS NULL\n             AND (b.user_id = $1 OR b.agency_id = $2)\n           ORDER BY b.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "bank_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "bank_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "account_no"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "account_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "account_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "verified_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "verified_status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "admin_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "admin_note"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_primary!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "4720205b92872051942c62ba14d1cdc50d91745e56b69f789559fe4ea29b474f"
+}

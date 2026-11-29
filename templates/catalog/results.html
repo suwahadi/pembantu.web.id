@@ -1,0 +1,29 @@
+<div id="worker-results">
+  <div class="mb-4 flex items-center justify-between text-sm text-gray-500">
+    <span>{{ results.total }} tenaga kerja ditemukan</span>
+    {% if query.is_filtered() %}<a href="/cari" class="font-medium text-brand-600 hover:underline">Hapus filter</a>{% endif %}
+  </div>
+  {% if results.items.is_empty() %}
+  <div class="card flex flex-col items-center px-6 py-16 text-center">
+    <h2 class="text-lg font-semibold text-gray-900">Belum ada tenaga kerja yang cocok</h2>
+    <p class="mt-1 text-sm text-gray-500">Coba ubah kategori, lokasi, atau kata kunci pencarian.</p>
+  </div>
+  {% else %}
+  <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    {% for worker in results.items %}
+      {% include "partials/worker_card.html" %}
+    {% endfor %}
+  </div>
+  {% if results.total_pages() > 1 %}
+  <nav class="mt-8 flex items-center justify-center gap-3" aria-label="Halaman">
+    {% if results.has_previous() %}
+    <a href="{{ query.page_url(results.page - 1) }}" hx-get="{{ query.page_url(results.page - 1) }}" hx-target="#worker-results" hx-swap="outerHTML" hx-push-url="true" class="btn-secondary">Sebelumnya</a>
+    {% endif %}
+    <span class="text-sm text-gray-500">Halaman {{ results.page }} dari {{ results.total_pages() }}</span>
+    {% if results.has_next() %}
+    <a href="{{ query.page_url(results.page + 1) }}" hx-get="{{ query.page_url(results.page + 1) }}" hx-target="#worker-results" hx-swap="outerHTML" hx-push-url="true" class="btn-secondary">Berikutnya</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</div>

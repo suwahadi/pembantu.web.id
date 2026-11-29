@@ -5,12 +5,17 @@
     <span class="badge bg-white/15 text-white">Pembayaran aman dengan escrow</span>
     <h1 class="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Temukan tenaga kerja rumah tangga terpercaya dari agency terverifikasi</h1>
     <p class="mt-4 text-brand-100">Dana Anda ditahan di escrow dan baru diteruskan ke agency setelah pekerjaan selesai. Ada kendala? Ajukan dispute dan admin kami akan membantu.</p>
-    {% if ctx.user.is_none() %}
-    <div class="mt-8 flex flex-wrap gap-3">
-      <a href="/register" class="btn bg-white text-brand-700 hover:bg-brand-50">Daftar Sekarang</a>
-      <a href="/login" class="btn border border-white/40 text-white hover:bg-white/10">Sudah punya akun</a>
-    </div>
-    {% endif %}
+    <form method="get" action="/cari" class="mt-8 grid gap-3 rounded-2xl bg-white p-3 sm:grid-cols-[1fr_1fr_auto]">
+      <select name="kategori" class="field-input border-0 text-gray-700 shadow-none" aria-label="Kategori">
+        <option value="">Semua kategori</option>
+        {% for category in categories %}<option value="{{ category.slug }}">{{ category.name }}</option>{% endfor %}
+      </select>
+      <select name="lokasi" class="field-input border-0 text-gray-700 shadow-none" aria-label="Lokasi">
+        <option value="">Semua lokasi</option>
+        {% for location in locations %}<option value="{{ location.slug }}">{{ location.city }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn-primary">Cari</button>
+    </form>
   </div>
 </section>
 
@@ -19,16 +24,33 @@
   <p class="mt-1 text-gray-500">Pilih jenis tenaga kerja sesuai kebutuhan keluarga Anda.</p>
   <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
     {% for category in categories %}
-    <div class="card p-5">
+    <a href="/cari?kategori={{ category.slug }}" class="card p-5 transition hover:-translate-y-0.5 hover:shadow-theme-md">
       <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-lg font-semibold text-brand-600">{{ category.initial() }}</div>
       <h3 class="mt-4 font-semibold text-gray-900">{{ category.name }}</h3>
       {% if let Some(description) = category.description %}
       <p class="mt-1 text-sm text-gray-500">{{ description }}</p>
       {% endif %}
-    </div>
+    </a>
     {% endfor %}
   </div>
 </section>
+
+{% if !featured.is_empty() %}
+<section class="mt-12">
+  <div class="flex items-end justify-between">
+    <div>
+      <h2 class="text-xl font-semibold text-gray-900">Tenaga Kerja Pilihan</h2>
+      <p class="mt-1 text-gray-500">Rating tertinggi dari agency terverifikasi.</p>
+    </div>
+    <a href="/cari" class="text-sm font-medium text-brand-600 hover:underline">Lihat semua</a>
+  </div>
+  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    {% for worker in featured %}
+      {% include "partials/worker_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <section class="mt-12 grid gap-4 md:grid-cols-3">
   <div class="card p-6">

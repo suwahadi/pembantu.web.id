@@ -1,0 +1,55 @@
+{% import "partials/forms.html" as forms %}
+<p class="mb-6 text-sm text-gray-500">{{ purpose }} Rekening baru diverifikasi admin sebelum dapat dijadikan rekening utama.</p>
+<div class="grid gap-6 lg:grid-cols-[1fr_380px]">
+  <section class="space-y-4">
+    {% if accounts.is_empty() %}
+    <div class="card px-6 py-12 text-center text-sm text-gray-500">Belum ada rekening bank.</div>
+    {% endif %}
+    {% for account in accounts %}
+    <div class="card flex flex-wrap items-center justify-between gap-4 p-5">
+      <div>
+        <p class="font-semibold text-gray-900">{{ account.bank_name }} &middot; {{ account.masked_account_no() }}
+          {% if account.is_primary %}<span class="badge ml-2 bg-brand-50 text-brand-700">Utama</span>{% endif %}
+        </p>
+        <p class="text-sm text-gray-500">a.n. {{ account.account_name }}</p>
+        <p class="mt-1"><span class="badge {% if account.is_verified() %}bg-success-50 text-success-700{% elif account.is_rejected() %}bg-error-50 text-error-700{% else %}bg-warning-50 text-warning-700{% endif %}">{{ account.status_label() }}</span>
+          {% if let Some(note) = account.admin_note %}<span class="ml-2 text-xs text-gray-500">{{ note }}</span>{% endif %}
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        {% if account.is_verified() && !account.is_primary %}
+        <form method="post" action="{{ base }}/{{ account.id }}/primary"><button type="submit" class="btn-secondary">Jadikan Utama</button></form>
+        {% endif %}
+        <form method="post" action="{{ base }}/{{ account.id }}/delete" x-data x-on:submit="if (!confirm('Hapus rekening ini?')) $event.preventDefault()">
+          <button type="submit" class="btn text-error-600 hover:bg-error-50">Hapus</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="card h-fit p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Tambah Rekening</h2>
+    {% if let Some(message) = errors.get("form") %}<div class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700">{{ message }}</div>{% endif %}
+    <form method="post" action="{{ base }}" class="mt-5 space-y-4">
+      <div>
+        <label for="bank_code" class="field-label">Bank</label>
+        <select id="bank_code" name="bank_code" class="field-input{% call forms::invalid_class(errors, "bank_code") %}{% endcall %}">
+          <option value="">Pilih bank</option>
+          {% for bank in banks %}<option value="{{ bank.code }}" {% if form.bank_code == bank.code %}selected{% endif %}>{{ bank.name }}</option>{% endfor %}
+        </select>
+        {% call forms::field_error(errors, "bank_code") %}{% endcall %}
+      </div>
+      <div>
+        <label for="account_no" class="field-label">Nomor Rekening</label>
+        <input id="account_no" name="account_no" inputmode="numeric" value="{{ form.account_no }}" class="field-input{% call forms::invalid_class(errors, "account_no") %}{% endcall %}">
+        {% call forms::field_error(errors, "account_no") %}{% endcall %}
+      </div>
+      <div>
+        <label for="account_name" class="field-label">Nama Pemilik Rekening</label>
+        <input id="account_name" name="account_name" value="{{ form.account_name }}" class="field-input{% call forms::invalid_class(errors, "account_name") %}{% endcall %}">
+        {% call forms::field_error(errors, "account_name") %}{% endcall %}
+      </div>
+      <button type="submit" class="btn-primary w-full">Simpan Rekening</button>
+    </form>
+  </section>
+</div>

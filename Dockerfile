@@ -26,7 +26,8 @@ WORKDIR /app
 COPY tailwind.config.js ./
 COPY assets ./assets
 COPY templates ./templates
-RUN tailwindcss -c tailwind.config.js -i assets/app.css -o static/dist/app.css --minify
+RUN tailwindcss -c tailwind.config.js -i assets/app.css -o static/dist/app.css --minify \
+    && mkdir -p /app/storage
 
 # Tahap 4: image akhir minimal. Template dan migrasi sudah tertanam di dalam binary.
 FROM gcr.io/distroless/cc-debian13:nonroot
@@ -34,9 +35,12 @@ WORKDIR /app
 COPY --from=builder /app/target/release/pembantu /app/pembantu
 COPY static/vendor /app/static/vendor
 COPY --from=assets /app/static/dist /app/static/dist
+# Folder upload dimiliki user nonroot agar volume yang dipasang di sini bisa ditulis aplikasi.
+COPY --from=assets --chown=nonroot:nonroot /app/storage /app/storage
 ENV APP_ENV=production \
     APP_BIND=0.0.0.0:8080 \
-    STATIC_DIR=/app/static
+    STATIC_DIR=/app/static \
+    STORAGE_DIR=/app/storage
 EXPOSE 8080
 USER nonroot
 ENTRYPOINT ["/app/pembantu"]

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 const DEFAULT_BIND: &str = "0.0.0.0:8080";
 const DEFAULT_STATIC_DIR: &str = "static";
+const DEFAULT_STORAGE_DIR: &str = "storage";
 const DEFAULT_SESSION_IDLE_MINUTES: u64 = 120;
 const DEFAULT_REMEMBER_DAYS: u64 = 30;
 const SECONDS_PER_MINUTE: u64 = 60;
@@ -30,6 +31,7 @@ pub struct AppConfig {
     pub database_url: String,
     pub bind_addr: SocketAddr,
     pub static_dir: PathBuf,
+    pub storage_dir: PathBuf,
     pub session_idle: Duration,
     pub remember_me: Duration,
     pub trust_proxy: bool,
@@ -43,6 +45,9 @@ impl AppConfig {
             bind_addr: parse_or("APP_BIND", DEFAULT_BIND)?,
             static_dir: PathBuf::from(
                 optional("STATIC_DIR").unwrap_or_else(|| DEFAULT_STATIC_DIR.into()),
+            ),
+            storage_dir: PathBuf::from(
+                optional("STORAGE_DIR").unwrap_or_else(|| DEFAULT_STORAGE_DIR.into()),
             ),
             session_idle: Duration::from_secs(
                 parse_or::<u64>(
@@ -58,8 +63,9 @@ impl AppConfig {
         })
     }
 
-    pub fn for_tests(database_url: String) -> Self {
+    pub fn for_tests(database_url: String, storage_dir: PathBuf) -> Self {
         Self {
+            storage_dir,
             environment: Environment::Development,
             database_url,
             bind_addr: SocketAddr::from(([127, 0, 0, 1], 0)),

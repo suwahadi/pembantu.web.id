@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agencies SET primary_bank_account_id = NULL WHERE primary_bank_account_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be7b17c64c4b459032f86d8054b939e4aae05fb9a5dc9a508cde5048f3de8306"
+}

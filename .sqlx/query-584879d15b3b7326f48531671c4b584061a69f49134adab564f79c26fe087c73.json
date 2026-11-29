@@ -1,0 +1,228 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id, w.public_id, w.name, w.gender, w.birth_date, w.photo_path, w.bio,\n                  w.experience_years, w.rating::float8 AS \"rating!\", w.total_reviews,\n                  w.total_completed_orders, c.name AS category_name, a.company_name AS agency_name,\n                  l.city AS \"city?\", w.is_available, w.is_active, w.verification_status, w.rejection_reason\n           FROM workers w\n           JOIN agencies a ON a.id = w.agency_id\n           JOIN service_categories c ON c.id = w.category_id\n           LEFT JOIN locations l ON l.id = w.location_id\n           WHERE w.public_id = $1\n             AND (NOT $2 OR (w.is_active AND w.is_available AND w.verification_status = 'verified'\n                             AND a.verification_status = 'verified'))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "public_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "public_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "gender",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "gender"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "birth_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "birth_date"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "photo_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "photo_path"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "bio",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "bio"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "experience_years",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "experience_years"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "rating!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "total_reviews",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "total_reviews"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "total_completed_orders",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "total_completed_orders"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "category_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_categories",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "agency_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "company_name"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "city?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "locations",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "is_available",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "is_available"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "is_active"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "verification_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "verification_status"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "rejection_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "rejection_reason"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "584879d15b3b7326f48531671c4b584061a69f49134adab564f79c26fe087c73"
+}

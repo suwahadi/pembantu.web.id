@@ -1,4 +1,8 @@
+mod admin;
+mod agency;
 mod auth;
+mod banks;
+mod catalog;
 mod dashboard;
 mod health;
 mod home;
@@ -8,6 +12,7 @@ mod profile;
 use std::time::Duration;
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
 use axum::routing::{get, post};
 use tower::ServiceBuilder;
@@ -27,6 +32,7 @@ use crate::state::AppState;
 const SESSION_COOKIE: &str = "pembantu_session";
 const SESSION_SCHEMA: &str = "public";
 const SESSION_TABLE: &str = "sessions";
+const UPLOAD_LIMIT_BYTES: usize = 3 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
 const STATIC_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
@@ -88,6 +94,10 @@ pub fn build_router(state: AppState, store: PostgresStore) -> Router {
 fn page_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(home::index))
+        .route("/cari", get(catalog::search))
+        .route("/search", get(catalog::legacy_search))
+        .route("/worker/{public_id}", get(catalog::worker))
+        .route("/media/workers/{file}", get(catalog::worker_photo))
         .route("/login", get(auth::login_form).post(auth::login))
         .route("/register", get(auth::register_form).post(auth::register))
         .route("/logout", post(auth::logout))
@@ -101,7 +111,46 @@ fn page_routes() -> Router<AppState> {
         )
         .route("/profil/password", post(profile::change_password_public))
         .route("/pesanan", get(dashboard::visitor_orders))
+        .route(
+            "/rekening-bank",
+            get(banks::visitor_index).post(banks::visitor_create),
+        )
+        .route("/rekening-bank/{id}/primary", post(banks::visitor_primary))
+        .route("/rekening-bank/{id}/delete", post(banks::visitor_delete))
         .route("/agency", get(dashboard::agency))
+        .route(
+            "/agency/company",
+            get(agency::company).post(agency::update_company),
+        )
+        .route("/agency/workers", get(agency::workers_index))
+        .route(
+            "/agency/workers/create",
+            get(agency::new_worker)
+                .post(agency::create_worker)
+                .layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES)),
+        )
+        .route(
+            "/agency/workers/{public_id}/edit",
+            get(agency::edit_worker)
+                .post(agency::update_worker)
+                .layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES)),
+        )
+        .route(
+            "/agency/workers/{public_id}/photo/delete",
+            post(agency::remove_worker_photo),
+        )
+        .route(
+            "/agency/bank-accounts",
+            get(banks::agency_index).post(banks::agency_create),
+        )
+        .route(
+            "/agency/bank-accounts/{id}/primary",
+            post(banks::agency_primary),
+        )
+        .route(
+            "/agency/bank-accounts/{id}/delete",
+            post(banks::agency_delete),
+        )
         .route(
             "/agency/profile",
             get(profile::show_agency).post(profile::update_agency),
@@ -111,6 +160,19 @@ fn page_routes() -> Router<AppState> {
             post(profile::change_password_agency),
         )
         .route("/admin", get(dashboard::admin))
+        .route("/admin/agencies", get(admin::agencies_index))
+        .route("/admin/agencies/{id}/review", post(admin::review_agency))
+        .route("/admin/workers", get(admin::workers_index))
+        .route("/admin/workers/{public_id}", get(admin::worker_detail))
+        .route(
+            "/admin/workers/{public_id}/review",
+            post(admin::review_worker),
+        )
+        .route("/admin/bank-accounts", get(admin::bank_accounts_index))
+        .route(
+            "/admin/bank-accounts/{id}/review",
+            post(admin::review_bank_account),
+        )
         .route(
             "/admin/profile",
             get(profile::show_admin).post(profile::update_admin),

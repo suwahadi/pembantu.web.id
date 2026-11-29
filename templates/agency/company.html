@@ -1,0 +1,52 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<div class="mb-6 flex items-center gap-3 text-sm text-gray-500">
+  Status verifikasi: <span class="badge bg-gray-100 text-gray-700">{{ status_label() }}</span>
+</div>
+<form method="post" action="/agency/company" class="card max-w-3xl space-y-5 p-6">
+  <div>
+    <label for="company_name" class="field-label">Nama Agency</label>
+    <input id="company_name" name="company_name" value="{{ form.company_name }}" class="field-input{% call forms::invalid_class(errors, "company_name") %}{% endcall %}">
+    {% call forms::field_error(errors, "company_name") %}{% endcall %}
+  </div>
+  <div>
+    <label for="description" class="field-label">Deskripsi</label>
+    <textarea id="description" name="description" rows="4" class="field-input{% call forms::invalid_class(errors, "description") %}{% endcall %}">{{ form.description }}</textarea>
+    {% call forms::field_error(errors, "description") %}{% endcall %}
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <label for="business_license_no" class="field-label">Nomor Izin Usaha (NIB)</label>
+      <input id="business_license_no" name="business_license_no" value="{{ form.business_license_no }}" class="field-input{% call forms::invalid_class(errors, "business_license_no") %}{% endcall %}">
+      {% call forms::field_error(errors, "business_license_no") %}{% endcall %}
+    </div>
+    <div>
+      <label for="tax_id" class="field-label">NPWP</label>
+      <input id="tax_id" name="tax_id" value="{{ form.tax_id }}" class="field-input{% call forms::invalid_class(errors, "tax_id") %}{% endcall %}">
+      {% call forms::field_error(errors, "tax_id") %}{% endcall %}
+    </div>
+    <div>
+      <label for="phone" class="field-label">Telepon Kantor</label>
+      <input id="phone" name="phone" type="tel" value="{{ form.phone }}" class="field-input{% call forms::invalid_class(errors, "phone") %}{% endcall %}">
+      {% call forms::field_error(errors, "phone") %}{% endcall %}
+    </div>
+    <div>
+      <label for="location_id" class="field-label">Kota</label>
+      <select id="location_id" name="location_id" class="field-input{% call forms::invalid_class(errors, "location_id") %}{% endcall %}">
+        <option value="">Pilih kota</option>
+        {% for location in locations %}
+        <option value="{{ location.id }}" {% if form.location_id == location.id.to_string() %}selected{% endif %}>{{ location.city }}</option>
+        {% endfor %}
+      </select>
+      {% call forms::field_error(errors, "location_id") %}{% endcall %}
+    </div>
+  </div>
+  <div>
+    <label for="address" class="field-label">Alamat Kantor</label>
+    <textarea id="address" name="address" rows="3" class="field-input{% call forms::invalid_class(errors, "address") %}{% endcall %}">{{ form.address }}</textarea>
+    {% call forms::field_error(errors, "address") %}{% endcall %}
+  </div>
+  <button type="submit" class="btn-primary">Simpan Profil Agency</button>
+</form>
+{% endblock %}

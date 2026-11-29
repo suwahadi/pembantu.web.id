@@ -1,0 +1,36 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<a href="/admin/workers" class="text-sm text-gray-500 hover:text-brand-600">&larr; Kembali ke daftar</a>
+<div class="mt-4 grid gap-6 lg:grid-cols-[1fr_320px]">
+  <section class="card p-6">
+    <div class="flex flex-col gap-6 sm:flex-row">
+      <div class="h-36 w-36 shrink-0 overflow-hidden rounded-2xl bg-brand-50">
+        {% if let Some(photo) = worker.photo_path %}<img src="/media/{{ photo }}" alt="Foto" class="h-full w-full object-cover">{% else %}<div class="flex h-full items-center justify-center text-5xl font-semibold text-brand-300">{{ worker.initial() }}</div>{% endif %}
+      </div>
+      <div>
+        <span class="badge bg-brand-50 text-brand-700">{{ worker.category_name }}</span>
+        <h2 class="mt-2 text-xl font-semibold text-gray-900">{{ worker.name }}</h2>
+        <p class="text-gray-500">{{ worker.agency_name }}{% if let Some(city) = worker.city %} &middot; {{ city }}{% endif %}</p>
+        <p class="mt-2 text-sm text-gray-500">{% if let Some(gender) = worker.gender_label() %}{{ gender }} &middot; {% endif %}{% if let Some(age) = age %}{{ age }} tahun &middot; {% endif %}{{ worker.experience_years }} tahun pengalaman</p>
+        <p class="mt-2 text-sm text-gray-500">Aktif: {% if worker.is_active %}Ya{% else %}Tidak{% endif %} &middot; Tersedia: {% if worker.is_available %}Ya{% else %}Tidak{% endif %}</p>
+      </div>
+    </div>
+    {% if let Some(bio) = worker.bio %}<p class="mt-6 whitespace-pre-line text-sm text-gray-600">{{ bio }}</p>{% endif %}
+    <h3 class="mt-6 font-semibold text-gray-900">Keahlian</h3>
+    <div class="mt-2 flex flex-wrap gap-2">{% for skill in worker.skills %}<span class="badge bg-gray-100 text-gray-700">{{ skill.name }}{% if skill.is_primary %} (utama){% endif %}</span>{% endfor %}</div>
+    <h3 class="mt-6 font-semibold text-gray-900">Skema Harga</h3>
+    <ul class="mt-2 space-y-1 text-sm text-gray-600">{% for pricing in worker.pricings %}<li>{{ pricing.pricing_type.label() }}: {{ pricing.price }}{% if pricing.is_default %} (rekomendasi){% endif %}</li>{% endfor %}</ul>
+    <h3 class="mt-6 font-semibold text-gray-900">Area Layanan</h3>
+    <ul class="mt-2 space-y-1 text-sm text-gray-600">{% for area in worker.areas %}<li>{{ area.city }} &middot; {{ area.radius_km }} km{% if area.is_primary %} (utama){% endif %}</li>{% endfor %}</ul>
+  </section>
+  <aside class="card h-fit p-6">
+    <p class="text-sm text-gray-500">Status saat ini</p>
+    <p class="mt-1 text-lg font-semibold text-gray-900">{{ worker.status_label() }}</p>
+    {% if let Some(reason) = worker.rejection_reason %}<p class="mt-2 text-sm text-error-600">Alasan ditolak: {{ reason }}</p>{% endif %}
+    <div class="mt-6">
+      {% let review_url = "/admin/workers/" ~ worker.public_id ~ "/review" %}
+      {% include "partials/review_actions.html" %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

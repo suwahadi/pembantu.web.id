@@ -1,0 +1,144 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.public_id, w.name, w.photo_path, c.name AS category_name, l.city AS \"city?\",\n                  a.company_name AS agency_name, w.rating::float8 AS \"rating!\", w.total_reviews,\n                  w.experience_years, w.min_price_idr, count(*) OVER () AS \"total!\"\n           FROM workers w\n           JOIN agencies a ON a.id = w.agency_id\n           JOIN service_categories c ON c.id = w.category_id\n           LEFT JOIN locations l ON l.id = w.location_id\n           WHERE w.is_active AND w.is_available AND w.verification_status = 'verified'\n             AND a.verification_status = 'verified' AND c.is_active\n             AND ($1::text IS NULL OR c.slug = $1)\n             AND ($2::text IS NULL OR EXISTS (\n                   SELECT 1 FROM worker_service_areas wa JOIN locations al ON al.id = wa.location_id\n                   WHERE wa.worker_id = w.id AND wa.is_active AND al.slug = $2))\n             AND ($3::float8 IS NULL OR w.rating::float8 >= $3)\n             AND ($4::text IS NULL OR w.name ILIKE $4 OR w.bio ILIKE $4)\n           ORDER BY\n             CASE WHEN $5 = 'rating' THEN w.rating END DESC NULLS LAST,\n             CASE WHEN $5 = 'reviews' THEN w.total_reviews END DESC NULLS LAST,\n             CASE WHEN $5 = 'experience' THEN w.experience_years END DESC NULLS LAST,\n             CASE WHEN $5 = 'price_asc' THEN w.min_price_idr END ASC NULLS LAST,\n             CASE WHEN $5 = 'price_desc' THEN w.min_price_idr END DESC NULLS LAST,\n             w.created_at DESC, w.id DESC\n           LIMIT $6 OFFSET $7",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "public_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "public_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "photo_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "photo_path"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "category_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_categories",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "city?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "locations",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "agency_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "company_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "rating!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "total_reviews",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "total_reviews"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "experience_years",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "experience_years"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "min_price_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "min_price_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Float8",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "93dc9d4759c2287fedc5ce08fabbc252973799187ed969bed1c07d7738d5217d"
+}

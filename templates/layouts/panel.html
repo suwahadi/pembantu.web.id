@@ -9,12 +9,18 @@
       {% if user.has_role("admin") %}
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase text-gray-400">Admin</p>
         <a href="/admin" class="menu-item {% if ctx.is_current("/admin") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
-        <a href="/admin/profile" class="menu-item {% if ctx.is_current("/admin/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil</a>
+        <a href="/admin/agencies" class="menu-item {% if ctx.is_current("/admin/agencies") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Agency</a>
+        <a href="/admin/workers" class="menu-item {% if ctx.is_section("/admin/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Tenaga Kerja</a>
+        <a href="/admin/bank-accounts" class="menu-item {% if ctx.is_current("/admin/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Rekening</a>
+        <a href="/admin/profile" class="menu-item {% if ctx.is_current("/admin/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Akun</a>
       {% endif %}
       {% if user.has_role("agency") %}
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase text-gray-400">Agency</p>
         <a href="/agency" class="menu-item {% if ctx.is_current("/agency") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
-        <a href="/agency/profile" class="menu-item {% if ctx.is_current("/agency/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil</a>
+        <a href="/agency/workers" class="menu-item {% if ctx.is_section("/agency/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Tenaga Kerja</a>
+        <a href="/agency/company" class="menu-item {% if ctx.is_current("/agency/company") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Agency</a>
+        <a href="/agency/bank-accounts" class="menu-item {% if ctx.is_current("/agency/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Rekening Bank</a>
+        <a href="/agency/profile" class="menu-item {% if ctx.is_current("/agency/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Akun</a>
       {% endif %}
     </nav>
     {% endif %}

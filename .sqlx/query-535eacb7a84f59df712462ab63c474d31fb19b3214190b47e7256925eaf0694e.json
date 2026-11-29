@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bank_accounts SET verified_status = $2, admin_note = $3,\n                verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END, verified_by = $4\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "535eacb7a84f59df712462ab63c474d31fb19b3214190b47e7256925eaf0694e"
+}

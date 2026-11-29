@@ -1,0 +1,22 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+{% include "partials/status_tabs.html" %}
+{% if rows.is_empty() %}
+<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada agency pada status ini.</div>
+{% else %}
+<div class="space-y-4">
+  {% for row in rows %}
+  <div class="card flex flex-wrap items-start justify-between gap-4 p-5">
+    <div class="min-w-0">
+      <p class="font-semibold text-gray-900">{{ row.company_name }} <span class="badge ml-2 bg-gray-100 text-gray-700">{{ row.status_label() }}</span></p>
+      <p class="mt-1 text-sm text-gray-500">{{ row.owner_name }} &middot; {{ row.owner_email }}{% if let Some(phone) = row.phone %} &middot; {{ phone }}{% endif %}</p>
+      <p class="mt-1 text-sm text-gray-500">NIB: {% if let Some(nib) = row.business_license_no %}{{ nib }}{% else %}-{% endif %}{% if let Some(city) = row.city %} &middot; {{ city }}{% endif %} &middot; {{ row.worker_count }} tenaga kerja</p>
+      {% if let Some(reason) = row.rejection_reason %}<p class="mt-1 text-sm text-error-600">Alasan ditolak: {{ reason }}</p>{% endif %}
+    </div>
+    {% let review_url = "/admin/agencies/" ~ row.id ~ "/review" %}
+    {% include "partials/review_actions.html" %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

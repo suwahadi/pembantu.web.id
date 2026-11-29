@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workers SET photo_path = NULL,\n                verification_status = CASE WHEN verification_status = 'verified' THEN 'unverified' ELSE verification_status END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a6534a53019f21e4b43d19238ebc9fce2fb78abe869c221e3e72e981899129b6"
+}

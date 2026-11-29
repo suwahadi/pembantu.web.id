@@ -236,3 +236,27 @@ fn forwarded_ip(parts: &Parts) -> Option<String> {
         .map(|ip| ip.trim().to_owned())
         .filter(|ip| !ip.is_empty())
 }
+
+const HX_TARGET: &str = "hx-target";
+
+#[derive(Debug, Clone)]
+pub struct HxTarget(pub Option<String>);
+
+impl HxTarget {
+    pub fn is(&self, id: &str) -> bool {
+        self.0.as_deref() == Some(id)
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for HxTarget {
+    type Rejection = std::convert::Infallible;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        let target = parts
+            .headers
+            .get(HX_TARGET)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        Ok(Self(target))
+    }
+}

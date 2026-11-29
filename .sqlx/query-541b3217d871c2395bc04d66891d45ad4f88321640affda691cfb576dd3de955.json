@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agencies SET verification_status = $2, rejection_reason = $3,\n                verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END, verified_by = $4\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "541b3217d871c2395bc04d66891d45ad4f88321640affda691cfb576dd3de955"
+}

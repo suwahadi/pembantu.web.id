@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET primary_bank_account_id = NULL WHERE primary_bank_account_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1eb90029a69b9a06ce24b0d72211ed3a981f2313f73f30764451773149fea6ee"
+}

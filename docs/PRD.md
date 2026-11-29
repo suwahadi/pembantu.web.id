@@ -426,11 +426,12 @@ Konvensi:
 | `GET /pembayaran/{order_code}` | Visitor pemilik | |
 | `GET /pesanan`, `/pesanan/{order_code}`, `/pesanan/{order_code}/dispute` | Visitor pemilik | |
 | `GET /wallet-ledger`, `/rekening-bank` | Visitor | |
-| `/agency`, `/agency/profile`, `/agency/contracts`, `/agency/workers`, `/agency/workers/create`, `/agency/workers/{public_id}/edit`, `/agency/orders`, `/agency/orders/{order_code}`, `/agency/wallet-ledger`, `/agency/bank-accounts` | Agency | |
-| `/admin`, `/admin/profile`, `/admin/users`, `/admin/users/create`, `/admin/users/{id}/edit`, `/admin/agencies`, `/admin/workers`, `/admin/orders`, `/admin/orders/{order_code}`, `/admin/payment`, `/admin/payment/{id}`, `/admin/escrow`, `/admin/disputes`, `/admin/disputes/{id}`, `/admin/refunds`, `/admin/payouts`, `/admin/bank-accounts`, `/admin/wallet-ledger`, `/admin/audit-logs` | Admin | `/admin/refund-queue` dan `/admin/payout-queue` diarahkan dengan 301 |
+| `/agency`, `/agency/profile`, `/agency/company`, `/agency/contracts`, `/agency/workers`, `/agency/workers/create`, `/agency/workers/{public_id}/edit`, `/agency/orders`, `/agency/orders/{order_code}`, `/agency/wallet-ledger`, `/agency/bank-accounts` | Agency | |
+| `/admin`, `/admin/profile`, `/admin/users`, `/admin/users/create`, `/admin/users/{id}/edit`, `/admin/agencies`, `/admin/workers`, `/admin/workers/{public_id}`, `/admin/orders`, `/admin/orders/{order_code}`, `/admin/payment`, `/admin/payment/{id}`, `/admin/escrow`, `/admin/disputes`, `/admin/disputes/{id}`, `/admin/refunds`, `/admin/payouts`, `/admin/bank-accounts`, `/admin/wallet-ledger`, `/admin/audit-logs` | Admin | `/admin/refund-queue` dan `/admin/payout-queue` diarahkan dengan 301 |
 | `GET /api/health` | Publik | Memeriksa koneksi database |
 | `POST /api/payment/midtrans/notification` | Midtrans | Dikecualikan dari CSRF |
-| `GET /media/{path}` | Sesuai kepemilikan | Foto worker publik. Bukti transfer dan bukti dispute hanya untuk pemilik dan admin |
+| `GET /media/workers/{file}` | Publik | Foto tenaga kerja. Nama file acak (UUID), tipe file divalidasi dari magic bytes |
+| `GET /media/...` lainnya | Sesuai kepemilikan | Bukti transfer dan bukti dispute hanya untuk pemilik dan admin (fase 4) |
 
 Pola HTMX:
 - Filter dan paginasi memakai `hx-get` dengan `hx-push-url`.

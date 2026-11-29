@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.name, ws.is_primary FROM worker_skills ws JOIN service_skills s ON s.id = ws.skill_id\n         WHERE ws.worker_id = $1 ORDER BY ws.is_primary DESC, ws.sort_order, s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_skills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "is_primary",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "worker_skills",
+            "name": "is_primary"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d4155d2663b476ea679934c6707a197462147bbb5655ffa1a9fa5800f1e6a337"
+}

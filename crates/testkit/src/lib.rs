@@ -8,11 +8,13 @@ use web::{AppConfig, AppState};
 
 pub type TestResult<T = ()> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
+#[derive(Debug)]
 pub struct TestApp {
     router: Router,
     cookie: Option<String>,
 }
 
+#[derive(Debug)]
 pub struct TestResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
@@ -30,7 +32,9 @@ impl TestResponse {
 impl TestApp {
     pub async fn new(pool: PgPool) -> TestResult<Self> {
         db::seed::master_data(&pool).await?;
-        let config = AppConfig::for_tests(String::new());
+        let storage_dir =
+            std::env::temp_dir().join(format!("pembantu-test-{}", uuid::Uuid::new_v4()));
+        let config = AppConfig::for_tests(String::new(), storage_dir);
         let store = web::session_store(pool.clone())?;
         let state = AppState::new(pool, config)?;
         Ok(Self {
@@ -78,6 +82,40 @@ impl TestApp {
         }
         let request = builder.body(Body::from(encode_form(form)))?;
         self.send(request).await
+    }
+
+    pub async fn post_multipart(
+        &mut self,
+        path: &str,
+        fields: &[(&str, &str)],
+        file: Option<(&str, &[u8])>,
+    ) -> TestResult<TestResponse> {
+        let boundary = "pembantu-test-boundary";
+        let mut body = Vec::new();
+        for (name, value) in fields {
+            body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").as_bytes());
+        }
+        if let Some((name, bytes)) = file {
+            body.extend_from_slice(
+                format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"upload.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n").as_bytes(),
+            );
+            body.extend_from_slice(bytes);
+            body.extend_from_slice(b"\r\n");
+        }
+        body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+        let request = self
+            .request("POST", path)
+            .header(
+                header::CONTENT_TYPE,
+                format!("multipart/form-data; boundary={boundary}"),
+            )
+            .body(Body::from(body))?;
+        self.send(request).await
+    }
+
+    pub async fn login(&mut self, email: &str, password: &str) -> TestResult<TestResponse> {
+        self.post_form("/login", &[("email", email), ("password", password)])
+            .await
     }
 
     fn request(&self, method: &str, path: &str) -> axum::http::request::Builder {
@@ -138,4 +176,25 @@ pub fn visitor_registration<'a>(email: &'a str, phone: &'a str) -> Vec<(&'static
         ("role", "visitor"),
         ("terms", "1"),
     ]
+}
+
+pub const ADMIN_EMAIL: &str = "admin@contoh.id";
+pub const ADMIN_PASSWORD: &str = "admin12345";
+pub const DEMO_AGENCY_EMAIL: &str = "agency@demo.pembantu.web.id";
+pub const DEMO_PASSWORD: &str = "demo12345";
+
+pub async fn seed_admin_and_demo(pool: &PgPool) -> TestResult {
+    let admin_hash = domain::password::hash(ADMIN_PASSWORD)?;
+    db::users::create_with_role(
+        pool,
+        "Admin",
+        ADMIN_EMAIL,
+        "081200000009",
+        &admin_hash,
+        domain::role::Role::Admin,
+    )
+    .await?;
+    let demo_hash = domain::password::hash(DEMO_PASSWORD)?;
+    db::seed::demo_data(pool, &demo_hash).await?;
+    Ok(())
 }

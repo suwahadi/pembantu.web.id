@@ -81,8 +81,22 @@ impl PageContext {
     pub fn is_current(&self, path: &str) -> bool {
         self.current_path == path
     }
+
+    pub fn is_section(&self, prefix: &str) -> bool {
+        self.current_path == prefix || self.current_path.starts_with(&format!("{prefix}/"))
+    }
 }
 
 pub fn render<T: Template>(template: &T) -> AppResult<Html<String>> {
     Ok(Html(template.render()?))
+}
+
+const JAKARTA_OFFSET_SECONDS: i32 = 7 * 3600;
+
+pub fn today_in_jakarta() -> chrono::NaiveDate {
+    let now = chrono::Utc::now();
+    match chrono::FixedOffset::east_opt(JAKARTA_OFFSET_SECONDS) {
+        Some(offset) => now.with_timezone(&offset).date_naive(),
+        None => now.date_naive(),
+    }
 }

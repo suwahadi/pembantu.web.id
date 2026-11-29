@@ -1,5 +1,11 @@
 pub mod account;
+pub mod agency;
+pub mod bank;
 pub mod datetime;
+pub mod money;
 pub mod password;
 pub mod role;
+pub mod upload;
 pub mod validation;
+pub mod verification;
+pub mod worker;

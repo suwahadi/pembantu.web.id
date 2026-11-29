@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pricing_type, price_idr, min_order_amount_idr, min_duration, max_duration, description, is_default\n         FROM worker_service_pricings WHERE worker_id = $1 ORDER BY sort_order",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pricing_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "pricing_type"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "price_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "price_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "min_order_amount_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "min_order_amount_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "min_duration",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "min_duration"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "max_duration",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "max_duration"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_default",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "worker_service_pricings",
+            "name": "is_default"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "dbe29154ae8803a55f08d7acfd681ed2d827efbc22cf0a3df96986da46011c2d"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workers SET verification_status = $2, rejection_reason = $3,\n                verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END, verified_by = $4\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "87fa30a8e53e2a805c23bd38469c1a0f3d6660cbe678c36e005ee4c42a0435d1"
+}

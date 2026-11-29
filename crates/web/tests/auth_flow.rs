@@ -1,8 +1,6 @@
-mod support;
-
 use axum::http::StatusCode;
 use sqlx::PgPool;
-use support::{TestApp, TestResult, visitor_registration};
+use testkit::{TestApp, TestResult, visitor_registration};
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn health_reports_database_ok(pool: PgPool) -> TestResult {

@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 chrono = "0.4.45"
 domain = { version = "0.1.0", path = "../domain" }
+serde_json = "1.0.154"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "chrono", "json", "sqlx-toml"] }
 thiserror = "2.0.21"
 

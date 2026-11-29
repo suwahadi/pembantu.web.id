@@ -16,10 +16,11 @@ Marketplace jasa tenaga kerja rumah tangga dengan sistem escrow, ditulis ulang k
 
 | Folder | Isi |
 |---|---|
-| `crates/domain` | Aturan bisnis murni: role, validasi akun, hashing password, format tanggal |
-| `crates/db` | Pool, migrasi, repository, seeder master data |
+| `crates/domain` | Aturan bisnis murni: role, validasi akun dan tenaga kerja, uang (Rupiah), verifikasi, rekening bank, upload foto |
+| `crates/db` | Pool, migrasi, repository (katalog, tenaga kerja, agency, rekening, audit), seeder |
 | `crates/web` | Router, extractor auth dan role, session, handler, integration test |
-| `crates/app` | Binary `pembantu` dengan subcommand `serve`, `migrate`, `seed` |
+| `crates/app` | Binary `pembantu` dengan subcommand `serve`, `migrate`, `seed` (`seed --demo` menambah agency dan tenaga kerja contoh) |
+| `crates/testkit` | Helper integration test (dev-dependency) |
 | `migrations` | Skema PostgreSQL |
 | `templates` | Template HTML Askama |
 | `assets`, `static` | Sumber CSS Tailwind, htmx dan Alpine.js |

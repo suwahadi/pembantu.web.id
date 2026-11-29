@@ -13,6 +13,7 @@ use web::{AppConfig, AppState};
 const DEFAULT_LOG_FILTER: &str = "info,tower_http=info,sqlx=warn";
 const SESSION_CLEANUP_INTERVAL: Duration = Duration::from_secs(3600);
 const DEFAULT_ADMIN_NAME: &str = "Administrator";
+const DEMO_PASSWORD: &str = "demo12345";
 
 #[derive(Debug, Parser)]
 #[command(name = "pembantu", version, about = "Server aplikasi Pembantu.web.id")]
@@ -25,7 +26,13 @@ struct Cli {
 enum Command {
     Serve,
     Migrate,
-    Seed,
+    Seed {
+        #[arg(
+            long,
+            help = "Tambahkan agency dan tenaga kerja contoh untuk pengembangan"
+        )]
+        demo: bool,
+    },
 }
 
 #[tokio::main]
@@ -37,7 +44,7 @@ async fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::Serve => serve(config).await,
         Command::Migrate => migrate(&config).await,
-        Command::Seed => seed(&config).await,
+        Command::Seed { demo } => seed(&config, demo).await,
     }
 }
 
@@ -89,12 +96,30 @@ async fn migrate(config: &AppConfig) -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn seed(config: &AppConfig) -> anyhow::Result<()> {
+async fn seed(config: &AppConfig, demo: bool) -> anyhow::Result<()> {
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
     db::seed::master_data(&pool).await?;
     tracing::info!("master data tersimpan");
-    seed_admin(&pool).await
+    seed_admin(&pool).await?;
+    if demo {
+        seed_demo(&pool).await?;
+    }
+    Ok(())
+}
+
+async fn seed_demo(pool: &db::PgPool) -> anyhow::Result<()> {
+    let password_hash = domain::password::hash(DEMO_PASSWORD)?;
+    if db::seed::demo_data(pool, &password_hash).await? {
+        tracing::info!(
+            email = "agency@demo.pembantu.web.id",
+            password = DEMO_PASSWORD,
+            "data demo dibuat"
+        );
+    } else {
+        tracing::info!("data demo sudah ada, dilewati");
+    }
+    Ok(())
 }
 
 async fn seed_admin(pool: &db::PgPool) -> anyhow::Result<()> {

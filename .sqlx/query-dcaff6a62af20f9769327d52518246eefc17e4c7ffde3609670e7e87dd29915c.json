@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agencies SET company_name = $2, description = $3, business_license_no = $4, tax_id = $5,\n                phone = $6, address = $7, location_id = $8\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dcaff6a62af20f9769327d52518246eefc17e4c7ffde3609670e7e87dd29915c"
+}
