@@ -1,0 +1,612 @@
+# PRD — Rewrite Pembantu.web.id ke Rust
+
+| Item | Nilai |
+|---|---|
+| Status | Draft untuk review |
+| Tanggal | 29 November 2026 |
+| Pemilik | suwahadi |
+| Toolchain | Rust stable 1.100.1, edition 2024 |
+| Acuan perilaku | Kode Laravel 12 + Livewire di repo ini (sampai cutover) |
+
+---
+
+## 1. Latar Belakang
+
+Pembantu.web.id adalah marketplace jasa tenaga kerja rumah tangga (ART/PRT, Babysitter, Perawat Lansia, Tukang Kebun, Sopir). Visitor memesan worker milik agency, membayar lewat Midtrans, lalu dana ditahan sebagai escrow sampai pekerjaan selesai. Setelah itu dana dicairkan ke agency, atau dikembalikan ke visitor jika ada sengketa. Refund dan payout dilakukan manual oleh admin lewat transfer bank.
+
+Versi sekarang dibangun dengan Laravel 12, Livewire 3, dan PostgreSQL di Replit. Audit kode menemukan sejumlah masalah pada alur uang dan status:
+
+| # | Masalah di versi Laravel | Dampak |
+|---|---|---|
+| B1 | Resolusi dispute parsial memanggil method ledger yang tidak ada | Dispute parsial selalu gagal |
+| B2 | Fee platform 5% dicatat di order, tetapi release dan payout memakai total penuh | Platform tidak pernah menerima fee |
+| B3 | Webhook Midtrans tidak mencocokkan nominal, tidak menulis ledger saat settlement, dan selalu membalas 200 meski gagal | Pembayaran bisa salah nominal, ledger tidak lengkap, Midtrans tidak mengirim ulang |
+| B4 | Jadwal auto-release ada di Console Kernel yang tidak dimuat, tidak ada proses scheduler di deploy, dan patokan waktunya `updated_at` | Escrow tidak pernah dilepas otomatis |
+| B5 | Pengecekan role memakai kolom berbeda (`name` vs `code` yang tidak ada) | Otorisasi rapuh |
+| B6 | Banyak perubahan status yang tidak melewati state guard, termasuk nilai status payout yang tidak valid | Status bisa tidak konsisten |
+| B7 | Visitor bisa membayar sebelum agency menandatangani kontrak | Agency terikat order yang belum disetujui |
+| B8 | Katalog publik hanya menampilkan worker dan agency berstatus `verified`, tetapi tidak ada UI untuk memverifikasi | Worker baru tidak pernah tampil |
+| B9 | Pembulatan fee dengan dua kali cast float ke int | Selisih 1 rupiah antara subtotal + fee dan total |
+| B10 | ID numerik dipakai di URL pesanan dan pembayaran | Rentan enumerasi |
+
+## 2. Tujuan
+
+1. Menulis ulang aplikasi ke Rust dengan cakupan fitur setara versi Laravel.
+2. Memperbaiki seluruh masalah B1–B10.
+3. Menjamin kebenaran alur uang: setiap rupiah tercatat di ledger double-entry, idempoten, dan aman dari race condition.
+4. Deploy sebagai satu binary di Docker pada VPS, dengan scheduler dan job worker di dalam binary.
+5. Memigrasikan seluruh data dari database PostgreSQL versi Laravel tanpa kehilangan data, dan pengguna tetap bisa login dengan password lama.
+
+## 3. Di Luar Cakupan
+
+- Fitur baru di luar paritas: review dan rating oleh visitor, chat, aplikasi mobile, notifikasi email atau SMS, disbursement otomatis, refund melalui API Midtrans, validasi rekening otomatis via API bank, multi-bahasa, multi-mata uang.
+- Halaman admin yang di versi Laravel masih berupa kerangka kosong: tambah order manual, tambah worker oleh admin, tambah agency oleh admin, dan tambah order oleh agency.
+- Perubahan desain visual besar. Tampilan mengikuti versi sekarang dengan Tailwind.
+
+## 4. Persona dan Role
+
+| Role | Deskripsi | Cara mendapat role |
+|---|---|---|
+| Visitor | Pencari jasa: memesan, membayar, mengonfirmasi, membuka dispute | Registrasi dengan pilihan "Visitor" |
+| Agency | Penyalur tenaga kerja: mengelola worker, menandatangani kontrak, menjalankan order, menerima payout | Registrasi dengan pilihan "Agency", otomatis dibuatkan profil agency |
+| Admin | Operator platform: verifikasi, dispute, refund, payout, monitoring | Diberikan oleh admin lain atau seeder |
+
+Satu user bisa memiliki lebih dari satu role. Akses halaman ditentukan oleh role.
+
+## 5. Kebutuhan Fungsional
+
+Setiap user story memiliki kriteria penerimaan (KP).
+
+### 5.1. Publik
+
+**F-PUB-1 Beranda.** Menampilkan kategori jasa, worker unggulan, dan pencarian cepat.
+- KP: hanya worker aktif, tersedia, terverifikasi, dan milik agency terverifikasi yang tampil.
+
+**F-PUB-2 Pencarian worker** di `/cari`.
+- Filter: kategori, lokasi, rating minimal, kata kunci (nama atau bio).
+- Urutan: rating, jumlah ulasan, pengalaman, terbaru, harga termurah, harga termahal.
+- Paginasi 12 item per halaman. Filter tersimpan di query string sehingga bisa dibagikan.
+- Interaksi filter memakai HTMX tanpa reload halaman penuh.
+- KP: `/search` dialihkan permanen (301) ke `/cari`.
+
+**F-PUB-3 Profil worker** di `/worker/{public_id}`.
+- Menampilkan foto, kategori, bio, pengalaman, skill, skema harga, area layanan beserta biaya tambahan, nama agency, dan tombol "Pesan".
+- KP: `public_id` berupa 8 karakter acak. Worker yang tidak memenuhi syarat F-PUB-1 menghasilkan 404.
+
+### 5.2. Autentikasi dan Profil
+
+**F-AUTH-1 Registrasi.** Nama (3–50), email unik, telepon unik (10–15 digit), password minimal 8 karakter dengan konfirmasi, dan role (visitor/agency).
+- KP: registrasi sebagai agency membuat baris `agencies` berstatus `unverified`.
+
+**F-AUTH-2 Login dan logout.** Login dengan email dan password.
+- KP: hash bcrypt dari Laravel diterima, lalu di-rehash ke Argon2id saat login berhasil.
+- KP: login dibatasi 5 percobaan per menit per kombinasi IP dan email.
+- KP: session ID diganti setelah login. Logout menghapus session.
+
+**F-AUTH-3 Profil.** User mengubah nama, telepon, alamat, dan password (dengan password lama). Tersedia untuk ketiga role.
+
+**F-AUTH-4 Onboarding.** Setelah registrasi pertama, user diarahkan ke halaman onboarding singkat sesuai role.
+
+### 5.3. Rekening Bank
+
+**F-BANK-1** Visitor dan agency menambah rekening: kode bank, nama bank, nomor rekening (8–30 digit angka), dan nama pemilik (3–120 karakter).
+- KP: rekening baru berstatus `unverified`.
+
+**F-BANK-2** Pemilik menetapkan satu rekening sebagai utama. Rekening utama wajib berstatus `verified`.
+
+**F-BANK-3** Pemilik menghapus rekening yang tidak sedang dipakai oleh refund atau payout yang belum dibayar.
+
+**F-BANK-4** Admin memverifikasi atau menolak rekening, dengan catatan admin.
+
+### 5.4. Agency
+
+**F-AG-1 Dashboard:** jumlah worker, order aktif, kontrak menunggu tanda tangan, saldo payable, dan payout terakhir.
+
+**F-AG-2 Kelola worker.**
+- Daftar worker dengan pencarian dan status aktif.
+- Tambah dan ubah worker: nama, jenis kelamin, tanggal lahir, foto (JPG/PNG/WebP maksimal 2 MB), kategori, lokasi, bio, pengalaman, ketersediaan, dan status aktif.
+- Skill sebagai tag dari master `service_skills` sesuai kategori, dengan penanda skill utama.
+- Skema harga lebih dari satu: per jam, harian, mingguan, bulanan. Masing-masing memiliki harga, durasi min/maks, minimal order, dan penanda default.
+- Area layanan lebih dari satu: lokasi, radius, biaya tambahan, dan penanda area utama.
+- KP: worker baru atau worker yang data utamanya berubah berstatus `unverified` sampai diverifikasi admin.
+- KP: agency hanya bisa melihat dan mengubah worker miliknya.
+
+**F-AG-3 Antrean kontrak.** Daftar kontrak berstatus `signed_by_visitor`. Agency bisa menandatangani atau menolak dengan alasan.
+- KP: kontrak yang ditandatangani agency membuat order `pending_payment` dan mengirim notifikasi ke visitor.
+- KP: kontrak yang tidak ditanggapi dalam `CONTRACT_AGENCY_SIGN_HOURS` (default 48 jam) otomatis menjadi `expired`.
+
+**F-AG-4 Order.** Daftar order dengan filter status, dan detail order dengan timeline.
+- Aksi "Mulai Pekerjaan" (`paid_escrow → in_progress`) dan "Tandai Selesai" (`in_progress → completed_by_agency`).
+
+**F-AG-5 Wallet ledger.** Riwayat mutasi akun `agency:{id}:payable` beserta saldo berjalan.
+
+**F-AG-6 Rekening bank.** Sesuai F-BANK.
+
+### 5.5. Visitor
+
+**F-VIS-1 Checkout wizard** di `/checkout/{public_id}`.
+1. Skema (per jam, harian, mingguan, bulanan) dan tanggal mulai serta selesai.
+2. Lokasi kerja, alamat lengkap (10–1000 karakter), dan lingkup pekerjaan (10–2000 karakter).
+3. Ringkasan harga dan pratinjau kontrak, lalu tanda tangan visitor.
+- KP: tamu diarahkan ke login lalu kembali ke checkout.
+- KP: pemilik agency tidak bisa memesan worker agencynya sendiri.
+- KP: harga dihitung di server menurut aturan di bagian 6.4, bukan dari input browser.
+- KP: setelah ditandatangani, visitor melihat status "Menunggu persetujuan agency".
+
+**F-VIS-2 Pembayaran** di `/pembayaran/{order_code}`.
+- Metode: Virtual Account BCA, BNI, Mandiri, BRI, Permata, dan GoPay.
+- Menampilkan nomor VA atau QR/deeplink GoPay, nominal, dan batas waktu, dengan tombol "Perbarui status".
+- KP: hanya bisa dibuka oleh pemilik order dengan status `pending_payment`.
+- KP: membuka ulang halaman menampilkan instruksi pembayaran yang masih berlaku, bukan membuat charge baru.
+- KP: visitor bisa mengganti metode selama order masih `pending_payment`. Charge lama dibatalkan via API Midtrans sebelum charge baru dibuat.
+
+**F-VIS-3 Daftar pesanan** di `/pesanan`: kontrak yang menunggu agency, order aktif, dan riwayat.
+
+**F-VIS-4 Detail pesanan** di `/pesanan/{order_code}`: status, kontrak, pembayaran, timeline, dan aksi sesuai status.
+- Aksi "Konfirmasi Selesai" (`completed_by_agency → completed`).
+- Aksi "Ajukan Dispute" sesuai F-VIS-5.
+
+**F-VIS-5 Dispute** di `/pesanan/{order_code}/dispute`. Keluhan (20–2000 karakter) dan bukti opsional (gambar atau PDF, maksimal 5 file @ 5 MB).
+- KP: dispute bisa dibuka pada status `paid_escrow`, `in_progress`, `completed_by_agency`, atau `completed` selama masih dalam dispute window.
+- KP: satu order hanya boleh memiliki satu dispute aktif.
+
+**F-VIS-6 Wallet ledger.** Riwayat mutasi akun `customer:{id}:refundable`.
+
+**F-VIS-7 Rekening bank.** Sesuai F-BANK. Rekening terverifikasi diperlukan sebelum refund bisa dibayarkan.
+
+### 5.6. Admin
+
+**F-ADM-1 Dashboard:** total order per status, GMV, pendapatan platform, escrow tertahan, dispute terbuka, refund dan payout yang menunggu, serta peringatan rekonsiliasi.
+
+**F-ADM-2 User.** Daftar dengan filter role, status, dan pencarian. Admin bisa membuat dan mengubah user, mengatur role, serta menonaktifkan user. Halaman agency adalah daftar user dengan filter role agency.
+
+**F-ADM-3 Verifikasi agency dan worker.** Daftar agency dan worker dengan filter status verifikasi. Admin bisa memverifikasi atau menolak dengan alasan (perbaikan B8).
+
+**F-ADM-4 Order.** Daftar dengan statistik, pencarian, dan filter status. Detail order menampilkan kontrak, pembayaran, escrow, dispute, refund, payout, ledger, dan timeline.
+
+**F-ADM-5 Pembayaran.** Daftar dan detail payment beserta semua attempt dan payload callback. Tersedia tombol "Cek status ke Midtrans".
+
+**F-ADM-6 Escrow.** Daftar escrow hold dengan filter status dan total nominal tertahan.
+
+**F-ADM-7 Dispute.** Antrean dan detail dispute beserta bukti. Admin bisa mengubah status ke `investigating`, lalu memutuskan:
+- Refund penuh
+- Release penuh
+- Parsial (nominal refund ditentukan admin, sisanya di-release)
+- Tolak (order kembali ke status sebelum dispute)
+- KP: setiap keputusan memerlukan konfirmasi dan catatan resolusi.
+
+**F-ADM-8 Antrean refund.** Status `queued → processing → paid`, atau `cancelled`.
+- Saat menandai paid: upload bukti transfer (gambar atau PDF), nomor referensi transfer, dan catatan.
+- KP: snapshot rekening (nama bank, nomor, nama pemilik) disimpan saat refund dibuat.
+
+**F-ADM-9 Antrean payout.** Status `queued → processing → paid`, atau `failed` lalu `queued` kembali. Saat menandai paid berlaku hal yang sama dengan F-ADM-8.
+
+**F-ADM-10 Rekening bank.** Sesuai F-BANK-4.
+
+**F-ADM-11 Wallet ledger global.** Filter akun, tipe referensi, dan rentang tanggal, serta neraca semua akun.
+
+**F-ADM-12 Audit log.** Daftar audit log dengan filter aksi, model, dan aktor.
+
+### 5.7. Notifikasi
+
+Notifikasi disimpan di database dan ditampilkan sebagai ikon lonceng di navbar beserta jumlah yang belum dibaca. Pemicunya:
+
+- Kontrak ditandatangani, ditolak, atau kedaluwarsa
+- Pembayaran berhasil atau gagal
+- Pekerjaan dimulai atau diselesaikan agency
+- Visitor mengonfirmasi selesai
+- Dispute dibuka atau diputuskan
+- Refund atau payout dibayarkan
+
+## 6. Aturan Bisnis
+
+### 6.1. State machine kontrak
+
+| Dari | Ke | Pemicu |
+|---|---|---|
+| `draft` | `signed_by_visitor` | Visitor menandatangani di checkout |
+| `signed_by_visitor` | `active` | Agency menandatangani, order `pending_payment` dibuat |
+| `signed_by_visitor` | `rejected` | Agency menolak |
+| `signed_by_visitor` | `expired` | Melewati `CONTRACT_AGENCY_SIGN_HOURS` |
+| `draft` | `expired` | Draft tidak ditandatangani dalam 24 jam |
+
+### 6.2. State machine order
+
+| Dari | Ke | Pemicu |
+|---|---|---|
+| `pending_payment` | `paid_escrow` | Webhook settlement dengan nominal cocok |
+| `pending_payment` | `cancelled` | Pembayaran expire, cancel, atau deny pada attempt terakhir, atau visitor membatalkan |
+| `paid_escrow` | `in_progress` | Agency mulai pekerjaan |
+| `paid_escrow` | `disputed` | Visitor membuka dispute |
+| `in_progress` | `completed_by_agency` | Agency menandai selesai |
+| `in_progress` | `disputed` | Visitor membuka dispute |
+| `completed_by_agency` | `completed` | Visitor mengonfirmasi, atau otomatis setelah `AUTO_CONFIRM_HOURS` |
+| `completed_by_agency` | `disputed` | Visitor membuka dispute |
+| `completed` | `payout_pending` | Auto-release setelah `DISPUTE_WINDOW_HOURS` sejak `completed_at` |
+| `completed` | `disputed` | Visitor membuka dispute dalam window |
+| `disputed` | `refund_pending` | Keputusan refund penuh, atau parsial dengan refund > 0 |
+| `disputed` | `payout_pending` | Keputusan release penuh |
+| `disputed` | status sebelum dispute | Dispute ditolak |
+| `refund_pending` | `refunded` | Refund penuh dibayar |
+| `refund_pending` | `payout_pending` | Keputusan parsial: refund dibayar, payout belum |
+| `refund_pending` | `partially_refunded` | Keputusan parsial: refund dan payout sudah dibayar |
+| `payout_pending` | `released` | Payout dibayar (keputusan release penuh atau auto-release) |
+| `payout_pending` | `partially_refunded` | Keputusan parsial: payout dibayar, refund sudah lebih dulu dibayar |
+
+Status terminal: `refunded`, `partially_refunded`, `released`, `cancelled`.
+
+Untuk keputusan parsial, jika payout dibayar lebih dulu, status tetap `refund_pending` sampai refund dibayar, lalu menjadi `partially_refunded`.
+
+Saat dispute ditolak dan order kembali ke `completed`, dispute window dihitung ulang dari waktu penolakan.
+
+### 6.3. State machine lainnya
+
+| Entitas | Status | Transisi |
+|---|---|---|
+| Payment attempt | `initiated`, `pending`, `settlement`, `expire`, `cancel`, `deny`, `refund`, `chargeback`, `amount_mismatch` | `initiated → pending → settlement/expire/cancel/deny`. `settlement → refund/chargeback` hanya dicatat dan memicu peringatan admin |
+| Escrow | `hold`, `released`, `refunded`, `split` | `hold → released`, `hold → refunded`, `hold → split` (keputusan parsial). Semua selain `hold` bersifat terminal |
+| Dispute | `open`, `investigating`, `resolved`, `rejected` | `open → investigating → resolved/rejected`, `open → resolved/rejected` |
+| Refund | `queued`, `processing`, `paid`, `cancelled` | `queued → processing → paid`, `queued/processing → cancelled` |
+| Payout | `queued`, `processing`, `paid`, `failed` | `queued → processing → paid`, `processing → failed → queued` |
+| Verifikasi (agency, worker, rekening) | `unverified`, `verified`, `rejected` | `unverified → verified/rejected`, `rejected → unverified` setelah data diperbaiki |
+
+Setiap status di Rust adalah `enum`. Setiap entitas memiliki satu fungsi transisi yang mengembalikan error untuk transisi yang tidak terdaftar di tabel ini.
+
+### 6.4. Perhitungan harga
+
+1. Ambil skema harga worker yang aktif sesuai skema yang dipilih, prioritaskan yang bertanda default. Jika tidak ada, checkout ditolak dengan pesan yang jelas (versi Laravel diam-diam memakai skema lain).
+2. Hitung `days = (end_date - start_date) + 1`, lalu jumlah unit:
+   - Per jam: `days × 8`
+   - Harian: `days`
+   - Mingguan: `ceil(days / 7)`
+   - Bulanan: jumlah bulan kalender yang tersentuh, minimal 1
+3. `subtotal_layanan = max(unit × harga, minimal_order)`
+4. `biaya_area = additional_fee_idr` dari area layanan yang cocok dengan lokasi kerja, jika ada.
+5. `total = subtotal_layanan + biaya_area`
+6. `platform_fee = total × PLATFORM_FEE_BPS / 10000`, dibulatkan ke bawah (default 500 bps atau 5%). `agency_amount = total - platform_fee` (perbaikan B9).
+7. Fee sudah termasuk dalam harga yang dibayar visitor.
+
+Semua perhitungan memakai `MoneyIdr` dengan aritmetika bilangan bulat yang diperiksa terhadap overflow.
+
+### 6.5. Ledger double-entry
+
+Setiap entri memindahkan `amount` dari `debit_account` ke `credit_account`. Saldo sebuah akun dihitung sebagai `total kredit - total debit`.
+
+| Akun | Arti |
+|---|---|
+| `external:midtrans` | Sumber dana masuk dari gateway |
+| `escrow:hold` | Dana visitor yang ditahan platform |
+| `platform:revenue` | Pendapatan fee platform |
+| `agency:{id}:payable` | Kewajiban platform kepada agency |
+| `customer:{id}:refundable` | Kewajiban platform kepada visitor |
+| `external:bank_out` | Dana keluar lewat transfer manual |
+
+| Kejadian | Entri | `entry_key` |
+|---|---|---|
+| Settlement | `external:midtrans → escrow:hold` sebesar total | `ORDER:{id}:SETTLEMENT` |
+| Release penuh | `escrow:hold → agency:{a}:payable` sebesar agency_amount, dan `escrow:hold → platform:revenue` sebesar platform_fee | `ORDER:{id}:RELEASE:AGENCY`, `ORDER:{id}:RELEASE:FEE` |
+| Refund penuh | `escrow:hold → customer:{c}:refundable` sebesar total | `ORDER:{id}:REFUND` |
+| Parsial (refund R, release S = total − R) | `escrow:hold → customer:{c}:refundable` sebesar R, `escrow:hold → platform:revenue` sebesar `fee_s = S × PLATFORM_FEE_BPS / 10000` dibulatkan ke bawah, dan `escrow:hold → agency:{a}:payable` sebesar `S - fee_s` | `ORDER:{id}:SPLIT:REFUND`, `ORDER:{id}:SPLIT:FEE`, `ORDER:{id}:SPLIT:AGENCY` |
+| Refund dibayar | `customer:{c}:refundable → external:bank_out` | `REFUND:{id}:PAID` |
+| Payout dibayar | `agency:{a}:payable → external:bank_out` | `PAYOUT:{id}:PAID` |
+
+Aturan:
+- Entri ditulis dengan `INSERT ... ON CONFLICT (entry_key) DO NOTHING`, di transaksi yang sama dengan perubahan status.
+- Entri bernominal 0 tidak ditulis.
+- Ledger hanya boleh ditambah. Koreksi dilakukan dengan entri pembalik.
+
+Invarian yang diuji otomatis dan diperiksa harian oleh job rekonsiliasi:
+- Jumlah saldo semua akun = 0.
+- Saldo `escrow:hold` = jumlah `amount_idr` escrow berstatus `hold`.
+- Saldo `agency:{a}:payable` = jumlah payout agency tersebut yang belum `paid`.
+- Saldo `customer:{c}:refundable` = jumlah refund visitor tersebut yang belum `paid` dan belum `cancelled`.
+
+Jika refund dibatalkan, dana dikembalikan ke `escrow:hold` lewat entri pembalik (`REFUND:{id}:CANCEL`) dan order kembali ke `disputed` untuk diputuskan ulang.
+
+### 6.6. Pola mutasi
+
+Setiap operasi yang mengubah status atau uang mengikuti urutan ini:
+
+1. Buka transaksi database.
+2. `SELECT ... FOR UPDATE` pada baris order, lalu baris terkait (escrow, dispute, refund, payout), selalu dalam urutan yang sama untuk mencegah deadlock.
+3. Validasi transisi lewat fungsi transisi enum.
+4. Tulis perubahan status.
+5. Tulis entri ledger.
+6. Tulis `order_events` dan `audit_logs`.
+7. Masukkan job notifikasi ke tabel job.
+8. Commit.
+
+### 6.7. Dispute window dan otomatisasi
+
+| Variabel | Default | Fungsi |
+|---|---|---|
+| `DISPUTE_WINDOW_HOURS` | 24 | Rentang waktu setelah `completed_at` saat dispute masih bisa dibuka |
+| `AUTO_CONFIRM_HOURS` | 72 | Order `completed_by_agency` yang tidak dikonfirmasi visitor otomatis menjadi `completed` |
+| `CONTRACT_AGENCY_SIGN_HOURS` | 48 | Batas waktu agency menandatangani kontrak |
+| `PAYMENT_EXPIRY_MINUTES` | 1440 | Masa berlaku VA dan GoPay |
+| `PLATFORM_FEE_BPS` | 500 | Fee platform dalam basis poin |
+
+Saat auto-release membuat payout, rekening tujuan diambil dari rekening utama agency yang terverifikasi. Jika agency belum punya rekening terverifikasi, payout tetap dibuat dengan status `queued` tanpa rekening, ditandai "butuh rekening", dan agency diberi notifikasi. Admin tidak bisa menandai paid sebelum rekening tersedia. Aturan yang sama berlaku untuk refund kepada visitor.
+
+### 6.8. Kode dan identitas
+
+| Identitas | Format |
+|---|---|
+| `orders.code` | `PBT-YYMMDD-XXXXXX` (6 karakter alfanumerik huruf besar acak) |
+| `contracts.contract_no` | `CTR-YYMMDD-XXXXXX` |
+| `workers.public_id` | 8 karakter dari alfabet tanpa karakter ambigu |
+| Midtrans `order_id` | `{orders.code}-{nomor_attempt}` |
+
+URL publik dan URL milik user memakai kode, bukan ID numerik (perbaikan B10).
+
+## 7. Integrasi Midtrans
+
+### 7.1. Charge
+
+- Endpoint Core API `POST /v2/charge` dengan Basic Auth server key. Base URL sandbox atau production diatur lewat konfigurasi.
+- Payload berisi `transaction_details` (order_id, gross_amount), `customer_details`, `item_details`, `custom_expiry`, dan `bank_transfer.bank` atau `gopay`.
+- Setiap charge membuat baris `payment_attempts` baru dengan nomor attempt berurutan. Baris `payments` (satu per order) menunjuk attempt aktif.
+- Mengganti metode bayar: attempt aktif dibatalkan via `POST /v2/{order_id}/cancel`, lalu attempt baru dibuat.
+- Timeout HTTP 30 detik, dengan retry eksponensial maksimal 3 kali hanya untuk error jaringan dan 5xx.
+
+### 7.2. Webhook `POST /api/payment/midtrans/notification`
+
+1. Parse JSON. Payload tidak valid dibalas 400.
+2. Verifikasi `signature_key = SHA512(order_id + status_code + gross_amount + server_key)` dengan perbandingan waktu-konstan. Signature salah dibalas 401 dan dicatat.
+3. Cari attempt berdasarkan `midtrans_order_id` (bukan parsing regex). Attempt tidak ditemukan dibalas 404.
+4. Simpan payload mentah ke `payment_callbacks` (append-only).
+5. Proses status di dalam transaksi dengan lock pada order:
+   - `capture` dengan `fraud_status=accept`, atau `settlement`: jika `gross_amount` sama dengan `orders.total_idr`, jalankan transisi ke `paid_escrow`, buat escrow, dan tulis ledger settlement. Jika berbeda, attempt menjadi `amount_mismatch` dan admin diberi peringatan.
+   - `pending`: perbarui status attempt.
+   - `expire`, `cancel`, `deny`: jika ini attempt aktif dan order masih `pending_payment`, order menjadi `cancelled`. Attempt lama yang sudah diganti cukup dicatat.
+   - `refund`, `chargeback`: catat di audit log dan beri peringatan admin.
+6. Callback berulang dengan status yang sama tidak mengubah apa pun dan dibalas 200.
+7. Error sementara (database, lock timeout) dibalas 500 agar Midtrans mengirim ulang (perbaikan B3).
+
+### 7.3. Rekonsiliasi
+
+- Job berjalan setiap 15 menit: attempt `pending` yang berumur lebih dari 30 menit dicek lewat `GET /v2/{order_id}/status`, lalu hasilnya diproses dengan jalur yang sama seperti webhook.
+- Job harian memeriksa invarian ledger (bagian 6.5) dan menampilkan selisih di dashboard admin.
+
+## 8. Skema Database Baru
+
+Konvensi:
+- Primary key `BIGINT GENERATED ALWAYS AS IDENTITY`.
+- Waktu bertipe `TIMESTAMPTZ` dan disimpan dalam UTC. Tampilan memakai zona `Asia/Jakarta`.
+- Nominal bertipe `BIGINT` dengan `CHECK (amount >= 0)`.
+- Status disimpan sebagai `TEXT` dengan `CHECK` terhadap daftar nilai yang valid.
+
+| Tabel | Kolom utama | Catatan |
+|---|---|---|
+| `users` | name, email (unik, citext), phone (unik), password_hash, address, status, primary_bank_account_id, onboarded_at, last_login_at | |
+| `roles` | code (`admin`/`agency`/`visitor`, unik), label | Perbaikan B5 |
+| `user_roles` | user_id, role_id | PK gabungan |
+| `sessions` | id, user_id, data, expires_at | Store untuk tower-sessions |
+| `locations` | city, slug (unik), province, district, postal_code, latitude, longitude | |
+| `service_categories` | code, name, slug, description, icon, sort_order, is_active | |
+| `service_skills` | category_id, name, sort_order, is_active | |
+| `agencies` | user_id (unik), company_name, description, business_license_no, tax_id, phone, address, location_id, primary_bank_account_id, verification_status, verified_at, verified_by, rejection_reason, rating_avg, orders_completed_count | |
+| `bank_accounts` | owner_type (`user`/`agency`), owner_id, bank_code, bank_name, account_no, account_name, verified_status, verified_at, verified_by, admin_note, deleted_at | Soft delete |
+| `workers` | public_id (unik), agency_id, category_id, location_id, name, gender, birth_date, photo_path, bio, experience_years, availability_status, is_available, is_active, verification_status, verified_at, verified_by, rejection_reason, rating, total_reviews, total_completed_orders, min_price_idr | `min_price_idr` adalah cache yang diperbarui saat harga berubah |
+| `worker_documents` | worker_id, document_type, document_no, file_path, issued_at, expired_at, verification_status | Dibawa dari skema lama, tanpa UI baru |
+| `worker_skills` | worker_id, skill_id, is_primary, sort_order, proficiency_level, experience_years | Unik (worker_id, skill_id) |
+| `worker_service_pricings` | worker_id, pricing_type, price_idr, min_order_amount, min_duration, max_duration, is_default, sort_order, is_active, effective_date, expiry_date | |
+| `worker_service_areas` | worker_id, location_id, is_primary, radius_km, additional_fee_idr, is_active | Unik (worker_id, location_id) |
+| `contracts` | contract_no (unik), visitor_user_id, agency_id, worker_id, category_id, location_id, status, scheme, start_date, end_date, work_days, work_hours, location_address, scope_of_work, overtime_rules, terms_conditions, pricing_snapshot (JSONB), total_idr, platform_fee_idr, visitor_signed_at, agency_signed_at, rejected_reason, expires_at | `pricing_snapshot` menyimpan skema, unit, harga per unit, dan biaya area |
+| `orders` | code (unik), contract_id (unik), visitor_user_id, agency_id, worker_id, category_id, status, status_before_dispute, start_date, end_date, subtotal_idr, platform_fee_idr, total_idr, currency, completed_by_agency_at, completed_at, cancelled_at, notes | Index (visitor_user_id, created_at), (agency_id, status), (worker_id, status), (status) |
+| `payments` | order_id (unik), active_attempt_id, status, amount_idr, settled_at | |
+| `payment_attempts` | order_id, attempt_no, midtrans_order_id (unik), transaction_id (unik), payment_type, bank, status, amount_idr, request_payload, response_payload, expires_at, processed_at, error_message | Unik (order_id, attempt_no) |
+| `payment_callbacks` | attempt_id, payload (JSONB), signature_valid, received_at | Append-only |
+| `escrow_holds` | order_id (unik), amount_idr, status, held_at, released_at, refunded_at | |
+| `wallet_ledgers` | entry_key (unik), debit_account, credit_account, amount_idr, ref_type, ref_id, description, metadata, created_at | Index per akun. Tanpa `updated_at` |
+| `disputes` | order_id, opened_by_user_id, status, complaint, decision, refund_amount_idr, release_amount_idr, resolution_note, resolved_by_user_id, resolved_at | Unique index parsial: satu dispute aktif per order |
+| `dispute_evidences` | dispute_id, submitted_by_user_id, file_path, mime_type, size_bytes, description | |
+| `refunds` | order_id, dispute_id, payee_user_id, bank_account_id, bank_name_snapshot, account_no_snapshot, account_name_snapshot, amount_idr, status, reason, proof_file_path, transfer_ref, paid_at, processed_by, admin_note | |
+| `payouts` | order_id (unik), agency_id, bank_account_id, snapshot rekening, amount_idr, status, proof_file_path, transfer_ref, paid_at, processed_by, admin_note, failure_reason | |
+| `reviews` | order_id (unik), reviewer_user_id, worker_id, rating, comment | Dibawa dari skema lama, tanpa UI baru |
+| `order_events` | order_id, event_type, status_from, status_to, actor_user_id, actor_role, description, metadata | |
+| `audit_logs` | action, entity_type, entity_id, actor_user_id, actor_role, before_data, after_data, ip_address, user_agent | |
+| `notifications` | id (UUID), user_id, kind, data (JSONB), read_at | |
+| `jobs` | id, queue, kind, payload, run_at, attempts, max_attempts, locked_at, locked_by, last_error, done_at | Diambil dengan `FOR UPDATE SKIP LOCKED` |
+
+## 9. Halaman dan Route
+
+| Route | Akses | Keterangan |
+|---|---|---|
+| `GET /` | Publik | Beranda |
+| `GET /cari` | Publik | Pencarian. `/search` diarahkan dengan 301 |
+| `GET /worker/{public_id}` | Publik | Profil worker |
+| `GET /checkout/{public_id}` | Login | Checkout wizard (langkah via HTMX) |
+| `GET/POST /login`, `/register` | Tamu | |
+| `POST /logout` | Login | |
+| `GET /onboarding` | Login | |
+| `GET /profil` | Login | |
+| `GET /notifikasi` | Login | |
+| `GET /pembayaran/{order_code}` | Visitor pemilik | |
+| `GET /pesanan`, `/pesanan/{order_code}`, `/pesanan/{order_code}/dispute` | Visitor pemilik | |
+| `GET /wallet-ledger`, `/rekening-bank` | Visitor | |
+| `/agency`, `/agency/profile`, `/agency/contracts`, `/agency/workers`, `/agency/workers/create`, `/agency/workers/{public_id}/edit`, `/agency/orders`, `/agency/orders/{order_code}`, `/agency/wallet-ledger`, `/agency/bank-accounts` | Agency | |
+| `/admin`, `/admin/profile`, `/admin/users`, `/admin/users/create`, `/admin/users/{id}/edit`, `/admin/agencies`, `/admin/workers`, `/admin/orders`, `/admin/orders/{order_code}`, `/admin/payment`, `/admin/payment/{id}`, `/admin/escrow`, `/admin/disputes`, `/admin/disputes/{id}`, `/admin/refunds`, `/admin/payouts`, `/admin/bank-accounts`, `/admin/wallet-ledger`, `/admin/audit-logs` | Admin | `/admin/refund-queue` dan `/admin/payout-queue` diarahkan dengan 301 |
+| `GET /api/health` | Publik | Memeriksa koneksi database |
+| `POST /api/payment/midtrans/notification` | Midtrans | Dikecualikan dari CSRF |
+| `GET /media/{path}` | Sesuai kepemilikan | Foto worker publik. Bukti transfer dan bukti dispute hanya untuk pemilik dan admin |
+
+Pola HTMX:
+- Filter dan paginasi memakai `hx-get` dengan `hx-push-url`.
+- Aksi form memakai `hx-post` yang mengembalikan potongan HTML.
+- Konfirmasi aksi berisiko memakai modal Alpine.
+- Halaman pembayaran memakai `hx-trigger="every 10s"` selama status masih pending.
+- Upload file memakai form multipart biasa dengan progres via Alpine.
+
+## 10. Kebutuhan Non-Fungsional
+
+### Keamanan
+- Password di-hash dengan Argon2id. Hash bcrypt lama diterima dan di-rehash.
+- Cookie session `HttpOnly`, `Secure`, dan `SameSite=Lax`.
+- Token CSRF untuk setiap request yang mengubah data.
+- Header keamanan: CSP, HSTS, X-Frame-Options, Referrer-Policy.
+- Otorisasi kepemilikan diperiksa di service, bukan hanya di route.
+- Upload divalidasi dengan magic bytes, diberi nama acak, dan disimpan di luar web root.
+- Rate limit untuk login, registrasi, charge, dan webhook.
+- Secret hanya berasal dari environment variable dan tidak pernah ditulis ke log.
+
+### Konkurensi
+- Seluruh mutasi uang mengikuti pola 6.6.
+- Uji konkurensi: 50 callback settlement paralel untuk satu order menghasilkan tepat satu escrow dan satu entri ledger.
+
+### Performa
+- Halaman katalog p95 di bawah 150 ms dan webhook p95 di bawah 100 ms pada VPS 2 vCPU / 2 GB dengan 10 ribu worker.
+- Konsumsi memori aplikasi saat idle di bawah 100 MB.
+
+### Ketersediaan dan operasional
+- Graceful shutdown: job yang sedang berjalan diselesaikan atau dilepas kembali ke antrean.
+- Migrasi database berjalan otomatis saat start, dengan penguncian agar tidak berjalan ganda.
+- Log terstruktur JSON via `tracing` dengan request ID.
+- Backup PostgreSQL harian lewat `pg_dump` dengan retensi 14 hari.
+
+### Lokalisasi
+- Seluruh teks antarmuka dalam Bahasa Indonesia.
+- Uang ditampilkan sebagai `Rp 1.000.000`.
+- Tanggal ditampilkan sebagai `Senin, 17 Feb 2026`, dengan zona waktu `Asia/Jakarta`.
+
+## 11. Arsitektur Teknis
+
+### 11.1. Workspace
+
+```
+Cargo.toml
+rust-toolchain.toml
+crates/
+  domain/     enum status dan transisi, MoneyIdr, perhitungan harga, aturan ledger, tanpa I/O
+  db/         pool SQLx, repository, transaksi, penulisan ledger
+  midtrans/   client Core API, tipe request/response, verifikasi signature
+  jobs/       antrean job Postgres, scheduler, handler job
+  web/        router Axum, handler, middleware auth/role/CSRF, template Askama, aset statis
+  migrate/    binary migrasi data dari skema Laravel
+migrations/
+templates/
+static/
+docs/
+Dockerfile
+docker-compose.yml
+.env.example
+```
+
+Binary utama `pembantu` memiliki subcommand `serve` (HTTP + scheduler + worker), `migrate`, `seed`, dan `import-legacy`.
+
+### 11.2. Crate
+
+| Kebutuhan | Crate |
+|---|---|
+| Runtime dan HTTP | tokio, axum, axum-extra, tower, tower-http |
+| Template | askama |
+| Database | sqlx (postgres, runtime-tokio, tls-rustls, chrono, json, migrate) |
+| Session | tower-sessions, tower-sessions-sqlx-store |
+| Password | argon2, bcrypt |
+| Validasi | validator |
+| HTTP client | reqwest (rustls) |
+| Kriptografi | sha2, subtle, rand |
+| Serialisasi | serde, serde_json |
+| Waktu | chrono, chrono-tz |
+| Error | thiserror, anyhow (hanya di binary) |
+| Konfigurasi | figment atau envy |
+| Log | tracing, tracing-subscriber |
+| Rate limit | tower_governor |
+| Penyimpanan file | object_store |
+| Scheduler | tokio-cron-scheduler |
+| Testing | sqlx::test, wiremock, proptest, axum-test |
+
+Versi crate dikunci di `Cargo.lock` dan diperbarui dengan sengaja.
+
+### 11.3. Frontend
+
+- Tailwind CSS v3 dikompilasi dengan Tailwind standalone CLI di tahap build Docker, tanpa Node di image akhir.
+- HTMX dan Alpine.js disajikan dari folder `static/` (vendored), tidak dari CDN.
+- Aset statis diberi hash di nama file dan disajikan dengan header cache panjang.
+
+### 11.4. Job dan scheduler
+
+| Job | Jadwal |
+|---|---|
+| Auto-confirm order `completed_by_agency` | Setiap 15 menit |
+| Auto-release escrow order `completed` | Setiap 15 menit |
+| Kedaluwarsa kontrak | Setiap 15 menit |
+| Rekonsiliasi status Midtrans | Setiap 15 menit |
+| Pemeriksaan invarian ledger | Setiap hari pukul 02:00 WIB |
+| Pengiriman notifikasi | Event-driven lewat tabel `jobs` |
+
+Setiap job idempoten dan aman dijalankan lebih dari satu instance karena memakai `FOR UPDATE SKIP LOCKED`.
+
+### 11.5. Deploy
+
+- Dockerfile multi-stage: `rust:1.100.1` (build dengan `cargo-chef` untuk cache) dan Tailwind CLI, lalu image akhir `gcr.io/distroless/cc-debian12` yang berisi binary, template, dan aset.
+- `docker-compose.yml` berisi `app`, `postgres:17`, dan `caddy` sebagai reverse proxy dengan TLS otomatis.
+- Volume persisten untuk data PostgreSQL dan folder upload.
+- Variabel lingkungan didokumentasikan di `.env.example`.
+
+## 12. Migrasi Data dari Laravel
+
+Dijalankan oleh subcommand `import-legacy --source <DATABASE_URL_LAMA>`:
+
+1. Baca dari database Laravel (read-only) dan tulis ke database baru dalam satu transaksi per tabel. Urutan: master data → users dan roles → agencies → bank accounts → workers beserta relasinya → contracts → orders → payments dan attempts → escrow → ledger → disputes → refunds → payouts → events → audit → notifications.
+2. Pemetaan:
+   - `roles.name` → `roles.code`.
+   - Hash password bcrypt dipindahkan apa adanya.
+   - `bank_accounts.owner_type` kelas PHP → `user`/`agency`.
+   - Status payout `released` yang tidak valid → `queued`.
+   - Akun ledger lama (`escrow_hold`, `agency_{id}_payable`, `customer_{id}_refundable`, `cash_bank`) → format akun baru.
+   - Kode order dan kontrak lama dipertahankan.
+   - `public_id` worker dipertahankan. Worker tanpa `public_id` dibuatkan yang baru.
+3. File upload disalin dari `storage/app/public` ke penyimpanan baru dengan path yang sama.
+4. Laporan migrasi: jumlah baris per tabel di sumber dan tujuan, baris yang dilewati beserta alasannya, dan hasil pemeriksaan invarian ledger.
+5. Untuk data historis yang ledger-nya tidak lengkap (akibat B2 dan B3), dibuat entri penyesuaian berprefiks `MIGRATION:` agar invarian terpenuhi, dan setiap penyesuaian dicantumkan di laporan.
+6. Bisa dijalankan berulang kali (dry-run dan import ulang ke database kosong) sebelum cutover.
+
+## 13. Rencana Pengujian
+
+| Lapisan | Cakupan |
+|---|---|
+| Unit (`domain`) | Semua transisi valid dan tidak valid untuk setiap state machine, perhitungan harga dan pembulatan, pembagian parsial |
+| Property-based (`proptest`) | Rangkaian operasi acak pada order tidak pernah melanggar invarian ledger |
+| Integrasi (`sqlx::test`) | Setiap service dengan database nyata, termasuk uji konkurensi callback dan resolusi dispute paralel |
+| Midtrans (`wiremock`) | Charge, cancel, cek status, webhook dengan signature valid/invalid, nominal tidak cocok, dan callback ganda |
+| HTTP (`axum-test`) | Otorisasi setiap route per role, CSRF, alur checkout sampai payout |
+| Migrasi | Import dump database Laravel contoh, lalu cocokkan jumlah baris dan invarian |
+| Manual | Uji end-to-end dengan Midtrans sandbox sebelum cutover |
+
+CI menjalankan `cargo fmt --check`, `cargo clippy -D warnings`, dan `cargo test` dengan layanan PostgreSQL.
+
+## 14. Fase Pengerjaan
+
+| Fase | Isi | Kriteria selesai | Perkiraan |
+|---|---|---|---|
+| 0 | PRD disetujui, tag `laravel-final` dibuat, kode Laravel dihapus dari branch kerja | PRD disetujui | 1 minggu |
+| 1 | Fondasi: workspace, konfigurasi, migrasi skema, auth/session/role, layout dan komponen UI, Docker | Login, registrasi, dan profil berjalan di Docker lokal | 1–2 minggu |
+| 2 | Katalog publik, CRUD worker agency, verifikasi agency dan worker oleh admin, rekening bank | Worker yang dibuat agency tampil di katalog setelah diverifikasi | 2 minggu |
+| 3 | Kontrak, tanda tangan dua pihak, order, charge Midtrans, webhook, rekonsiliasi, escrow dan ledger settlement | Pembayaran sandbox mengubah order ke `paid_escrow` dengan ledger benar | 2 minggu |
+| 4 | Lifecycle order, auto-confirm, auto-release, dispute (empat keputusan), refund dan payout manual | Semua skenario state machine lolos uji integrasi | 2 minggu |
+| 5 | Panel admin lengkap, notifikasi, audit log, dashboard | Paritas halaman dengan versi Laravel | 1–2 minggu |
+| 6 | Importer data legacy, uji end-to-end, hardening keamanan, deploy VPS, cutover | Data produksi termigrasi dan aplikasi live | 1–2 minggu |
+
+Total perkiraan 10–13 minggu. Setiap fase selesai dengan commit dan push ke branch kerja.
+
+## 15. Rencana Cutover
+
+1. Siapkan VPS dan jalankan import ke database staging dari salinan database produksi. Periksa laporan migrasi.
+2. Uji end-to-end di staging dengan Midtrans sandbox.
+3. Pada hari H: aktifkan mode pemeliharaan di versi Laravel, tunggu sampai tidak ada callback Midtrans yang tertunda, ambil dump final, lalu jalankan import.
+4. Ubah Payment Notification URL di dashboard Midtrans ke endpoint baru.
+5. Arahkan DNS ke VPS baru dan pantau log serta dashboard rekonsiliasi selama 48 jam.
+6. Rencana mundur: database Laravel tidak diubah selama cutover, sehingga DNS dan URL notifikasi Midtrans bisa dikembalikan dalam hitungan menit.
+
+## 16. Pertanyaan Terbuka
+
+| # | Pertanyaan | Asumsi di PRD ini |
+|---|---|---|
+| Q1 | Apakah fee platform ikut dikembalikan saat refund penuh? | Ya, visitor menerima total penuh |
+| Q2 | Pada keputusan parsial, apakah fee dihitung dari bagian yang di-release saja? | Ya, `fee = release × 5%` |
+| Q3 | Berapa lama visitor diberi waktu konfirmasi sebelum auto-confirm? | 72 jam |
+| Q4 | Apakah perubahan data worker oleh agency mewajibkan verifikasi ulang? | Ya, untuk nama, foto, kategori, dan dokumen. Harga dan ketersediaan tidak |
+| Q5 | Apakah visitor boleh membatalkan order `pending_payment` sendiri? | Ya |
+| Q6 | Domain dan penyedia VPS untuk produksi? | Ditentukan sebelum fase 6 |
+| Q7 | Apakah sudah ada data produksi nyata di database Replit? | Importer tetap dibangun. Jika tidak ada data, cukup dipakai untuk uji |
