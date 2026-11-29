@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, question, answer_markdown, answer_html, sort_order, is_published FROM faqs\n         WHERE (NOT $1 OR is_published) ORDER BY sort_order, id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "faqs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "question",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "faqs",
+            "name": "question"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "answer_markdown",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "faqs",
+            "name": "answer_markdown"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "answer_html",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "faqs",
+            "name": "answer_html"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sort_order",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "faqs",
+            "name": "sort_order"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "is_published",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "faqs",
+            "name": "is_published"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b3a87ae3822cbbc05549f60d2c169a9686afc73f0d92bde9017eab589a7d559e"
+}

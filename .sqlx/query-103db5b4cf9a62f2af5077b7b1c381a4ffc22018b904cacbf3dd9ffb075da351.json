@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pages SET slug = CASE WHEN is_system THEN slug ELSE $2 END, title = $3, body_markdown = $4,\n                body_html = $5, meta_description = $6, is_published = $7, show_in_footer = $8,\n                sort_order = $9, updated_by = $10\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "103db5b4cf9a62f2af5077b7b1c381a4ffc22018b904cacbf3dd9ffb075da351"
+}

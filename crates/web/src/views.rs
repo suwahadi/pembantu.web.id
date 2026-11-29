@@ -62,7 +62,9 @@ impl NavUser {
 #[derive(Debug, Clone)]
 pub struct PageContext {
     pub title: String,
-    pub app_name: &'static str,
+    pub app_name: String,
+    pub site: Arc<crate::settings::SiteInfo>,
+    pub meta_override: Option<String>,
     pub user: Option<NavUser>,
     pub flash: Option<Flash>,
     pub asset_version: Arc<str>,
@@ -71,9 +73,35 @@ pub struct PageContext {
 }
 
 impl PageContext {
+    pub fn home_title(&self) -> String {
+        if self.site.seo.title.is_empty() || self.site.seo.title == self.app_name {
+            self.app_name.clone()
+        } else {
+            self.site.seo.title.clone()
+        }
+    }
+
+    pub fn meta_description(&self) -> &str {
+        self.meta_override
+            .as_deref()
+            .unwrap_or(&self.site.seo.description)
+    }
+
+    pub fn canonical_url(&self) -> String {
+        self.site.absolute_url(&self.current_path)
+    }
+
+    pub fn share_image(&self) -> Option<String> {
+        self.site
+            .seo
+            .image
+            .as_deref()
+            .map(|path| self.site.absolute_url(&format!("/media/{path}")))
+    }
+
     pub fn full_title(&self) -> String {
         if self.title.is_empty() {
-            self.app_name.to_owned()
+            self.home_title()
         } else {
             format!("{} | {}", self.title, self.app_name)
         }

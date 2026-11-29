@@ -40,12 +40,14 @@ impl TestApp {
         adjust: impl FnOnce(&mut AppConfig),
     ) -> TestResult<Self> {
         db::seed::master_data(&pool).await?;
+        web::content_seed::ensure_content(&pool).await?;
         let storage_dir =
             std::env::temp_dir().join(format!("pembantu-test-{}", uuid::Uuid::new_v4()));
         let mut config = AppConfig::for_tests(String::new(), storage_dir);
         adjust(&mut config);
         let store = web::session_store(pool.clone())?;
         let state = AppState::new(pool, config)?;
+        state.load_settings().await?;
         Ok(Self {
             router: web::build_router(state.clone(), store),
             cookie: None,

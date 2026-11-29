@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM testimonials WHERE id = $1 RETURNING author_name, photo_path",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "author_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "testimonials",
+            "name": "author_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "photo_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "testimonials",
+            "name": "photo_path"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "2b561f1226295075b5ee5e6a9aca779c9ca878c59996110227b5ae4798560b6d"
+}

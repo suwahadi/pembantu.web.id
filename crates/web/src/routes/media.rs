@@ -7,9 +7,32 @@ use domain::upload::ImageKind;
 use crate::error::{AppResult, StatusPage};
 use crate::extract::{AnyMember, Member};
 use crate::state::AppState;
-use crate::storage::PRIVATE_DIRS;
+use crate::storage::{PRIVATE_DIRS, PUBLIC_DIRS};
 
 const PRIVATE_CACHE_CONTROL: &str = "private, max-age=300";
+const PUBLIC_CACHE_CONTROL: &str = "public, max-age=86400";
+
+pub async fn public_file(
+    State(state): State<AppState>,
+    Path((folder, file)): Path<(String, String)>,
+) -> Response {
+    let Some(kind) = stored_file_kind(&file)
+        .filter(|kind| *kind != ImageKind::Pdf && PUBLIC_DIRS.contains(&folder.as_str()))
+    else {
+        return StatusPage::not_found().into_response();
+    };
+    match state.storage.read(&format!("{folder}/{file}")).await {
+        Ok(bytes) => (
+            [
+                (header::CONTENT_TYPE, kind.mime()),
+                (header::CACHE_CONTROL, PUBLIC_CACHE_CONTROL),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => StatusPage::not_found().into_response(),
+    }
+}
 
 pub async fn private_file(
     State(state): State<AppState>,

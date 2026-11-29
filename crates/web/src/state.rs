@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use db::PgPool;
 use domain::password::{self, HashError};
-use midtrans::{MidtransClient, MidtransError};
+use midtrans::MidtransClient;
 
-use crate::config::AppConfig;
+use crate::config::{AppConfig, BusinessRules};
+use crate::settings::{EmailSettings, SettingsError, SettingsHub, SiteInfo};
 use crate::storage::Storage;
 use crate::throttle::Limiters;
 
@@ -15,7 +16,7 @@ pub enum StateError {
     #[error(transparent)]
     Hash(#[from] HashError),
     #[error(transparent)]
-    Midtrans(#[from] MidtransError),
+    Settings(#[from] SettingsError),
 }
 
 #[derive(Debug, Clone)]
@@ -26,7 +27,7 @@ pub struct AppState {
     pub asset_version: Arc<str>,
     pub timing_guard_hash: Arc<str>,
     pub storage: Arc<Storage>,
-    pub midtrans: Arc<MidtransClient>,
+    pub settings: Arc<SettingsHub>,
 }
 
 impl AppState {
@@ -34,15 +35,36 @@ impl AppState {
         let asset_version = chrono::Utc::now().timestamp().to_string();
         let timing_guard_hash = password::hash(TIMING_GUARD_SECRET)?;
         let storage = Arc::new(Storage::new(config.storage_dir.clone()));
-        let midtrans = Arc::new(MidtransClient::new(config.midtrans.clone())?);
+        let config = Arc::new(config);
+        let settings = Arc::new(SettingsHub::new(Arc::clone(&config))?);
         Ok(Self {
             storage,
-            midtrans,
+            settings,
             pool,
-            config: Arc::new(config),
+            config,
             limiters: Arc::new(Limiters::default()),
             asset_version: asset_version.into(),
             timing_guard_hash: timing_guard_hash.into(),
         })
+    }
+
+    pub async fn load_settings(&self) -> Result<(), SettingsError> {
+        self.settings.reload(&self.pool).await
+    }
+
+    pub fn midtrans(&self) -> Arc<MidtransClient> {
+        Arc::clone(&self.settings.current().midtrans)
+    }
+
+    pub fn business(&self) -> BusinessRules {
+        self.settings.current().business
+    }
+
+    pub fn site(&self) -> Arc<SiteInfo> {
+        Arc::clone(&self.settings.current().site)
+    }
+
+    pub fn email(&self) -> Arc<EmailSettings> {
+        Arc::clone(&self.settings.current().email)
     }
 }

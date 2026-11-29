@@ -210,7 +210,7 @@ pub async fn show(
     let Some(order) = orders::find_for_visitor(&state.pool, member.user.id, &code).await? else {
         return Ok(StatusPage::not_found().into_response());
     };
-    let window = i64::from(state.config.business.dispute_window_hours);
+    let window = i64::from(state.business().dispute_window_hours);
     let page = OrderPage {
         ctx: member.page(&format!("Pesanan {code}")).await?,
         payment: order.payment.as_ref().and_then(PaymentView::from_active),
@@ -307,7 +307,7 @@ pub async fn dispute_submit(
             order_code: &code,
             complaint: complaint_raw.trim(),
             evidence: &stored,
-            window_hours: i64::from(state.config.business.dispute_window_hours),
+            window_hours: i64::from(state.business().dispute_window_hours),
         },
     )
     .await;
@@ -349,7 +349,7 @@ pub async fn cancel(
         .payment
         .as_ref()
         .filter(|_| order.has_pending_charge())
-        && let Err(error) = state.midtrans.cancel(&payment.midtrans_order_id).await
+        && let Err(error) = state.midtrans().cancel(&payment.midtrans_order_id).await
         && !error.is_not_found()
     {
         tracing::warn!(%error, order = %code, "pembatalan tagihan Midtrans gagal");
@@ -421,7 +421,7 @@ pub async fn charge(
         .await?;
         return Ok(back);
     };
-    if !state.midtrans.config().is_configured() {
+    if !state.midtrans().config().is_configured() {
         session::flash(member.session(), FlashKind::Error, PAYMENT_UNAVAILABLE).await?;
         return Ok(back);
     }
@@ -444,7 +444,7 @@ pub async fn charge(
         Err(ActionError::Db(error)) => return Err(error.into()),
     };
     if let Some(previous) = &plan.previous_pending {
-        if let Err(error) = state.midtrans.cancel(previous).await
+        if let Err(error) = state.midtrans().cancel(previous).await
             && !error.is_not_found()
         {
             tracing::warn!(%error, previous, "pembatalan tagihan sebelumnya gagal");
@@ -455,7 +455,7 @@ pub async fn charge(
         }
         payments::mark_superseded(&state.pool, previous).await?;
     }
-    let expiry = state.config.business.payment_expiry_minutes;
+    let expiry = state.business().payment_expiry_minutes;
     let request = ChargeRequest {
         order_id: plan.midtrans_order_id.clone(),
         gross_amount: plan.amount,
@@ -469,7 +469,7 @@ pub async fn charge(
         method,
         expiry_minutes: expiry,
     };
-    match state.midtrans.charge(&request).await {
+    match state.midtrans().charge(&request).await {
         Ok(response) => {
             let instruction = serde_json::to_value(&response.instruction).unwrap_or(Value::Null);
             payments::record_charge(

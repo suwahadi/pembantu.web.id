@@ -8,10 +8,16 @@ pub async fn notify(
     data: Value,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
-        "INSERT INTO notifications (user_id, kind, data) VALUES ($1, $2, $3)",
+        "WITH inserted AS (
+             INSERT INTO notifications (user_id, kind, data) VALUES ($1, $2, $3) RETURNING id
+         )
+         INSERT INTO jobs (queue, kind, payload)
+         SELECT $4, $5, jsonb_build_object('notification_id', id) FROM inserted",
         user_id,
         kind,
-        data
+        data,
+        crate::email_queue::EMAIL_QUEUE,
+        crate::email_queue::NOTIFICATION_EMAIL_KIND
     )
     .execute(&mut **tx)
     .await?;
@@ -24,10 +30,17 @@ pub async fn notify_admins(
     data: Value,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
-        "INSERT INTO notifications (user_id, kind, data)
-         SELECT ur.user_id, $1, $2 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'admin'",
+        "WITH inserted AS (
+             INSERT INTO notifications (user_id, kind, data)
+             SELECT ur.user_id, $1, $2 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'admin'
+             RETURNING id
+         )
+         INSERT INTO jobs (queue, kind, payload)
+         SELECT $3, $4, jsonb_build_object('notification_id', id) FROM inserted",
         kind,
-        data
+        data,
+        crate::email_queue::EMAIL_QUEUE,
+        crate::email_queue::NOTIFICATION_EMAIL_KIND
     )
     .execute(&mut **tx)
     .await?;

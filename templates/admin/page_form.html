@@ -1,0 +1,48 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<a href="/admin/pages" class="text-sm text-ink-muted hover:text-brand-600">&larr; Semua halaman</a>
+<form method="post" action="{{ action }}" class="mt-4 grid gap-6 xl:grid-cols-2">
+  <div class="card space-y-5 p-6">
+    {% if let Some(page) = system %}<p class="rounded-md bg-tape-yellow/40 px-3 py-2 text-sm">Halaman wajib <b>{{ page.title() }}</b>. Alamatnya tetap dan halaman ini tidak bisa dihapus.</p>{% endif %}
+    <div>
+      <label for="title" class="field-label">Judul</label>
+      <input id="title" name="title" value="{{ form.title }}" class="field-input{% call forms::invalid_class(errors, "title") %}{% endcall %}">
+      {% call forms::field_error(errors, "title") %}{% endcall %}
+    </div>
+    {% if system.is_none() %}
+    <div>
+      <label for="slug" class="field-label">Slug URL</label>
+      <div class="flex items-center gap-2"><span class="text-sm text-ink-muted">/pages/</span><input id="slug" name="slug" value="{{ form.slug }}" placeholder="dibuat otomatis dari judul" class="field-input font-mono{% call forms::invalid_class(errors, "slug") %}{% endcall %}"></div>
+      {% call forms::field_error(errors, "slug") %}{% endcall %}
+    </div>
+    {% endif %}
+    <div>
+      <label for="meta_description" class="field-label">Deskripsi meta (SEO)</label>
+      <input id="meta_description" name="meta_description" value="{{ form.meta_description }}" maxlength="160" class="field-input{% call forms::invalid_class(errors, "meta_description") %}{% endcall %}">
+      {% call forms::field_error(errors, "meta_description") %}{% endcall %}
+    </div>
+    <div>
+      <label for="body_markdown" class="field-label">Isi (Markdown)</label>
+      <textarea id="body_markdown" name="body_markdown" rows="18" class="field-input font-mono text-[13px]{% call forms::invalid_class(errors, "body_markdown") %}{% endcall %}"
+                hx-post="/admin/content/preview" hx-trigger="load, input changed delay:400ms" hx-target="#preview" hx-swap="innerHTML">{{ form.body_markdown }}</textarea>
+      {% call forms::field_error(errors, "body_markdown") %}{% endcall %}
+      <p class="mt-1.5 text-xs text-ink-muted">## Judul bagian &middot; **tebal** &middot; *miring* &middot; - daftar &middot; 1. daftar bernomor &middot; [teks](https://alamat)</p>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_published" value="1" class="rounded border-paper-edge text-brand-500" {% if form.is_published.is_some() %}checked{% endif %}> Tayangkan</label>
+      <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="show_in_footer" value="1" class="rounded border-paper-edge text-brand-500" {% if form.show_in_footer.is_some() %}checked{% endif %}> Tampil di footer</label>
+      <div><label for="sort_order" class="field-label">Urutan</label><input id="sort_order" name="sort_order" type="number" min="0" value="{{ form.sort_order }}" class="field-input"></div>
+    </div>
+    {% call forms::field_error(errors, "sort_order") %}{% endcall %}
+    <div class="flex items-center justify-between gap-3">
+      {% if let Some(path) = public_path %}<a href="{{ path }}" target="_blank" rel="noopener" class="text-sm font-semibold text-pen-blue hover:underline">Lihat halaman &nearr;</a>{% else %}<span></span>{% endif %}
+      <button type="submit" class="btn-primary">Simpan Halaman</button>
+    </div>
+  </div>
+  <div class="card p-6">
+    <p class="font-script text-2xl text-pen-red">Pratinjau</p>
+    <div id="preview" class="prose-notebook mt-3">{{ preview|safe }}</div>
+  </div>
+</form>
+{% endblock %}

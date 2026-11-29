@@ -1,0 +1,54 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<a href="/admin/testimonials" class="text-sm text-ink-muted hover:text-brand-600">&larr; Semua testimoni</a>
+<form method="post" action="{{ action }}" enctype="multipart/form-data" class="card mt-4 max-w-3xl space-y-5 p-6">
+  <div class="grid gap-5 sm:grid-cols-3">
+    <div>
+      <label for="author_name" class="field-label">Nama</label>
+      <input id="author_name" name="author_name" value="{{ form.author_name }}" class="field-input{% call forms::invalid_class(errors, "author_name") %}{% endcall %}">
+      {% call forms::field_error(errors, "author_name") %}{% endcall %}
+    </div>
+    <div>
+      <label for="author_role" class="field-label">Peran</label>
+      <input id="author_role" name="author_role" value="{{ form.author_role }}" placeholder="Pengguna babysitter" class="field-input{% call forms::invalid_class(errors, "author_role") %}{% endcall %}">
+      {% call forms::field_error(errors, "author_role") %}{% endcall %}
+    </div>
+    <div>
+      <label for="city" class="field-label">Kota</label>
+      <input id="city" name="city" value="{{ form.city }}" placeholder="Jakarta Selatan" class="field-input{% call forms::invalid_class(errors, "city") %}{% endcall %}">
+      {% call forms::field_error(errors, "city") %}{% endcall %}
+    </div>
+  </div>
+  <fieldset>
+    <legend class="field-label">Bintang</legend>
+    <div class="flex flex-row-reverse justify-end gap-1">
+      {% for value in ratings %}
+      <input type="radio" id="rating-{{ value }}" name="rating" value="{{ value }}" class="peer sr-only" {% if form.is_rating(value) %}checked{% endif %}>
+      <label for="rating-{{ value }}" class="cursor-pointer text-3xl text-paper-edge transition hover:text-pen-red peer-hover:text-pen-red peer-checked:text-pen-red" title="{{ value }} bintang">&#9733;</label>
+      {% endfor %}
+    </div>
+    {% call forms::field_error(errors, "rating") %}{% endcall %}
+  </fieldset>
+  <div>
+    <label for="quote" class="field-label">Testimoni</label>
+    <textarea id="quote" name="quote" rows="4" class="field-input{% call forms::invalid_class(errors, "quote") %}{% endcall %}">{{ form.quote }}</textarea>
+    {% call forms::field_error(errors, "quote") %}{% endcall %}
+  </div>
+  <div>
+    <label for="photo" class="field-label">Foto (opsional)</label>
+    <div class="flex items-center gap-4">
+      {% if let Some(photo) = form.photo_path %}<img src="/media/{{ photo }}" alt="" class="h-14 w-14 rounded-full object-cover">{% endif %}
+      <input id="photo" type="file" name="photo" accept="image/png,image/jpeg,image/webp" class="text-sm">
+    </div>
+    {% if form.photo_path.is_some() %}<label class="mt-2 flex items-center gap-2 text-sm text-ink-soft"><input type="checkbox" name="remove_photo" value="1" class="rounded border-paper-edge text-brand-500"> Hapus foto</label>{% endif %}
+    {% call forms::field_error(errors, "photo") %}{% endcall %}
+  </div>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_published" value="1" class="rounded border-paper-edge text-brand-500" {% if form.is_published %}checked{% endif %}> Tayangkan</label>
+    <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_featured" value="1" class="rounded border-paper-edge text-brand-500" {% if form.is_featured %}checked{% endif %}> Pilihan (beranda)</label>
+    <div><label for="sort_order" class="field-label">Urutan</label><input id="sort_order" name="sort_order" type="number" min="0" value="{{ form.sort_order }}" class="field-input">{% call forms::field_error(errors, "sort_order") %}{% endcall %}</div>
+  </div>
+  <div class="flex justify-end"><button type="submit" class="btn-primary">Simpan Testimoni</button></div>
+</form>
+{% endblock %}

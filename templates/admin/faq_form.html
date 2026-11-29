@@ -1,0 +1,30 @@
+{% extends "layouts/panel.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<a href="/admin/faqs" class="text-sm text-ink-muted hover:text-brand-600">&larr; Semua FAQ</a>
+<form method="post" action="{{ action }}" class="mt-4 grid gap-6 xl:grid-cols-2">
+  <div class="card space-y-5 p-6">
+    <div>
+      <label for="question" class="field-label">Pertanyaan</label>
+      <input id="question" name="question" value="{{ form.question }}" class="field-input{% call forms::invalid_class(errors, "question") %}{% endcall %}">
+      {% call forms::field_error(errors, "question") %}{% endcall %}
+    </div>
+    <div>
+      <label for="answer_markdown" class="field-label">Jawaban (Markdown)</label>
+      <textarea id="answer_markdown" name="answer_markdown" rows="8" class="field-input{% call forms::invalid_class(errors, "answer_markdown") %}{% endcall %}"
+                hx-post="/admin/content/preview" hx-trigger="load, input changed delay:400ms" hx-target="#preview" hx-swap="innerHTML">{{ form.answer_markdown }}</textarea>
+      {% call forms::field_error(errors, "answer_markdown") %}{% endcall %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_published" value="1" class="rounded border-paper-edge text-brand-500" {% if form.is_published.is_some() %}checked{% endif %}> Tayangkan</label>
+      <div><label for="sort_order" class="field-label">Urutan</label><input id="sort_order" name="sort_order" type="number" min="0" value="{{ form.sort_order }}" class="field-input">{% call forms::field_error(errors, "sort_order") %}{% endcall %}</div>
+    </div>
+    <div class="flex justify-end"><button type="submit" class="btn-primary">Simpan FAQ</button></div>
+  </div>
+  <div class="card p-6">
+    <p class="font-script text-2xl text-pen-red">Pratinjau</p>
+    <p class="mt-3 font-script text-2xl">{{ form.question }}</p>
+    <div id="preview" class="prose-notebook mt-2">{{ preview|safe }}</div>
+  </div>
+</form>
+{% endblock %}

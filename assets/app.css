@@ -88,6 +88,12 @@
   .stat-note {
     @apply relative block p-5 pt-6 shadow-paper transition hover:-translate-y-0.5;
   }
+  .stat-note-icon {
+    @apply pointer-events-none absolute bottom-2 right-3 h-20 w-20 -rotate-12 text-ink opacity-[0.12];
+  }
+  .card-watermark {
+    @apply pointer-events-none absolute -bottom-4 -right-4 h-36 w-36 rotate-12 text-ink opacity-[0.06];
+  }
   .stat-note-label {
     @apply font-script text-2xl leading-tight text-ink;
   }
@@ -141,6 +147,44 @@
   }
   .script-title {
     @apply font-script text-4xl leading-none sm:text-5xl;
+  }
+  .prose-notebook {
+    @apply font-hand text-lg leading-relaxed text-ink-soft;
+  }
+  .prose-notebook h2 {
+    @apply mb-2 mt-8 font-script text-4xl text-ink;
+    font-size-adjust: none;
+  }
+  .prose-notebook h3 {
+    @apply mb-1 mt-6 font-script text-3xl text-ink;
+  }
+  .prose-notebook p {
+    @apply my-3;
+  }
+  .prose-notebook ul {
+    @apply my-3 list-disc space-y-1.5 pl-6;
+  }
+  .prose-notebook ol {
+    @apply my-3 list-decimal space-y-1.5 pl-6;
+  }
+  .prose-notebook a {
+    @apply text-pen-blue underline decoration-dashed underline-offset-4;
+  }
+  .prose-notebook strong {
+    @apply hl font-normal text-ink;
+  }
+  .prose-notebook code {
+    @apply rounded bg-paper-desk px-1.5 py-0.5 font-sans text-sm;
+  }
+  .prose-notebook blockquote {
+    @apply my-4 border-l-4 border-tape-yellow pl-4 font-note text-pen-blue;
+  }
+  .prose-notebook table {
+    @apply my-4 w-full border-collapse font-sans text-sm;
+  }
+  .prose-notebook th,
+  .prose-notebook td {
+    @apply border border-paper-edge px-3 py-2 text-left;
   }
   .initial-tile {
     @apply flex h-full w-full items-center justify-center font-script;

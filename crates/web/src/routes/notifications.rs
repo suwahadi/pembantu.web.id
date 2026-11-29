@@ -58,7 +58,7 @@ fn order_link(role: Role, code: &str) -> String {
     }
 }
 
-fn describe(row: &NotificationRow, role: Role) -> NotificationView {
+pub(crate) fn describe(row: &NotificationRow, role: Role) -> NotificationView {
     let code = row.text("order_code").unwrap_or_default();
     let contract = row.text("contract_no").unwrap_or_default();
     let order = order_link(role, &code);

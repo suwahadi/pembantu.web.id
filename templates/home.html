@@ -68,6 +68,17 @@
 </section>
 {% endif %}
 
+{% if !testimonials.is_empty() %}
+<section class="mt-16">
+  <h2 class="script-title flex flex-wrap items-baseline gap-x-4">Kata mereka <a href="/testimonials" class="font-script text-2xl text-pen-blue hover:underline">semua testimoni &rarr;</a></h2>
+  <div class="mt-8 grid gap-8 md:grid-cols-3">
+    {% for item in testimonials %}
+      {% include "partials/testimonial_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="mt-16">
   <h2 class="script-title">Cara kerjanya</h2>
   <div class="mt-6 grid gap-6 md:grid-cols-3">
@@ -88,4 +99,14 @@
     </div>
   </div>
 </section>
+{% if !faqs.is_empty() %}
+<section class="mt-16 grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+  <div>
+    <h2 class="script-title">Masih ragu?</h2>
+    <p class="mt-3 font-hand text-xl text-ink-soft">Jawaban singkat untuk pertanyaan yang paling sering kami terima.</p>
+    <a href="/faq" class="mt-4 inline-block font-script text-2xl text-pen-blue hover:underline">lihat semua FAQ &rarr;</a>
+  </div>
+  {% include "partials/faq_accordion.html" %}
+</section>
+{% endif %}
 {% endblock %}

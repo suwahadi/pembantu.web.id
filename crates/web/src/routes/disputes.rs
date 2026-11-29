@@ -116,7 +116,7 @@ pub async fn decide(
         id,
         member.user.id,
         &draft,
-        state.config.business.platform_fee_bps,
+        state.business().platform_fee_bps,
     )
     .await
     .map(|()| "Keputusan dispute tersimpan.".to_owned());

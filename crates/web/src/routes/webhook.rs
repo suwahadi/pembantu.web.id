@@ -34,7 +34,7 @@ async fn process(state: &AppState, body: &Bytes) -> Response {
     let Ok(notification) = serde_json::from_value::<Notification>(payload.clone()) else {
         return (StatusCode::BAD_REQUEST, "field notifikasi tidak lengkap").into_response();
     };
-    if !notification.is_signature_valid(state.midtrans.config().signature_secret()) {
+    if !notification.is_signature_valid(state.midtrans().config().signature_secret()) {
         tracing::warn!(order_id = %notification.order_id, "signature notifikasi Midtrans tidak valid");
         if let Err(error) = payments::log_invalid_callback(&state.pool, &payload).await {
             tracing::error!(%error, "gagal mencatat notifikasi tidak valid");

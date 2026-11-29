@@ -45,6 +45,7 @@ Nilai yang wajib diubah untuk produksi:
 | `POSTGRES_PASSWORD` | Password acak panjang, misalnya hasil `openssl rand -base64 32` |
 | `DOMAIN` | `pembantu.web.id` |
 | `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` | Akun admin pertama. Hapus `ADMIN_PASSWORD` dari `.env` setelah akun dibuat |
+| `SETTINGS_ENCRYPTION_KEY` | Hasil `openssl rand -base64 32`. Wajib agar kunci rahasia bisa disimpan dari panel admin |
 | `MIDTRANS_IS_PRODUCTION` | `true` |
 | `MIDTRANS_SERVER_KEY` | Server Key produksi |
 | `MIDTRANS_SIGNATURE_SECRET_KEY` | Signature Secret Key produksi |
@@ -52,6 +53,21 @@ Nilai yang wajib diubah untuk produksi:
 | `BACKUP_KEEP_DAYS` | Lama penyimpanan backup lokal, bawaan 14 hari |
 
 `DATABASE_URL`, `APP_BIND`, dan `TRUST_PROXY` diisi otomatis oleh `docker-compose.yml`. Aturan bisnis (`PLATFORM_FEE_BPS`, `AUTO_CONFIRM_HOURS`, `DISPUTE_WINDOW_HOURS`, dan lainnya) memakai nilai bawaan di `.env.example` kecuali ada keputusan lain.
+
+### 3.1. Pengaturan dari panel admin
+
+Menu **Pengaturan** (`/admin/settings`) mengatur identitas situs, SEO, kontak, payment gateway, email, dan aturan bisnis. Nilai yang disimpan di panel diutamakan di atas `.env` dan langsung berlaku tanpa restart. Nilai `.env` dipakai sebagai cadangan selama kolom di panel kosong.
+
+- Kunci rahasia (Server Key, Signature Secret Key, API key Brevo) disimpan terenkripsi AES-256-GCM dengan `SETTINGS_ENCRYPTION_KEY` dan tidak pernah ditampilkan ulang, hanya empat karakter terakhirnya.
+- Jika `SETTINGS_ENCRYPTION_KEY` hilang atau diganti, kolom rahasia tampil sebagai "nilai tersimpan tidak bisa dibuka". Isi ulang kuncinya dari panel.
+- Perubahan aturan bisnis berlaku untuk kontrak dan pembayaran baru. Setiap penyimpanan tercatat di Audit Log dengan nilai rahasia disamarkan.
+
+### 3.2. Email Brevo
+
+1. Buat API key di Brevo (menu SMTP & API, tab API Keys).
+2. Verifikasi domain atau alamat pengirim di Brevo (menu Senders, Domains & Dedicated IPs). Email dari alamat yang belum terverifikasi akan ditolak.
+3. Isi tab **Email** di panel: aktifkan, tempel API key, nama dan alamat pengirim, lalu tekan **Kirim email uji**.
+4. Status antrean (menunggu, terkirim, dilewati atau gagal) tampil di tab yang sama. Saat Brevo tidak bisa dihubungi, email dicoba ulang dengan jeda bertahap sampai satu jam.
 
 ## 4. Build dan jalankan
 
@@ -84,10 +100,10 @@ curl -fsS https://pembantu.web.id/api/health
 
 Di Dashboard Midtrans produksi, menu Settings, Payment:
 
-1. **Payment Notification URL**: `https://pembantu.web.id/api/payment/midtrans/notification`
+1. **Payment Notification URL**: `https://pembantu.web.id/api/payment/notification` (tampil juga di tab Payment Gateway pada panel). Alamat lama `/api/payment/midtrans/notification` tetap diterima.
 2. **Finish/Unfinish/Error Redirect URL** tidak dipakai karena aplikasi memakai Core API (Virtual Account dan GoPay).
 3. Aktifkan metode pembayaran: BCA VA, BNI VA, BRI VA, Mandiri Bill, Permata VA, dan GoPay.
-4. Salin Server Key dan Signature Secret Key ke `.env`, lalu `docker compose up -d app` agar nilai baru terbaca.
+4. Isi Server Key dan Signature Secret Key di tab **Payment Gateway** pada panel admin (langsung berlaku), atau di `.env` lalu `docker compose up -d app`.
 
 Webhook membalas non-2xx saat signature salah (401), order tidak dikenal (404), atau terjadi gangguan (500), sehingga Midtrans mengirim ulang. IP yang terus mengirim notifikasi tidak valid dibatasi sementara (429). Pembayaran yang tertunda lebih dari `PAYMENT_RECONCILE_AFTER_MINUTES` dicek ulang otomatis ke API status Midtrans.
 

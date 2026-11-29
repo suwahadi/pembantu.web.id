@@ -28,9 +28,33 @@
       {% include "partials/flash.html" %}
       {% block content %}{% endblock %}
     </main>
-    <footer class="flex flex-col gap-1 border-t-2 border-dashed border-paper-edge py-6 font-hand text-base text-ink-muted sm:flex-row sm:items-center sm:justify-between">
-      <span>&copy; {{ ctx.app_name }}</span>
-      <span>marketplace jasa rumah tangga &middot; pembayaran aman lewat escrow</span>
+    <footer class="border-t-2 border-dashed border-paper-edge py-8 font-hand text-base text-ink-muted">
+      <div class="grid gap-6 sm:grid-cols-[1.2fr_1fr_1fr]">
+        <div>
+          <p class="font-script text-3xl text-ink">{{ ctx.app_name }}</p>
+          {% if !ctx.site.slogan.is_empty() %}<p class="mt-1">{{ ctx.site.slogan }}</p>{% endif %}
+        </div>
+        <nav aria-label="Informasi">
+          <p class="font-script text-2xl text-pen-red">informasi</p>
+          <ul class="mt-1 space-y-0.5">
+            {% for link in ctx.site.footer_links %}<li><a href="{{ link.href }}" class="hover:text-pen-blue">{{ link.title }}</a></li>{% endfor %}
+            <li><a href="/testimonials" class="hover:text-pen-blue">Testimoni</a></li>
+          </ul>
+        </nav>
+        <div>
+          <p class="font-script text-2xl text-pen-red">kontak</p>
+          <ul class="mt-1 space-y-0.5">
+            {% if let Some(email) = ctx.site.contact.email %}<li><a href="mailto:{{ email }}" class="hover:text-pen-blue">{{ email }}</a></li>{% endif %}
+            {% if let Some(link) = ctx.site.contact.whatsapp_link() %}<li><a href="{{ link }}" target="_blank" rel="noopener" class="hover:text-pen-blue">WhatsApp</a></li>{% endif %}
+            {% if let Some(hours) = ctx.site.contact.hours %}<li>{{ hours }}</li>{% endif %}
+            <li><a href="/contact" class="hover:text-pen-blue">halaman kontak &rarr;</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-6 flex flex-col gap-1 sm:flex-row sm:justify-between">
+        <span>&copy; {{ ctx.app_name }}</span>
+        <span>{{ ctx.site.footer_note }}</span>
+      </div>
     </footer>
   </div>
 </div>

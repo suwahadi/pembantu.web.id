@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH inserted AS (\n             INSERT INTO notifications (user_id, kind, data)\n             SELECT ur.user_id, $1, $2 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'admin'\n             RETURNING id\n         )\n         INSERT INTO jobs (queue, kind, payload)\n         SELECT $3, $4, jsonb_build_object('notification_id', id) FROM inserted",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18c38f77130ec20ef92edfdb574be125142b879308f3fb6ad415b3ca4f6c08f9"
+}
