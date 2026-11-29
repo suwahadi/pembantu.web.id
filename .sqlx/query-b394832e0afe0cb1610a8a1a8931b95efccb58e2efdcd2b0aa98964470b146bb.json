@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_attempts SET status = 'cancel', processed_at = now()\n         WHERE midtrans_order_id = $1 AND status IN ('initiated', 'pending')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b394832e0afe0cb1610a8a1a8931b95efccb58e2efdcd2b0aa98964470b146bb"
+}

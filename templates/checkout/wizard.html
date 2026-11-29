@@ -1,0 +1,135 @@
+{% extends "layouts/public.html" %}
+{% import "partials/forms.html" as forms %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <h1 class="text-2xl font-semibold text-gray-900">Buat Kontrak Kerja</h1>
+  <ol class="mt-6 grid grid-cols-3 gap-3 text-sm">
+    <li class="rounded-xl px-4 py-3 {% if step == 1 %}bg-brand-500 text-white{% else %}bg-white text-gray-600 ring-1 ring-gray-200{% endif %}">1. Jadwal &amp; skema</li>
+    <li class="rounded-xl px-4 py-3 {% if step == 2 %}bg-brand-500 text-white{% else %}bg-white text-gray-600 ring-1 ring-gray-200{% endif %}">2. Lokasi &amp; pekerjaan</li>
+    <li class="rounded-xl px-4 py-3 {% if step == 3 %}bg-brand-500 text-white{% else %}bg-white text-gray-600 ring-1 ring-gray-200{% endif %}">3. Tinjau &amp; tanda tangan</li>
+  </ol>
+  <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+    <form method="post" action="/checkout/{{ worker.public_id }}" class="card space-y-5 p-6">
+      <input type="hidden" name="step" value="{{ step }}">
+      {% if step != 1 %}
+      <input type="hidden" name="scheme" value="{{ form.scheme }}">
+      <input type="hidden" name="start_date" value="{{ form.start_date }}">
+      <input type="hidden" name="end_date" value="{{ form.end_date }}">
+      <input type="hidden" name="work_days" value="{{ form.work_days }}">
+      <input type="hidden" name="work_hours" value="{{ form.work_hours }}">
+      {% endif %}
+      {% if step != 2 %}
+      <input type="hidden" name="location_id" value="{{ form.location_id }}">
+      <input type="hidden" name="work_address" value="{{ form.work_address }}">
+      <input type="hidden" name="scope_of_work" value="{{ form.scope_of_work }}">
+      {% endif %}
+
+      {% if step == 1 %}
+      <fieldset>
+        <legend class="field-label">Skema harga</legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          {% for pricing in worker.pricings %}
+          <label class="flex cursor-pointer items-center justify-between rounded-xl border border-gray-200 p-4 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-25">
+            <span class="flex items-center gap-3">
+              <input type="radio" name="scheme" value="{{ pricing.rule.pricing_type.code() }}" class="text-brand-500" {% if form.is_scheme(pricing.rule.pricing_type) %}checked{% endif %}>
+              <span class="font-medium text-gray-900">{{ pricing.rule.pricing_type.label() }}</span>
+            </span>
+            <span class="text-sm text-gray-600">{{ pricing.rule.unit_price }} / {{ pricing.rule.pricing_type.unit() }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% call forms::field_error(errors, "scheme") %}{% endcall %}
+      </fieldset>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="start_date" class="field-label">Tanggal mulai</label>
+          <input id="start_date" name="start_date" type="date" min="{{ min_date }}" value="{{ form.start_date }}" class="field-input{% call forms::invalid_class(errors, "start_date") %}{% endcall %}">
+          {% call forms::field_error(errors, "start_date") %}{% endcall %}
+        </div>
+        <div>
+          <label for="end_date" class="field-label">Tanggal selesai</label>
+          <input id="end_date" name="end_date" type="date" min="{{ min_date }}" value="{{ form.end_date }}" class="field-input{% call forms::invalid_class(errors, "end_date") %}{% endcall %}">
+          {% call forms::field_error(errors, "end_date") %}{% endcall %}
+        </div>
+        <div>
+          <label for="work_days" class="field-label">Hari kerja (opsional)</label>
+          <input id="work_days" name="work_days" value="{{ form.work_days }}" placeholder="Senin - Sabtu" class="field-input{% call forms::invalid_class(errors, "work_days") %}{% endcall %}">
+          {% call forms::field_error(errors, "work_days") %}{% endcall %}
+        </div>
+        <div>
+          <label for="work_hours" class="field-label">Jam kerja (opsional)</label>
+          <input id="work_hours" name="work_hours" value="{{ form.work_hours }}" placeholder="07.00 - 17.00" class="field-input{% call forms::invalid_class(errors, "work_hours") %}{% endcall %}">
+          {% call forms::field_error(errors, "work_hours") %}{% endcall %}
+        </div>
+      </div>
+      {% elif step == 2 %}
+      <div>
+        <label for="location_id" class="field-label">Kota lokasi kerja</label>
+        <select id="location_id" name="location_id" class="field-input{% call forms::invalid_class(errors, "location_id") %}{% endcall %}">
+          {% for area in worker.areas %}
+          <option value="{{ area.location_id }}" {% if form.is_location(area.location_id) %}selected{% endif %}>{{ area.city }}{% if !area.additional_fee.is_zero() %} (biaya tambahan {{ area.additional_fee }}){% endif %}</option>
+          {% endfor %}
+        </select>
+        {% call forms::field_error(errors, "location_id") %}{% endcall %}
+      </div>
+      <div>
+        <label for="work_address" class="field-label">Alamat lengkap</label>
+        <textarea id="work_address" name="work_address" rows="3" class="field-input{% call forms::invalid_class(errors, "work_address") %}{% endcall %}">{{ form.work_address }}</textarea>
+        {% call forms::field_error(errors, "work_address") %}{% endcall %}
+      </div>
+      <div>
+        <label for="scope_of_work" class="field-label">Lingkup pekerjaan</label>
+        <textarea id="scope_of_work" name="scope_of_work" rows="4" placeholder="Contoh: membersihkan rumah 2 lantai, memasak untuk 4 orang, mencuci dan menyetrika" class="field-input{% call forms::invalid_class(errors, "scope_of_work") %}{% endcall %}">{{ form.scope_of_work }}</textarea>
+        {% call forms::field_error(errors, "scope_of_work") %}{% endcall %}
+      </div>
+      {% else %}
+      {% if let Some(quote) = quote %}
+      <section>
+        <h2 class="font-semibold text-gray-900">Ringkasan kontrak</h2>
+        <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <div><dt class="text-gray-500">Skema</dt><dd class="text-gray-900">{{ scheme_label() }}</dd></div>
+          <div><dt class="text-gray-500">Periode</dt><dd class="text-gray-900">{{ period_text() }}</dd></div>
+          <div><dt class="text-gray-500">Lokasi</dt><dd class="text-gray-900">{{ city() }}</dd></div>
+          <div><dt class="text-gray-500">Jadwal</dt><dd class="text-gray-900">{% if form.work_days.is_empty() %}-{% else %}{{ form.work_days }}{% endif %}{% if !form.work_hours.is_empty() %}, {{ form.work_hours }}{% endif %}</dd></div>
+          <div class="sm:col-span-2"><dt class="text-gray-500">Alamat</dt><dd class="whitespace-pre-line text-gray-900">{{ form.work_address }}</dd></div>
+          <div class="sm:col-span-2"><dt class="text-gray-500">Lingkup pekerjaan</dt><dd class="whitespace-pre-line text-gray-900">{{ form.scope_of_work }}</dd></div>
+        </dl>
+        <table class="mt-5 w-full text-sm">
+          <tr><td class="py-1 text-gray-500">{{ quote.unit_count }} {{ quote.pricing_type.unit() }} &times; {{ quote.unit_price }}</td><td class="py-1 text-right text-gray-900">{{ quote.service_subtotal }}</td></tr>
+          {% if !quote.area_fee.is_zero() %}<tr><td class="py-1 text-gray-500">Biaya tambahan area</td><td class="py-1 text-right text-gray-900">{{ quote.area_fee }}</td></tr>{% endif %}
+          <tr class="border-t border-gray-200"><td class="pt-2 font-semibold text-gray-900">Total dibayar</td><td class="pt-2 text-right text-lg font-semibold text-gray-900">{{ quote.total }}</td></tr>
+          <tr><td colspan="2" class="pt-1 text-xs text-gray-500">Sudah termasuk biaya platform {{ quote.platform_fee }}.</td></tr>
+        </table>
+      </section>
+      {% endif %}
+      <section>
+        <h2 class="font-semibold text-gray-900">Syarat kontrak</h2>
+        <p class="mt-2 whitespace-pre-line rounded-xl bg-gray-50 p-4 text-sm text-gray-600">{{ terms }}</p>
+        <label class="mt-4 flex items-start gap-2 text-sm text-gray-700">
+          <input type="checkbox" name="agree" value="1" class="mt-0.5 rounded border-gray-300 text-brand-500">
+          Saya menyetujui isi kontrak dan menandatanganinya secara elektronik.
+        </label>
+        {% call forms::field_error(errors, "agree") %}{% endcall %}
+      </section>
+      {% endif %}
+
+      <div class="flex items-center justify-between border-t border-gray-100 pt-5">
+        {% if step > 1 %}<button type="submit" name="action" value="back" class="btn-secondary">Kembali</button>{% else %}<a href="/worker/{{ worker.public_id }}" class="btn-secondary">Batal</a>{% endif %}
+        {% if step < 3 %}
+        <button type="submit" name="action" value="next" class="btn-primary">Lanjut</button>
+        {% else %}
+        <button type="submit" name="action" value="sign" class="btn-primary">Tanda Tangani &amp; Kirim ke Agency</button>
+        {% endif %}
+      </div>
+    </form>
+    <aside class="card h-fit p-5">
+      <div class="flex items-center gap-3">
+        <div class="h-14 w-14 overflow-hidden rounded-xl bg-brand-50">{% if let Some(photo) = worker.photo_path %}<img src="/media/{{ photo }}" alt="" class="h-full w-full object-cover">{% else %}<div class="flex h-full items-center justify-center text-xl font-semibold text-brand-300">{{ worker.initial() }}</div>{% endif %}</div>
+        <div><p class="font-semibold text-gray-900">{{ worker.name }}</p><p class="text-sm text-gray-500">{{ worker.category_name }}</p></div>
+      </div>
+      <p class="mt-4 text-sm text-gray-500">Agency: <span class="text-gray-900">{{ worker.agency_name }}</span></p>
+      <p class="mt-4 rounded-xl bg-brand-25 p-3 text-xs text-brand-700">Pembayaran dilakukan setelah agency menyetujui kontrak. Dana ditahan di escrow sampai pekerjaan selesai.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

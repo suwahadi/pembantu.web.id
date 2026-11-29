@@ -1,0 +1,37 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<p class="mb-6 text-sm text-gray-500">Kontrak yang sudah ditandatangani pengunjung dan menunggu persetujuan Anda. Order dibuat setelah Anda menyetujui kontrak.</p>
+{% if contracts.is_empty() %}
+<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada kontrak yang menunggu persetujuan.</div>
+{% else %}
+<div class="space-y-4">
+  {% for contract in contracts %}
+  <div class="card p-5" x-data="{ rejecting: false }">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="text-xs text-gray-500">{{ contract.contract_no }}</p>
+        <p class="mt-1 font-semibold text-gray-900">{{ contract.worker_name }} &middot; {{ contract.category_name }}</p>
+        <p class="text-sm text-gray-500">Pemesan: {{ contract.visitor_name }}{% if let Some(city) = contract.city %} &middot; {{ city }}{% endif %}</p>
+        <p class="text-sm text-gray-500">{{ contract.scheme_label() }} &middot; {{ contract.period_text() }}</p>
+      </div>
+      <div class="text-right">
+        <p class="text-xl font-semibold text-gray-900">{{ contract.total() }}</p>
+        <div class="mt-3 flex justify-end gap-2">
+          <form method="post" action="/agency/contracts/{{ contract.contract_no }}/sign"><button type="submit" class="btn bg-success-600 px-3 py-1.5 text-white hover:bg-success-700">Setujui</button></form>
+          <button type="button" class="btn border border-error-500 px-3 py-1.5 text-error-600 hover:bg-error-50" x-on:click="rejecting = !rejecting">Tolak</button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+      <div><p class="text-gray-500">Alamat</p><p class="whitespace-pre-line text-gray-900">{{ contract.location_address }}</p></div>
+      <div><p class="text-gray-500">Lingkup pekerjaan</p><p class="whitespace-pre-line text-gray-900">{{ contract.scope_of_work }}</p></div>
+    </div>
+    <form method="post" action="/agency/contracts/{{ contract.contract_no }}/reject" x-show="rejecting" x-cloak class="mt-4 flex flex-col gap-2 sm:flex-row">
+      <input name="reason" required minlength="5" placeholder="Alasan penolakan" class="field-input">
+      <button type="submit" class="btn bg-error-600 text-white hover:bg-error-700">Kirim Penolakan</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

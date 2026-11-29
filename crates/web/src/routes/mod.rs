@@ -3,11 +3,15 @@ mod agency;
 mod auth;
 mod banks;
 mod catalog;
+mod checkout;
+mod contracts;
 mod dashboard;
 mod health;
 mod home;
 mod onboarding;
+mod orders;
 mod profile;
+mod webhook;
 
 use std::time::Duration;
 
@@ -34,7 +38,7 @@ const SESSION_SCHEMA: &str = "public";
 const SESSION_TABLE: &str = "sessions";
 const UPLOAD_LIMIT_BYTES: usize = 3 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; img-src 'self' data: https://api.midtrans.com https://api.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
 const STATIC_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
 const HSTS: &str = "max-age=31536000; includeSubDomains";
 
@@ -67,6 +71,10 @@ pub fn build_router(state: AppState, store: PostgresStore) -> Router {
     Router::new()
         .merge(page_routes())
         .route("/api/health", get(health::check))
+        .route(
+            "/api/payment/midtrans/notification",
+            post(webhook::midtrans_notification),
+        )
         .nest_service("/static", static_files)
         .fallback(not_found)
         .layer(session_layer)
@@ -110,7 +118,19 @@ fn page_routes() -> Router<AppState> {
             get(profile::show_public).post(profile::update_public),
         )
         .route("/profil/password", post(profile::change_password_public))
-        .route("/pesanan", get(dashboard::visitor_orders))
+        .route(
+            "/checkout/{public_id}",
+            get(checkout::start).post(checkout::submit),
+        )
+        .route("/pesanan", get(orders::index))
+        .route("/pesanan/{code}", get(orders::show))
+        .route("/pesanan/{code}/cancel", post(orders::cancel))
+        .route(
+            "/pembayaran/{code}",
+            get(orders::payment).post(orders::charge),
+        )
+        .route("/pembayaran/{code}/status", get(orders::payment_status))
+        .route("/pembayaran/{code}/refresh", post(orders::refresh))
         .route(
             "/rekening-bank",
             get(banks::visitor_index).post(banks::visitor_create),
@@ -118,6 +138,15 @@ fn page_routes() -> Router<AppState> {
         .route("/rekening-bank/{id}/primary", post(banks::visitor_primary))
         .route("/rekening-bank/{id}/delete", post(banks::visitor_delete))
         .route("/agency", get(dashboard::agency))
+        .route("/agency/contracts", get(contracts::index))
+        .route(
+            "/agency/contracts/{contract_no}/sign",
+            post(contracts::sign),
+        )
+        .route(
+            "/agency/contracts/{contract_no}/reject",
+            post(contracts::reject),
+        )
         .route(
             "/agency/company",
             get(agency::company).post(agency::update_company),

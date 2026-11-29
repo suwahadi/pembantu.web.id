@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO escrow_holds (order_id, amount_idr, status) VALUES ($1, $2, 'hold') ON CONFLICT (order_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "535a8097b3fb1b64da33bb455b6ead4d291ca70385eccac9ed7a1b164178ff13"
+}

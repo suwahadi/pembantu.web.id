@@ -12,6 +12,8 @@ pub const MAX_CONTRACT_DAYS: i64 = 366;
 pub const REJECTION_MIN: usize = 5;
 pub const REJECTION_MAX: usize = 500;
 
+pub const STANDARD_TERMS: &str = "1. Pengunjung membayar total biaya kontrak melalui Pembantu.web.id dan dana ditahan sebagai escrow sampai pekerjaan selesai.\n2. Agency menjamin tenaga kerja hadir sesuai jadwal, lokasi, dan lingkup pekerjaan dalam kontrak ini.\n3. Setelah agency menandai pekerjaan selesai, pengunjung memiliki waktu untuk mengonfirmasi atau mengajukan dispute. Tanpa tanggapan, pekerjaan dianggap selesai secara otomatis.\n4. Dispute diputuskan oleh admin Pembantu.web.id dan dapat berupa pengembalian dana penuh, pelepasan dana penuh, atau pembagian dana.\n5. Biaya platform sudah termasuk dalam total biaya dan dikembalikan apabila dana dikembalikan penuh kepada pengunjung.";
+
 #[derive(Debug, Clone, Default)]
 pub struct CheckoutInput {
     pub scheme: String,

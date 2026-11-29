@@ -3,6 +3,8 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use midtrans::MidtransConfig;
+
 const DEFAULT_BIND: &str = "0.0.0.0:8080";
 const DEFAULT_STATIC_DIR: &str = "static";
 const DEFAULT_STORAGE_DIR: &str = "storage";
@@ -10,6 +12,76 @@ const DEFAULT_SESSION_IDLE_MINUTES: u64 = 120;
 const DEFAULT_REMEMBER_DAYS: u64 = 30;
 const SECONDS_PER_MINUTE: u64 = 60;
 const SECONDS_PER_DAY: u64 = 86_400;
+const DEFAULT_PLATFORM_FEE_BPS: &str = "500";
+const DEFAULT_CONTRACT_SIGN_HOURS: &str = "48";
+const DEFAULT_PAYMENT_EXPIRY_MINUTES: &str = "1440";
+const DEFAULT_RECONCILE_AFTER_MINUTES: &str = "30";
+const DEFAULT_JOB_INTERVAL_SECONDS: &str = "900";
+const TEST_SERVER_KEY: &str = "test-server-key";
+const TEST_SIGNATURE_SECRET: &str = "test-signature-secret";
+
+#[derive(Debug, Clone, Copy)]
+pub struct BusinessRules {
+    pub platform_fee_bps: i64,
+    pub contract_sign_hours: i64,
+    pub payment_expiry_minutes: u32,
+    pub reconcile_after_minutes: i32,
+    pub job_interval: Duration,
+}
+
+impl BusinessRules {
+    fn from_env() -> Result<Self, ConfigError> {
+        let platform_fee_bps = parse_or("PLATFORM_FEE_BPS", DEFAULT_PLATFORM_FEE_BPS)?;
+        if !(0..=domain::pricing::BASIS_POINTS).contains(&platform_fee_bps) {
+            return Err(ConfigError::Invalid {
+                name: "PLATFORM_FEE_BPS",
+                value: platform_fee_bps.to_string(),
+            });
+        }
+        Ok(Self {
+            platform_fee_bps,
+            contract_sign_hours: parse_or(
+                "CONTRACT_AGENCY_SIGN_HOURS",
+                DEFAULT_CONTRACT_SIGN_HOURS,
+            )?,
+            payment_expiry_minutes: parse_or(
+                "PAYMENT_EXPIRY_MINUTES",
+                DEFAULT_PAYMENT_EXPIRY_MINUTES,
+            )?,
+            reconcile_after_minutes: parse_or(
+                "PAYMENT_RECONCILE_AFTER_MINUTES",
+                DEFAULT_RECONCILE_AFTER_MINUTES,
+            )?,
+            job_interval: Duration::from_secs(parse_or(
+                "JOB_INTERVAL_SECONDS",
+                DEFAULT_JOB_INTERVAL_SECONDS,
+            )?),
+        })
+    }
+
+    fn defaults() -> Self {
+        Self {
+            platform_fee_bps: domain::pricing::DEFAULT_FEE_BPS,
+            contract_sign_hours: 48,
+            payment_expiry_minutes: 1440,
+            reconcile_after_minutes: 30,
+            job_interval: Duration::from_secs(900),
+        }
+    }
+}
+
+fn midtrans_from_env() -> Result<MidtransConfig, ConfigError> {
+    Ok(MidtransConfig {
+        is_production: parse_or("MIDTRANS_IS_PRODUCTION", "false")?,
+        merchant_id: optional("MIDTRANS_MERCHANT_ID"),
+        client_key: optional("MIDTRANS_CLIENT_KEY"),
+        server_key: optional("MIDTRANS_SERVER_KEY").unwrap_or_default(),
+        signature_secret_key: optional("MIDTRANS_SIGNATURE_SECRET_KEY"),
+        sanitize: parse_or("MIDTRANS_SANITIZE", "true")?,
+        three_ds: parse_or("MIDTRANS_3DS", "true")?,
+        api_url_override: optional("MIDTRANS_API_URL"),
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Environment {
@@ -35,6 +107,8 @@ pub struct AppConfig {
     pub session_idle: Duration,
     pub remember_me: Duration,
     pub trust_proxy: bool,
+    pub business: BusinessRules,
+    pub midtrans: MidtransConfig,
 }
 
 impl AppConfig {
@@ -60,6 +134,8 @@ impl AppConfig {
                     * SECONDS_PER_DAY,
             ),
             trust_proxy: parse_or("TRUST_PROXY", "false")?,
+            business: BusinessRules::from_env()?,
+            midtrans: midtrans_from_env()?,
         })
     }
 
@@ -73,6 +149,17 @@ impl AppConfig {
             session_idle: Duration::from_secs(DEFAULT_SESSION_IDLE_MINUTES * SECONDS_PER_MINUTE),
             remember_me: Duration::from_secs(DEFAULT_REMEMBER_DAYS * SECONDS_PER_DAY),
             trust_proxy: false,
+            business: BusinessRules::defaults(),
+            midtrans: MidtransConfig {
+                is_production: false,
+                merchant_id: None,
+                client_key: None,
+                server_key: TEST_SERVER_KEY.to_owned(),
+                signature_secret_key: Some(TEST_SIGNATURE_SECRET.to_owned()),
+                sanitize: true,
+                three_ds: true,
+                api_url_override: None,
+            },
         }
     }
 

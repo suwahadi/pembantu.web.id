@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, o.code, o.status, o.total_idr, o.visitor_user_id, a.user_id AS agency_user_id,\n                p.active_attempt_id AS \"active_attempt_id?\"\n         FROM orders o\n         JOIN agencies a ON a.id = o.agency_id\n         LEFT JOIN payments p ON p.order_id = o.id\n         WHERE o.id = $1 FOR UPDATE OF o",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "total_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "total_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "visitor_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "visitor_user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "agency_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "active_attempt_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payments",
+            "name": "active_attempt_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "81cc95d1240e0bedcee26540728f0ee8652d2fa63420d4008533e56ff605b428"
+}

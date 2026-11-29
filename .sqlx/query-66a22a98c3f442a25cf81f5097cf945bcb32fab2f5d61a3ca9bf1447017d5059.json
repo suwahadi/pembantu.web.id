@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT wa.location_id, l.city, wa.additional_fee_idr FROM worker_service_areas wa\n         JOIN locations l ON l.id = wa.location_id\n         WHERE wa.worker_id = $1 AND wa.is_active ORDER BY wa.is_primary DESC, l.city",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "location_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "worker_service_areas",
+            "name": "location_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "city",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "locations",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "additional_fee_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "worker_service_areas",
+            "name": "additional_fee_idr"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "66a22a98c3f442a25cf81f5097cf945bcb32fab2f5d61a3ca9bf1447017d5059"
+}

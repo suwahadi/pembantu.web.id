@@ -12,6 +12,7 @@ pub type TestResult<T = ()> = Result<T, Box<dyn std::error::Error + Send + Sync>
 pub struct TestApp {
     router: Router,
     cookie: Option<String>,
+    state: Option<AppState>,
 }
 
 #[derive(Debug)]
@@ -31,15 +32,24 @@ impl TestResponse {
 
 impl TestApp {
     pub async fn new(pool: PgPool) -> TestResult<Self> {
+        Self::with_config(pool, |_| {}).await
+    }
+
+    pub async fn with_config(
+        pool: PgPool,
+        adjust: impl FnOnce(&mut AppConfig),
+    ) -> TestResult<Self> {
         db::seed::master_data(&pool).await?;
         let storage_dir =
             std::env::temp_dir().join(format!("pembantu-test-{}", uuid::Uuid::new_v4()));
-        let config = AppConfig::for_tests(String::new(), storage_dir);
+        let mut config = AppConfig::for_tests(String::new(), storage_dir);
+        adjust(&mut config);
         let store = web::session_store(pool.clone())?;
         let state = AppState::new(pool, config)?;
         Ok(Self {
-            router: web::build_router(state, store),
+            router: web::build_router(state.clone(), store),
             cookie: None,
+            state: Some(state),
         })
     }
 
@@ -47,7 +57,14 @@ impl TestApp {
         Self {
             router: other.router.clone(),
             cookie: None,
+            state: other.state.clone(),
         }
+    }
+
+    pub fn state(&self) -> TestResult<AppState> {
+        self.state
+            .clone()
+            .ok_or_else(|| "state tidak tersedia".into())
     }
 
     pub async fn get(&mut self, path: &str) -> TestResult<TestResponse> {
@@ -110,6 +127,18 @@ impl TestApp {
                 format!("multipart/form-data; boundary={boundary}"),
             )
             .body(Body::from(body))?;
+        self.send(request).await
+    }
+
+    pub async fn post_json(
+        &mut self,
+        path: &str,
+        body: &serde_json::Value,
+    ) -> TestResult<TestResponse> {
+        let request = self
+            .request("POST", path)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(serde_json::to_vec(body)?))?;
         self.send(request).await
     }
 

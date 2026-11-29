@@ -17,6 +17,7 @@
       {% if user.has_role("agency") %}
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase text-gray-400">Agency</p>
         <a href="/agency" class="menu-item {% if ctx.is_current("/agency") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
+        <a href="/agency/contracts" class="menu-item {% if ctx.is_current("/agency/contracts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Kontrak Masuk</a>
         <a href="/agency/workers" class="menu-item {% if ctx.is_section("/agency/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Tenaga Kerja</a>
         <a href="/agency/company" class="menu-item {% if ctx.is_current("/agency/company") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Agency</a>
         <a href="/agency/bank-accounts" class="menu-item {% if ctx.is_current("/agency/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Rekening Bank</a>

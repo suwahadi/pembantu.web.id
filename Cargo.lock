@@ -2585,6 +2585,7 @@ dependencies = [
  "db",
  "domain",
  "http-body-util",
+ "serde_json",
  "sqlx",
  "tower",
  "uuid",
@@ -3212,6 +3213,7 @@ dependencies = [
  "chrono",
  "db",
  "domain",
+ "midtrans",
  "serde",
  "serde_json",
  "sqlx",
@@ -3225,6 +3227,7 @@ dependencies = [
  "tower-sessions-sqlx-store",
  "tracing",
  "uuid",
+ "wiremock",
 ]
 
 [[package]]

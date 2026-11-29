@@ -1,0 +1,32 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="/pesanan/{{ order.code }}" class="text-sm text-gray-500 hover:text-brand-600">&larr; Kembali ke pesanan</a>
+  <h1 class="mt-4 text-2xl font-semibold text-gray-900">Pembayaran {{ order.code }}</h1>
+  <p class="mt-1 text-gray-500">{{ order.worker_name }} &middot; {{ order.agency_name }} &middot; <span class="font-semibold text-gray-900">{{ order.total() }}</span></p>
+  {% if pending %}
+  <section class="card mt-6 p-6">
+    {% include "partials/payment_status.html" %}
+    <div class="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-5">
+      <form method="post" action="/pembayaran/{{ order.code }}/refresh"><button type="submit" class="btn-secondary">Saya sudah bayar, cek status</button></form>
+    </div>
+  </section>
+  {% endif %}
+  <section class="card mt-6 p-6" x-data="{ open: {% if pending %}false{% else %}true{% endif %} }">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-gray-900">{% if pending %}Ganti metode pembayaran{% else %}Pilih metode pembayaran{% endif %}</h2>
+      {% if pending %}<button type="button" class="text-sm font-medium text-brand-600" x-on:click="open = !open" x-text="open ? 'Tutup' : 'Ganti'">Ganti</button>{% endif %}
+    </div>
+    <form method="post" action="/pembayaran/{{ order.code }}" class="mt-4 space-y-3" x-show="open" {% if pending %}x-cloak{% endif %}>
+      {% for method in methods %}
+      <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-25">
+        <input type="radio" name="method" value="{{ method.code() }}" class="text-brand-500" required>
+        <span class="font-medium text-gray-900">{{ method.label() }}</span>
+      </label>
+      {% endfor %}
+      {% if pending %}<p class="text-xs text-gray-500">Tagihan sebelumnya akan dibatalkan.</p>{% endif %}
+      <button type="submit" class="btn-primary w-full">Buat Tagihan</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

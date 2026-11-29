@@ -1,0 +1,88 @@
+use std::time::Duration;
+
+use db::payments::{self, PaymentUpdate, UpdateError, UpdateSource};
+use domain::status::PaymentStatus;
+use midtrans::MidtransError;
+
+use crate::state::AppState;
+
+const JOB_LOCK_KEY: i64 = 7_101_001;
+
+#[derive(Debug, thiserror::Error)]
+pub enum JobError {
+    #[error(transparent)]
+    Db(#[from] db::DbError),
+    #[error(transparent)]
+    Midtrans(#[from] MidtransError),
+    #[error(transparent)]
+    Update(#[from] UpdateError),
+}
+
+pub fn spawn(state: AppState) {
+    let interval = state.config.business.job_interval;
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(interval.max(Duration::from_secs(1)));
+        loop {
+            ticker.tick().await;
+            if let Err(error) = run_once(&state).await {
+                tracing::error!(%error, "job terjadwal gagal");
+            }
+        }
+    });
+}
+
+pub async fn run_once(state: &AppState) -> Result<(), JobError> {
+    let Some(lock) = db::jobs::try_lock(&state.pool, JOB_LOCK_KEY).await? else {
+        tracing::debug!("job sedang dijalankan instance lain");
+        return Ok(());
+    };
+    let expired = db::contracts::expire_due(&state.pool).await?;
+    if expired > 0 {
+        tracing::info!(expired, "kontrak kedaluwarsa diproses");
+    }
+    reconcile_pending(state).await;
+    lock.release().await?;
+    Ok(())
+}
+
+async fn reconcile_pending(state: &AppState) {
+    if !state.midtrans.config().is_configured() {
+        return;
+    }
+    let stale =
+        match payments::stale_pending(&state.pool, state.config.business.reconcile_after_minutes)
+            .await
+        {
+            Ok(stale) => stale,
+            Err(error) => {
+                tracing::error!(%error, "gagal membaca pembayaran tertunda");
+                return;
+            }
+        };
+    for midtrans_order_id in stale {
+        if let Err(error) = reconcile_one(state, &midtrans_order_id).await {
+            tracing::warn!(%error, midtrans_order_id, "rekonsiliasi pembayaran gagal");
+        }
+    }
+}
+
+pub async fn reconcile_one(state: &AppState, midtrans_order_id: &str) -> Result<bool, JobError> {
+    let status = match state.midtrans.status(midtrans_order_id).await {
+        Ok(status) => status,
+        Err(error) if error.is_not_found() => return Ok(false),
+        Err(error) => return Err(error.into()),
+    };
+    let Some(next) = status.status.filter(|next| *next != PaymentStatus::Pending) else {
+        return Ok(false);
+    };
+    let update = PaymentUpdate {
+        midtrans_order_id,
+        status: next,
+        amount: status.gross_amount,
+        transaction_id: status.transaction_id.as_deref(),
+        payload: &status.raw,
+        source: UpdateSource::Reconciliation,
+    };
+    payments::apply_update(&state.pool, update).await?;
+    Ok(true)
+}

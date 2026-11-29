@@ -5,15 +5,9 @@ use db::agencies::{self, AgencySummary};
 use db::stats::{self, AdminOverview};
 
 use crate::error::AppResult;
-use crate::extract::{AdminOnly, AgencyOnly, Member, VisitorOnly};
+use crate::extract::{AdminOnly, AgencyOnly, Member};
 use crate::state::AppState;
 use crate::views::{PageContext, render};
-
-#[derive(Template)]
-#[template(path = "visitor/orders.html")]
-struct VisitorOrdersPage {
-    ctx: PageContext,
-}
 
 #[derive(Template)]
 #[template(path = "agency/dashboard.html")]
@@ -27,12 +21,6 @@ struct AgencyDashboardPage {
 struct AdminDashboardPage {
     ctx: PageContext,
     overview: AdminOverview,
-}
-
-pub async fn visitor_orders(member: Member<VisitorOnly>) -> AppResult<Html<String>> {
-    render(&VisitorOrdersPage {
-        ctx: member.page("Pesanan Saya").await?,
-    })
 }
 
 pub async fn agency(

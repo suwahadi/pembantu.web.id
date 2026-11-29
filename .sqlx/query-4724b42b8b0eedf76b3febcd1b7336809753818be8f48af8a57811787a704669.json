@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pa.midtrans_order_id FROM payments p JOIN payment_attempts pa ON pa.id = p.active_attempt_id\n         WHERE p.order_id = $1 AND pa.status = 'pending'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "midtrans_order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "midtrans_order_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4724b42b8b0eedf76b3febcd1b7336809753818be8f48af8a57811787a704669"
+}

@@ -1,0 +1,324 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, o.code, o.status, o.visitor_user_id, u.name AS visitor_name, u.email::text AS \"visitor_email!\",\n                  u.phone AS visitor_phone, a.company_name AS agency_name, w.public_id AS worker_public_id,\n                  w.name AS worker_name, w.photo_path AS worker_photo, c.name AS category_name, ct.contract_no,\n                  ct.scheme, l.city AS \"city?\", ct.location_address, ct.scope_of_work, ct.work_days, ct.work_hours,\n                  o.start_date, o.end_date, ct.pricing_snapshot, o.subtotal_idr, o.platform_fee_idr, o.total_idr,\n                  o.created_at\n           FROM orders o\n           JOIN users u ON u.id = o.visitor_user_id\n           JOIN agencies a ON a.id = o.agency_id\n           JOIN workers w ON w.id = o.worker_id\n           JOIN service_categories c ON c.id = o.category_id\n           JOIN contracts ct ON ct.id = o.contract_id\n           LEFT JOIN locations l ON l.id = ct.location_id\n           WHERE o.visitor_user_id = $1 AND o.code = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "visitor_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "visitor_user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "visitor_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "visitor_email!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "visitor_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "agency_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agencies",
+            "name": "company_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "worker_public_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "public_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "worker_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "worker_photo",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "photo_path"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "category_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "service_categories",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "contract_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "contract_no"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "scheme",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "scheme"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "city?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "locations",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "location_address",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "location_address"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "scope_of_work",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "scope_of_work"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "work_days",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "work_days"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "work_hours",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "work_hours"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "start_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "start_date"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "end_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "end_date"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "pricing_snapshot",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "pricing_snapshot"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "subtotal_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "subtotal_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "platform_fee_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "platform_fee_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "total_idr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "total_idr"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "51e7f4365d78289cd4918fcf713203080fae02e71c63b80fb389a381e30e951c"
+}

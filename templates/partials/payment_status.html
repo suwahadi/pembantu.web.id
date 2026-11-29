@@ -1,0 +1,27 @@
+<div id="payment-status" {% if let Some(payment) = payment %}{% if payment.is_pending() %}hx-get="/pembayaran/{{ order.code }}/status" hx-trigger="every 10s" hx-swap="outerHTML"{% endif %}{% endif %}>
+  {% if let Some(payment) = payment %}
+  <div class="flex items-center justify-between">
+    <p class="font-medium text-gray-900">{{ payment.method_label }}</p>
+    <span class="badge bg-warning-50 text-warning-700">{{ payment.status_label() }}</span>
+  </div>
+  {% if let Some((bank, number)) = payment.va() %}
+  <p class="mt-4 text-sm text-gray-500">Nomor Virtual Account {{ bank }}</p>
+  <p class="mt-1 font-mono text-2xl font-semibold tracking-wider text-gray-900" x-data x-on:click="navigator.clipboard.writeText('{{ number }}')">{{ number }}</p>
+  {% endif %}
+  {% if let Some((biller, key)) = payment.bill() %}
+  <div class="mt-4 grid grid-cols-2 gap-4">
+    <div><p class="text-sm text-gray-500">Kode perusahaan</p><p class="font-mono text-xl font-semibold text-gray-900">{{ biller }}</p></div>
+    <div><p class="text-sm text-gray-500">Kode bayar</p><p class="font-mono text-xl font-semibold text-gray-900">{{ key }}</p></div>
+  </div>
+  {% endif %}
+  {% if let Some((qr, deeplink)) = payment.qris() %}
+  <div class="mt-4 flex flex-col items-center gap-3">
+    {% if let Some(qr) = qr %}<img src="{{ qr }}" alt="QR pembayaran" class="h-56 w-56 rounded-xl border border-gray-200">{% endif %}
+    {% if let Some(link) = deeplink %}<a href="{{ link }}" class="btn-primary">Buka aplikasi GoPay</a>{% endif %}
+  </div>
+  {% endif %}
+  <p class="mt-4 text-sm text-gray-500">Total: <span class="font-semibold text-gray-900">{{ order.total() }}</span></p>
+  {% if let Some(expires) = payment.expires_text %}<p class="text-sm text-gray-500">Bayar sebelum {{ expires }}</p>{% endif %}
+  <p class="mt-3 text-xs text-gray-400">Halaman ini memeriksa status pembayaran secara otomatis.</p>
+  {% endif %}
+</div>

@@ -11,4 +11,4 @@ pub use client::{
 pub use config::MidtransConfig;
 pub use error::MidtransError;
 pub use method::PaymentMethod;
-pub use notification::{Notification, outcome};
+pub use notification::{Notification, outcome, signature};

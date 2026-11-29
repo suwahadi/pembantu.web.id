@@ -1,0 +1,66 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<a href="/pesanan" class="text-sm text-gray-500 hover:text-brand-600">&larr; Pesanan Saya</a>
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">{{ order.code }}</h1>
+    <p class="text-sm text-gray-500">Kontrak {{ order.contract_no }}</p>
+  </div>
+  <span class="badge bg-brand-50 px-3 py-1 text-sm text-brand-700">{{ order.status_label() }}</span>
+</div>
+{% if order.is_pending_payment() %}
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-100 bg-warning-50 px-5 py-4 text-sm text-warning-700">
+  <span>Agency sudah menyetujui kontrak. Selesaikan pembayaran agar pekerjaan dapat dimulai.</span>
+  <div class="flex gap-2">
+    <a href="/pembayaran/{{ order.code }}" class="btn-primary">Bayar Sekarang</a>
+    <form method="post" action="/pesanan/{{ order.code }}/cancel" x-data x-on:submit="if (!confirm('Batalkan pesanan ini?')) $event.preventDefault()">
+      <button type="submit" class="btn-secondary">Batalkan</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
+  <div class="space-y-6">
+    <section class="card p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Detail Pekerjaan</h2>
+      <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+        <div><dt class="text-gray-500">Tenaga kerja</dt><dd class="text-gray-900"><a href="/worker/{{ order.worker_public_id }}" class="hover:text-brand-600">{{ order.worker_name }}</a> &middot; {{ order.category_name }}</dd></div>
+        <div><dt class="text-gray-500">Agency</dt><dd class="text-gray-900">{{ order.agency_name }}</dd></div>
+        <div><dt class="text-gray-500">Periode</dt><dd class="text-gray-900">{{ order.period_text() }}</dd></div>
+        <div><dt class="text-gray-500">Skema</dt><dd class="text-gray-900">{{ order.scheme_label() }}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-gray-500">Alamat</dt><dd class="whitespace-pre-line text-gray-900">{% if let Some(city) = order.city %}{{ city }} &middot; {% endif %}{{ order.location_address }}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-gray-500">Lingkup pekerjaan</dt><dd class="whitespace-pre-line text-gray-900">{{ order.scope_of_work }}</dd></div>
+      </dl>
+    </section>
+    <section class="card p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Riwayat</h2>
+      <ol class="mt-4 space-y-4 border-l border-gray-200 pl-5">
+        {% for (time, description) in timeline %}
+        <li class="relative">
+          <span class="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-500"></span>
+          <p class="text-sm text-gray-900">{{ description }}</p>
+          <p class="text-xs text-gray-500">{{ time }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+  <aside class="space-y-4">
+    <section class="card p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Rincian Biaya</h2>
+      <table class="mt-4 w-full text-sm">
+        <tr><td class="py-1 text-gray-500">{{ order.unit_count() }} &times; {{ order.snapshot_money("unit_price") }}</td><td class="py-1 text-right">{{ order.snapshot_money("service_subtotal") }}</td></tr>
+        {% if !order.snapshot_money("area_fee").is_zero() %}<tr><td class="py-1 text-gray-500">Biaya area</td><td class="py-1 text-right">{{ order.snapshot_money("area_fee") }}</td></tr>{% endif %}
+        <tr class="border-t border-gray-200"><td class="pt-2 font-semibold">Total</td><td class="pt-2 text-right text-lg font-semibold">{{ order.total() }}</td></tr>
+      </table>
+    </section>
+    {% if let Some(payment) = payment %}
+    <section class="card p-6 text-sm">
+      <h2 class="text-lg font-semibold text-gray-900">Pembayaran</h2>
+      <p class="mt-2 text-gray-600">{{ payment.method_label }}</p>
+      <p class="mt-1"><span class="badge bg-gray-100 text-gray-700">{{ payment.status_label() }}</span></p>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

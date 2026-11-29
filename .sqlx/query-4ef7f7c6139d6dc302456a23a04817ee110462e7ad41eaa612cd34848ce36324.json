@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payment_callbacks (attempt_id, payload, signature_valid) VALUES (NULL, $1, false)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4ef7f7c6139d6dc302456a23a04817ee110462e7ad41eaa612cd34848ce36324"
+}

@@ -1,6 +1,7 @@
 pub mod config;
 mod error;
 mod extract;
+pub mod jobs;
 mod multipart;
 mod routes;
 mod session;

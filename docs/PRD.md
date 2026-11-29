@@ -205,7 +205,7 @@ Notifikasi disimpan di database dan ditampilkan sebagai ikon lonceng di navbar b
 
 | Dari | Ke | Pemicu |
 |---|---|---|
-| `draft` | `signed_by_visitor` | Visitor menandatangani di checkout |
+| `draft` | `signed_by_visitor` | Visitor menandatangani di checkout. Isian wizard disimpan di form sampai langkah terakhir, sehingga kontrak langsung tercatat berstatus `signed_by_visitor` saat ditandatangani |
 | `signed_by_visitor` | `active` | Agency menandatangani, order `pending_payment` dibuat |
 | `signed_by_visitor` | `rejected` | Agency menolak |
 | `signed_by_visitor` | `expired` | Melewati `CONTRACT_AGENCY_SIGN_HOURS` |
@@ -424,7 +424,12 @@ Konvensi:
 | `GET /onboarding` | Login | |
 | `GET /profil` | Login | |
 | `GET /notifikasi` | Login | |
-| `GET /pembayaran/{order_code}` | Visitor pemilik | |
+| `GET/POST /pembayaran/{order_code}` | Visitor pemilik | Pilih metode dan buat tagihan |
+| `GET /pembayaran/{order_code}/status` | Visitor pemilik | Partial HTMX untuk polling setiap 10 detik, mengirim `HX-Redirect` setelah lunas |
+| `POST /pembayaran/{order_code}/refresh` | Visitor pemilik | Cek status ke API Midtrans |
+| `POST /pesanan/{order_code}/cancel` | Visitor pemilik | Batalkan order `pending_payment` dan tagihan aktif |
+| `GET/POST /checkout/{public_id}` | Visitor | Wizard 3 langkah |
+| `GET /agency/contracts`, `POST /agency/contracts/{no}/sign`, `POST /agency/contracts/{no}/reject` | Agency | Antrean kontrak masuk |
 | `GET /pesanan`, `/pesanan/{order_code}`, `/pesanan/{order_code}/dispute` | Visitor pemilik | |
 | `GET /wallet-ledger`, `/rekening-bank` | Visitor | |
 | `/agency`, `/agency/profile`, `/agency/company`, `/agency/contracts`, `/agency/workers`, `/agency/workers/create`, `/agency/workers/{public_id}/edit`, `/agency/orders`, `/agency/orders/{order_code}`, `/agency/wallet-ledger`, `/agency/bank-accounts` | Agency | |

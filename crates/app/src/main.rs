@@ -65,6 +65,7 @@ async fn serve(config: AppConfig) -> anyhow::Result<()> {
     tokio::spawn(clean_expired_sessions(store.clone()));
     let bind_addr = config.bind_addr;
     let state = AppState::new(pool, config)?;
+    web::jobs::spawn(state.clone());
     let router = web::build_router(state, store);
     let listener = TcpListener::bind(bind_addr)
         .await

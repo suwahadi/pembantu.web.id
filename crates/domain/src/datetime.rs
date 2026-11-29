@@ -42,6 +42,13 @@ pub fn format_datetime(value: NaiveDateTime) -> String {
     )
 }
 
+pub fn format_period(start: NaiveDate, end: Option<NaiveDate>) -> String {
+    match end {
+        Some(end) => format!("{} s.d. {}", format_date(start), format_date(end)),
+        None => format_date(start),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,6 +59,16 @@ mod tests {
         assert_eq!(
             date.map(format_date).as_deref(),
             Some("Selasa, 17 Feb 2026")
+        );
+    }
+
+    #[test]
+    fn formats_period() {
+        let start = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap_or_default();
+        let end = NaiveDate::from_ymd_opt(2027, 1, 31);
+        assert_eq!(
+            format_period(start, end),
+            "Selasa, 1 Des 2026 s.d. Minggu, 31 Jan 2027"
         );
     }
 

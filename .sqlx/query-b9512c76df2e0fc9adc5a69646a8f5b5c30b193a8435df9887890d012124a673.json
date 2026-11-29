@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payments SET status = 'cancel' WHERE order_id = $1 AND status IN ('initiated', 'pending')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b9512c76df2e0fc9adc5a69646a8f5b5c30b193a8435df9887890d012124a673"
+}
