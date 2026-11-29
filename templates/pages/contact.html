@@ -1,0 +1,29 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+  <article>
+    <h1 class="font-script text-5xl leading-none [font-size-adjust:none] sm:text-6xl"><span class="hl">{{ page.title }}</span></h1>
+    <div class="prose-notebook mt-6">{{ page.body_html|safe }}</div>
+  </article>
+  <aside class="relative h-fit bg-white p-6 pt-8 shadow-paper lg:rotate-1">
+    <i class="tape bg-tape-yellow" aria-hidden="true"></i>
+    <h2 class="font-script text-4xl">Hubungi kami</h2>
+    {% let contact = ctx.site.contact %}
+    <dl class="mt-4 space-y-3">
+      {% if let Some(email) = contact.email %}<div><dt class="font-hand text-base text-ink-muted">email</dt><dd><a href="mailto:{{ email }}" class="font-bold text-pen-blue hover:underline">{{ email }}</a></dd></div>{% endif %}
+      {% if let Some(link) = contact.whatsapp_link() %}<div><dt class="font-hand text-base text-ink-muted">WhatsApp</dt><dd><a href="{{ link }}" target="_blank" rel="noopener" class="font-bold text-pen-blue hover:underline">{% if let Some(number) = contact.whatsapp %}{{ number }}{% endif %}</a></dd></div>{% endif %}
+      {% if let Some(phone) = contact.phone %}<div><dt class="font-hand text-base text-ink-muted">telepon</dt><dd><a href="tel:{{ phone }}" class="font-bold">{{ phone }}</a></dd></div>{% endif %}
+      {% if let Some(address) = contact.address %}<div><dt class="font-hand text-base text-ink-muted">alamat</dt><dd class="whitespace-pre-line">{{ address }}</dd></div>{% endif %}
+      {% if let Some(hours) = contact.hours %}<div><dt class="font-hand text-base text-ink-muted">jam operasional</dt><dd>{{ hours }}</dd></div>{% endif %}
+    </dl>
+    {% if contact.email.is_none() && contact.phone.is_none() && contact.whatsapp.is_none() %}<p class="mt-4 font-hand text-lg text-ink-muted">Info kontak belum diisi admin.</p>{% endif %}
+    {% if contact.has_social() %}
+    <div class="mt-5 flex flex-wrap gap-2">
+      {% if let Some(url) = contact.instagram %}<a href="{{ url }}" target="_blank" rel="noopener" class="sketch-chip text-base">Instagram</a>{% endif %}
+      {% if let Some(url) = contact.facebook %}<a href="{{ url }}" target="_blank" rel="noopener" class="sketch-chip text-base">Facebook</a>{% endif %}
+      {% if let Some(url) = contact.tiktok %}<a href="{{ url }}" target="_blank" rel="noopener" class="sketch-chip text-base">TikTok</a>{% endif %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

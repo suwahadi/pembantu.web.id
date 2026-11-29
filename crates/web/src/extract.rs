@@ -47,6 +47,7 @@ struct RequestInfo {
     asset_version: Arc<str>,
     path: String,
     pool: db::PgPool,
+    site: Arc<crate::settings::SiteInfo>,
 }
 
 impl RequestInfo {
@@ -59,6 +60,7 @@ impl RequestInfo {
             asset_version: Arc::clone(&state.asset_version),
             path: parts.uri.path().to_owned(),
             pool: state.pool.clone(),
+            site: state.site(),
         })
     }
 
@@ -70,7 +72,9 @@ impl RequestInfo {
         Ok(PageContext {
             unread_notifications,
             title: title.to_owned(),
-            app_name: crate::views::APP_NAME,
+            app_name: self.site.name.clone(),
+            site: Arc::clone(&self.site),
+            meta_override: None,
             user: user.map(NavUser::from_session_user),
             flash: session::take_flash(&self.session).await?,
             asset_version: Arc::clone(&self.asset_version),

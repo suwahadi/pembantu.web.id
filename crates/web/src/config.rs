@@ -21,6 +21,30 @@ const DEFAULT_AUTO_CONFIRM_HOURS: &str = "72";
 const DEFAULT_DISPUTE_WINDOW_HOURS: &str = "24";
 const TEST_SERVER_KEY: &str = "test-server-key";
 const TEST_SIGNATURE_SECRET: &str = "test-signature-secret";
+const TEST_SETTINGS_KEY: &str = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
+
+#[derive(Debug, Clone, Default)]
+pub struct EmailEnv {
+    pub enabled: bool,
+    pub api_key: Option<String>,
+    pub sender_name: Option<String>,
+    pub sender_address: Option<String>,
+    pub reply_to: Option<String>,
+    pub api_url_override: Option<String>,
+}
+
+impl EmailEnv {
+    fn from_env() -> Result<Self, ConfigError> {
+        Ok(Self {
+            enabled: parse_or("EMAIL_NOTIFICATIONS_ENABLED", "false")?,
+            api_key: optional("BREVO_API_KEY"),
+            sender_name: optional("EMAIL_SENDER_NAME"),
+            sender_address: optional("EMAIL_SENDER_ADDRESS"),
+            reply_to: optional("EMAIL_REPLY_TO"),
+            api_url_override: optional("BREVO_API_URL"),
+        })
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct BusinessRules {
@@ -117,6 +141,8 @@ pub struct AppConfig {
     pub trust_proxy: bool,
     pub business: BusinessRules,
     pub midtrans: MidtransConfig,
+    pub email: EmailEnv,
+    pub settings_key: Option<String>,
 }
 
 impl AppConfig {
@@ -144,6 +170,8 @@ impl AppConfig {
             trust_proxy: parse_or("TRUST_PROXY", "false")?,
             business: BusinessRules::from_env()?,
             midtrans: midtrans_from_env()?,
+            email: EmailEnv::from_env()?,
+            settings_key: optional("SETTINGS_ENCRYPTION_KEY"),
         })
     }
 
@@ -168,6 +196,8 @@ impl AppConfig {
                 three_ds: true,
                 api_url_override: None,
             },
+            email: EmailEnv::default(),
+            settings_key: Some(TEST_SETTINGS_KEY.to_owned()),
         }
     }
 

@@ -1,38 +1,46 @@
 {% extends "layouts/base.html" %}
+{% import "partials/icons.html" as icons %}
 {% block body %}
 <div class="flex min-h-screen" x-data="{ sidebar: false }">
   <aside class="paper-sheet paper-margin panel-menu fixed inset-y-0 left-0 z-30 w-64 -translate-x-full py-6 pl-12 pr-4 transition sm:pl-12 lg:static lg:translate-x-0 [&::before]:left-8 sm:[&::before]:left-8"
          x-bind:class="sidebar ? 'translate-x-0' : ''">
     <div class="mb-8">{% include "partials/logo.html" %}</div>
     {% if let Some(user) = ctx.user %}
-    <nav class="space-y-1">
+    <nav class="space-y-0.5">
       {% if user.has_role("admin") %}
-        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Admin</p>
-        <a href="/admin" class="menu-item {% if ctx.is_current("/admin") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
-        <a href="/admin/orders" class="menu-item {% if ctx.is_section("/admin/orders") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Order</a>
-        <a href="/admin/payments" class="menu-item {% if ctx.is_section("/admin/payments") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Pembayaran</a>
-        <a href="/admin/escrow" class="menu-item {% if ctx.is_current("/admin/escrow") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Escrow</a>
-        <a href="/admin/disputes" class="menu-item {% if ctx.is_section("/admin/disputes") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dispute</a>
-        <a href="/admin/refunds" class="menu-item {% if ctx.is_current("/admin/refunds") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Antrean Refund</a>
-        <a href="/admin/payouts" class="menu-item {% if ctx.is_current("/admin/payouts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Antrean Payout</a>
-        <a href="/admin/wallet-ledger" class="menu-item {% if ctx.is_current("/admin/wallet-ledger") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Wallet Ledger</a>
-        <a href="/admin/audit-logs" class="menu-item {% if ctx.is_current("/admin/audit-logs") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Audit Log</a>
-        <a href="/admin/users" class="menu-item {% if ctx.is_section("/admin/users") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Pengguna</a>
-        <a href="/admin/agencies" class="menu-item {% if ctx.is_current("/admin/agencies") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Agency</a>
-        <a href="/admin/workers" class="menu-item {% if ctx.is_section("/admin/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Tenaga Kerja</a>
-        <a href="/admin/bank-accounts" class="menu-item {% if ctx.is_current("/admin/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Verifikasi Rekening</a>
-        <a href="/admin/profile" class="menu-item {% if ctx.is_current("/admin/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Akun</a>
+        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Operasional</p>
+        {% call icons::menu("/admin", "Dashboard", "home", ctx.is_current("/admin")) %}{% endcall %}
+        {% call icons::menu("/admin/orders", "Order", "order", ctx.is_section("/admin/orders")) %}{% endcall %}
+        {% call icons::menu("/admin/payments", "Pembayaran", "payment", ctx.is_section("/admin/payments")) %}{% endcall %}
+        {% call icons::menu("/admin/escrow", "Escrow", "escrow", ctx.is_current("/admin/escrow")) %}{% endcall %}
+        {% call icons::menu("/admin/disputes", "Dispute", "dispute", ctx.is_section("/admin/disputes")) %}{% endcall %}
+        {% call icons::menu("/admin/refunds", "Antrean Refund", "refund", ctx.is_current("/admin/refunds")) %}{% endcall %}
+        {% call icons::menu("/admin/payouts", "Antrean Payout", "payout", ctx.is_current("/admin/payouts")) %}{% endcall %}
+        {% call icons::menu("/admin/wallet-ledger", "Wallet Ledger", "ledger", ctx.is_current("/admin/wallet-ledger")) %}{% endcall %}
+        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Verifikasi</p>
+        {% call icons::menu("/admin/agencies", "Agency", "agency", ctx.is_current("/admin/agencies")) %}{% endcall %}
+        {% call icons::menu("/admin/workers", "Tenaga Kerja", "worker", ctx.is_section("/admin/workers")) %}{% endcall %}
+        {% call icons::menu("/admin/bank-accounts", "Rekening Bank", "bank", ctx.is_current("/admin/bank-accounts")) %}{% endcall %}
+        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Konten</p>
+        {% call icons::menu("/admin/pages", "Halaman", "pages", ctx.is_section("/admin/pages")) %}{% endcall %}
+        {% call icons::menu("/admin/faqs", "FAQ", "faq", ctx.is_section("/admin/faqs")) %}{% endcall %}
+        {% call icons::menu("/admin/testimonials", "Testimoni", "testimonial", ctx.is_section("/admin/testimonials")) %}{% endcall %}
+        <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Sistem</p>
+        {% call icons::menu("/admin/users", "Pengguna", "users", ctx.is_section("/admin/users")) %}{% endcall %}
+        {% call icons::menu("/admin/audit-logs", "Audit Log", "audit", ctx.is_current("/admin/audit-logs")) %}{% endcall %}
+        {% call icons::menu("/admin/settings", "Pengaturan", "settings", ctx.is_section("/admin/settings")) %}{% endcall %}
+        {% call icons::menu("/admin/profile", "Profil Akun", "profile", ctx.is_current("/admin/profile")) %}{% endcall %}
       {% endif %}
       {% if user.has_role("agency") %}
         <p class="pb-1 pt-4 font-script text-2xl text-pen-red">Agency</p>
-        <a href="/agency" class="menu-item {% if ctx.is_current("/agency") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Dashboard</a>
-        <a href="/agency/orders" class="menu-item {% if ctx.is_section("/agency/orders") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Order</a>
-        <a href="/agency/contracts" class="menu-item {% if ctx.is_current("/agency/contracts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Kontrak Masuk</a>
-        <a href="/agency/workers" class="menu-item {% if ctx.is_section("/agency/workers") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Tenaga Kerja</a>
-        <a href="/agency/company" class="menu-item {% if ctx.is_current("/agency/company") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Agency</a>
-        <a href="/agency/wallet-ledger" class="menu-item {% if ctx.is_current("/agency/wallet-ledger") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Wallet Ledger</a>
-        <a href="/agency/bank-accounts" class="menu-item {% if ctx.is_current("/agency/bank-accounts") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Rekening Bank</a>
-        <a href="/agency/profile" class="menu-item {% if ctx.is_current("/agency/profile") %}menu-item-active{% else %}menu-item-inactive{% endif %}">Profil Akun</a>
+        {% call icons::menu("/agency", "Dashboard", "home", ctx.is_current("/agency")) %}{% endcall %}
+        {% call icons::menu("/agency/orders", "Order", "order", ctx.is_section("/agency/orders")) %}{% endcall %}
+        {% call icons::menu("/agency/contracts", "Kontrak Masuk", "contract", ctx.is_current("/agency/contracts")) %}{% endcall %}
+        {% call icons::menu("/agency/workers", "Tenaga Kerja", "worker", ctx.is_section("/agency/workers")) %}{% endcall %}
+        {% call icons::menu("/agency/company", "Profil Agency", "agency", ctx.is_current("/agency/company")) %}{% endcall %}
+        {% call icons::menu("/agency/wallet-ledger", "Wallet Ledger", "wallet", ctx.is_current("/agency/wallet-ledger")) %}{% endcall %}
+        {% call icons::menu("/agency/bank-accounts", "Rekening Bank", "bank", ctx.is_current("/agency/bank-accounts")) %}{% endcall %}
+        {% call icons::menu("/agency/profile", "Profil Akun", "profile", ctx.is_current("/agency/profile")) %}{% endcall %}
       {% endif %}
     </nav>
     {% endif %}

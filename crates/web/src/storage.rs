@@ -7,6 +7,9 @@ pub const WORKER_PHOTO_DIR: &str = domain::upload::WORKER_PHOTO_DIR;
 pub const EVIDENCE_DIR: &str = "evidence";
 pub const PROOF_DIR: &str = "proofs";
 pub const PRIVATE_DIRS: [&str; 2] = [EVIDENCE_DIR, PROOF_DIR];
+pub const BRANDING_DIR: &str = "branding";
+pub const TESTIMONIAL_DIR: &str = "testimonials";
+pub const PUBLIC_DIRS: [&str; 2] = [BRANDING_DIR, TESTIMONIAL_DIR];
 
 #[derive(Debug, Clone)]
 pub struct Storage {

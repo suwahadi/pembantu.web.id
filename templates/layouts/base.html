@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ ctx.full_title() }}</title>
+  <meta name="description" content="{% block meta_description %}{{ ctx.meta_description() }}{% endblock %}">
+  {% if !ctx.site.seo.keywords.is_empty() %}<meta name="keywords" content="{{ ctx.site.seo.keywords }}">{% endif %}
+  {% if !ctx.site.seo.indexable %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  {% if ctx.site.url.is_some() %}<link rel="canonical" href="{{ ctx.canonical_url() }}">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ ctx.app_name }}">
+  <meta property="og:title" content="{{ ctx.full_title() }}">
+  <meta property="og:description" content="{{ ctx.meta_description() }}">
+  {% if let Some(image) = ctx.share_image() %}<meta property="og:image" content="{{ image }}">{% endif %}
+  {% if let Some(favicon) = ctx.site.favicon %}<link rel="icon" href="/media/{{ favicon }}">{% endif %}
   <link rel="stylesheet" href="/static/dist/app.css?v={{ ctx.asset_version }}">
   <script src="/static/vendor/htmx.min.js?v={{ ctx.asset_version }}" defer></script>
   <script src="/static/vendor/alpine.min.js?v={{ ctx.asset_version }}" defer></script>

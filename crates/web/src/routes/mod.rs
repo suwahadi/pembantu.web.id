@@ -1,6 +1,8 @@
 mod admin;
+mod admin_content;
 mod admin_orders;
 mod admin_reports;
+mod admin_settings;
 mod admin_users;
 mod agency;
 mod agency_orders;
@@ -14,9 +16,10 @@ mod disputes;
 mod health;
 mod home;
 mod media;
-mod notifications;
+pub(crate) mod notifications;
 mod onboarding;
 mod orders;
+mod pages;
 mod profile;
 mod transfers;
 mod wallet;
@@ -88,6 +91,10 @@ pub fn build_router(state: AppState, store: PostgresStore) -> Router {
             "/api/payment/midtrans/notification",
             post(webhook::midtrans_notification),
         )
+        .route(
+            "/api/payment/notification",
+            post(webhook::midtrans_notification),
+        )
         .nest_service("/static", static_files)
         .fallback(not_found)
         .layer(session_layer)
@@ -119,6 +126,65 @@ fn page_routes() -> Router<AppState> {
         .route("/search", get(catalog::legacy_search))
         .route("/worker/{public_id}", get(catalog::worker))
         .route("/media/workers/{file}", get(catalog::worker_photo))
+        .route("/media/{folder}/{file}", get(media::public_file))
+        .route("/about-us", get(pages::about))
+        .route("/terms-and-conditions", get(pages::terms))
+        .route("/privacy-policy", get(pages::privacy))
+        .route("/cancellation-refund-policy", get(pages::refund))
+        .route("/contact", get(pages::contact))
+        .route("/faq", get(pages::faq))
+        .route("/testimonials", get(pages::testimonials))
+        .route("/pages/{slug}", get(pages::custom))
+        .route("/admin/settings", get(admin_settings::show))
+        .route(
+            "/admin/settings/email/test",
+            post(admin_settings::send_test_email),
+        )
+        .route(
+            "/admin/settings/{tab}",
+            post(admin_settings::save).layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES * 3)),
+        )
+        .route("/admin/content/preview", post(admin_content::preview))
+        .route("/admin/pages", get(admin_content::pages_index))
+        .route(
+            "/admin/pages/new",
+            get(admin_content::page_new).post(admin_content::page_create),
+        )
+        .route(
+            "/admin/pages/{id}",
+            get(admin_content::page_edit).post(admin_content::page_update),
+        )
+        .route("/admin/pages/{id}/delete", post(admin_content::page_delete))
+        .route("/admin/faqs", get(admin_content::faqs_index))
+        .route(
+            "/admin/faqs/new",
+            get(admin_content::faq_new).post(admin_content::faq_create),
+        )
+        .route(
+            "/admin/faqs/{id}",
+            get(admin_content::faq_edit).post(admin_content::faq_update),
+        )
+        .route("/admin/faqs/{id}/delete", post(admin_content::faq_delete))
+        .route(
+            "/admin/testimonials",
+            get(admin_content::testimonials_index),
+        )
+        .route(
+            "/admin/testimonials/new",
+            get(admin_content::testimonial_new)
+                .post(admin_content::testimonial_create)
+                .layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES)),
+        )
+        .route(
+            "/admin/testimonials/{id}",
+            get(admin_content::testimonial_edit)
+                .post(admin_content::testimonial_update)
+                .layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES)),
+        )
+        .route(
+            "/admin/testimonials/{id}/delete",
+            post(admin_content::testimonial_delete),
+        )
         .route("/login", get(auth::login_form).post(auth::login))
         .route("/register", get(auth::register_form).post(auth::register))
         .route("/logout", post(auth::logout))

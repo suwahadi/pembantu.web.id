@@ -650,7 +650,7 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D27 | Email | Dikirim lewat Brevo HTTP API secara asinkron melalui antrean outbox, untuk semua notifikasi transaksional yang sudah ada, ditambah tombol kirim email uji. Keputusan ini menggantikan pengecualian notifikasi email di bagian 2 |
 | D28 | Aturan bisnis | Biaya platform, batas tanda tangan kontrak, masa berlaku pembayaran, jeda rekonsiliasi, konfirmasi otomatis, dan masa sanggah bisa diatur di panel dengan batas wajar. Perubahan berlaku untuk order baru, tercatat di audit log, dan `.env` tetap jadi cadangan |
 | D29 | Isi awal halaman wajib | Draf awal Bahasa Indonesia ditulis sesuai aturan sistem yang berlaku. Teks hukum wajib ditinjau pemilik proyek sebelum live |
-| D30 | Penempatan FAQ dan testimoni | Halaman `/faq` (accordion, satu terbuka dalam satu waktu) dan `/testimoni`. Home menampilkan 3 testimoni pilihan dan 4 FAQ teratas. Footer menautkan semua halaman statis yang dipublikasikan |
+| D30 | Penempatan FAQ dan testimoni | Halaman `/faq` (accordion, satu terbuka dalam satu waktu) dan `/testimonials`. Slug dan URL memakai bahasa Inggris, label dan teks tetap Bahasa Indonesia. Home menampilkan 3 testimoni pilihan dan 4 FAQ teratas. Footer menautkan semua halaman statis yang dipublikasikan |
 
 ### 16.2. Pertanyaan terbuka
 

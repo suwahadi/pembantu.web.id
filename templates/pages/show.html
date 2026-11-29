@@ -1,0 +1,8 @@
+{% extends "layouts/public.html" %}
+{% block content %}
+<article class="mx-auto max-w-3xl">
+  <h1 class="font-script text-5xl leading-none [font-size-adjust:none] sm:text-6xl"><span class="hl">{{ page.title }}</span></h1>
+  <p class="mt-3 font-hand text-base text-ink-muted">Diperbarui {{ page.updated_at.format("%d-%m-%Y") }}</p>
+  <div class="prose-notebook mt-8">{{ page.body_html|safe }}</div>
+</article>
+{% endblock %}

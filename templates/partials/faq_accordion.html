@@ -1,0 +1,23 @@
+<div x-data="{ open: null }" class="divide-y-2 divide-dashed divide-paper-edge border-y-2 border-dashed border-paper-edge">
+  {% for faq in faqs %}
+  <div>
+    <h3>
+      <button type="button" id="faq-q-{{ faq.id }}" aria-controls="faq-a-{{ faq.id }}"
+              class="flex w-full items-center justify-between gap-4 py-4 text-left font-hand text-xl hover:text-pen-blue sm:text-[1.35rem]"
+              x-on:click="open = open === {{ faq.id }} ? null : {{ faq.id }}"
+              x-bind:aria-expanded="open === {{ faq.id }} ? 'true' : 'false'" aria-expanded="false">
+        <span>{{ faq.question }}</span>
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink text-lg transition-transform duration-300 ease-out"
+              x-bind:class="open === {{ faq.id }} ? 'rotate-45 bg-tape-yellow' : ''" aria-hidden="true">+</span>
+      </button>
+    </h3>
+    <div id="faq-a-{{ faq.id }}" role="region" aria-labelledby="faq-q-{{ faq.id }}"
+         class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out"
+         x-bind:class="open === {{ faq.id }} ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+      <div class="overflow-hidden">
+        <div class="prose-notebook pb-5 pr-12 transition-opacity duration-300" x-bind:class="open === {{ faq.id }} ? 'opacity-100' : 'opacity-0'">{{ faq.answer_html|safe }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>

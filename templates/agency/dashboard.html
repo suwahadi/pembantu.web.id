@@ -1,19 +1,20 @@
 {% extends "layouts/panel.html" %}
+{% import "partials/icons.html" as icons %}
 {% block content %}
 {% if let Some(agency) = agency %}
 <div class="grid gap-6 md:grid-cols-3">
   <div class="stat-note bg-tape-yellow">
-    <p class="stat-note-label">Nama agency</p>
+    <span class="stat-note-icon">{% call icons::icon("agency") %}{% endcall %}</span><p class="stat-note-label">Nama agency</p>
     <p class="mt-1 text-lg font-extrabold">{{ agency.company_name }}</p>
   </div>
   <div class="stat-note bg-tape-blue">
-    <p class="stat-note-label">Status verifikasi</p>
+    <span class="stat-note-icon">{% call icons::icon("worker") %}{% endcall %}</span><p class="stat-note-label">Status verifikasi</p>
     <p class="mt-2">
       <span class="badge {% if agency.is_verified() %}bg-success-50 text-success-700{% else %}bg-warning-50 text-warning-700{% endif %}">{{ agency.verification_label() }}</span>
     </p>
   </div>
   <div class="stat-note bg-tape-green">
-    <p class="stat-note-label">Jumlah tenaga kerja</p>
+    <span class="stat-note-icon">{% call icons::icon("users") %}{% endcall %}</span><p class="stat-note-label">Jumlah tenaga kerja</p>
     <p class="stat-note-value text-3xl">{{ agency.worker_count }}</p>
   </div>
 </div>

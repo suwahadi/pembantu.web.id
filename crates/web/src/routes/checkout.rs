@@ -234,7 +234,7 @@ pub async fn submit(
         errors.add("agree", "Anda harus menyetujui isi kontrak");
         return page(&member, worker, form, errors, STEP_REVIEW, Some(quote)).await;
     }
-    let business = state.config.business;
+    let business = state.business();
     let created = contracts::create_signed(
         &state.pool,
         NewContract {
@@ -276,7 +276,7 @@ fn quote_for(
         area_fee: worker.area_fee(draft.location_id),
         start_date: draft.start_date,
         end_date: draft.end_date,
-        fee_bps: state.config.business.platform_fee_bps,
+        fee_bps: state.business().platform_fee_bps,
     })
     .map_err(|error| capitalize(&error.to_string()))
 }

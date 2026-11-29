@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO pages (slug, title, body_markdown, body_html, is_system, sort_order)\n             VALUES ($1, $2, $3, $4, TRUE, $5)\n             ON CONFLICT (slug) DO UPDATE SET is_system = TRUE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9d70c08a3aced64367057672177f05322787acbafd1b6540a8b367cce0dbe4d8"
+}

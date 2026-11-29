@@ -20,7 +20,10 @@ pub enum JobError {
     Update(#[from] UpdateError),
 }
 
+const EMAIL_INTERVAL: Duration = Duration::from_secs(30);
+
 pub fn spawn(state: AppState) {
+    spawn_email_worker(state.clone());
     let interval = state.config.business.job_interval;
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(interval.max(Duration::from_secs(1)));
@@ -28,6 +31,20 @@ pub fn spawn(state: AppState) {
             ticker.tick().await;
             if let Err(error) = run_once(&state).await {
                 tracing::error!(%error, "job terjadwal gagal");
+            }
+        }
+    });
+}
+
+fn spawn_email_worker(state: AppState) {
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(EMAIL_INTERVAL);
+        loop {
+            ticker.tick().await;
+            match crate::email::deliver_due(&state).await {
+                Ok(0) => {}
+                Ok(sent) => tracing::info!(sent, "email notifikasi terkirim"),
+                Err(error) => tracing::error!(%error, "pengiriman email notifikasi gagal"),
             }
         }
     });
@@ -42,7 +59,7 @@ pub async fn run_once(state: &AppState) -> Result<(), JobError> {
     if expired > 0 {
         tracing::info!(expired, "kontrak kedaluwarsa diproses");
     }
-    let business = state.config.business;
+    let business = state.business();
     let confirmed = db::flow::auto_confirm_due(&state.pool, business.auto_confirm_hours).await?;
     if confirmed > 0 {
         tracing::info!(confirmed, "order dikonfirmasi otomatis");
@@ -89,19 +106,18 @@ async fn alert_ledger_mismatch(state: &AppState) -> Result<(), JobError> {
 }
 
 async fn reconcile_pending(state: &AppState) {
-    if !state.midtrans.config().is_configured() {
+    if !state.midtrans().config().is_configured() {
         return;
     }
-    let stale =
-        match payments::stale_pending(&state.pool, state.config.business.reconcile_after_minutes)
-            .await
-        {
-            Ok(stale) => stale,
-            Err(error) => {
-                tracing::error!(%error, "gagal membaca pembayaran tertunda");
-                return;
-            }
-        };
+    let stale = match payments::stale_pending(&state.pool, state.business().reconcile_after_minutes)
+        .await
+    {
+        Ok(stale) => stale,
+        Err(error) => {
+            tracing::error!(%error, "gagal membaca pembayaran tertunda");
+            return;
+        }
+    };
     for midtrans_order_id in stale {
         if let Err(error) = reconcile_one(state, &midtrans_order_id).await {
             tracing::warn!(%error, midtrans_order_id, "rekonsiliasi pembayaran gagal");
@@ -110,7 +126,7 @@ async fn reconcile_pending(state: &AppState) {
 }
 
 pub async fn reconcile_one(state: &AppState, midtrans_order_id: &str) -> Result<bool, JobError> {
-    let status = match state.midtrans.status(midtrans_order_id).await {
+    let status = match state.midtrans().status(midtrans_order_id).await {
         Ok(status) => status,
         Err(error) if error.is_not_found() => return Ok(false),
         Err(error) => return Err(error.into()),

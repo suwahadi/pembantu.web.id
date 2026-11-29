@@ -94,7 +94,9 @@ async fn serve(config: AppConfig) -> anyhow::Result<()> {
     let store = web::session_store(pool.clone())?;
     tokio::spawn(clean_expired_sessions(store.clone()));
     let bind_addr = config.bind_addr;
+    web::content_seed::ensure_content(&pool).await?;
     let state = AppState::new(pool, config)?;
+    state.load_settings().await?;
     web::jobs::spawn(state.clone());
     let router = web::build_router(state, store);
     let listener = TcpListener::bind(bind_addr)
@@ -131,7 +133,8 @@ async fn seed(config: &AppConfig, demo: bool) -> anyhow::Result<()> {
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
     db::seed::master_data(&pool).await?;
-    tracing::info!("master data tersimpan");
+    web::content_seed::ensure_content(&pool).await?;
+    tracing::info!("master data dan halaman wajib tersimpan");
     seed_admin(&pool).await?;
     if demo {
         seed_demo(&pool).await?;

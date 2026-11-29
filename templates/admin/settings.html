@@ -1,0 +1,95 @@
+{% extends "layouts/panel.html" %}
+{% block content %}
+<nav class="mb-6 flex flex-wrap gap-2" aria-label="Tab pengaturan">
+  {% for tab in tabs %}
+  <a href="/admin/settings?tab={{ tab.code }}"
+     class="rounded-t-md border-2 border-b-0 px-4 py-2 font-hand text-lg {% if tab.active %}border-ink bg-tape-yellow text-ink{% else %}border-paper-edge bg-white text-ink-soft hover:text-pen-blue{% endif %}">{{ tab.label }}</a>
+  {% endfor %}
+</nav>
+
+{% if !errors.is_empty() %}
+<div class="mb-6 rounded-md border-l-4 border-error-500 bg-error-50 px-4 py-3 text-sm font-semibold text-error-700" role="alert">
+  <p>Pengaturan belum disimpan:</p>
+  <ul class="mt-1 list-inside list-disc font-normal">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if is_tab("payment") %}
+<section class="card mb-6 p-5">
+  <h2 class="text-lg">URL notifikasi pembayaran</h2>
+  <p class="mt-1 text-sm text-ink-muted">Salin ke pengaturan Payment Notification URL di dashboard payment gateway.</p>
+  <code class="mt-3 block break-all rounded-md bg-paper px-3 py-2 text-sm">{{ notification_url }}</code>
+</section>
+{% endif %}
+
+{% if is_tab("email") %}
+<section class="card mb-6 grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+  <div>
+    <h2 class="text-lg">Antrean email</h2>
+    <p class="mt-1 text-sm text-ink-muted">Menunggu <b class="text-ink">{{ email_stats.pending }}</b> &middot; terkirim <b class="text-ink">{{ email_stats.sent }}</b> &middot; dilewati atau gagal <b class="text-ink">{{ email_stats.failed }}</b></p>
+  </div>
+  <form method="post" action="/admin/settings/email/test">
+    <button type="submit" class="btn-secondary" {% if !email_ready %}disabled{% endif %}>Kirim email uji ke {{ admin_email }}</button>
+  </form>
+</section>
+{% endif %}
+
+{% if is_tab("business") %}
+<div class="mb-6 rounded-md border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-sm text-warning-700">
+  Perubahan aturan bisnis berlaku untuk kontrak dan pembayaran baru. Kontrak yang sudah dibuat tetap memakai aturan saat dibuat.
+</div>
+{% endif %}
+
+<form method="post" action="/admin/settings/{{ group_code }}" enctype="multipart/form-data" class="card divide-y divide-paper-edge">
+  <div class="px-6 py-4">
+    <h2 class="text-2xl">{{ group_label }}</h2>
+  </div>
+  {% for field in fields %}
+  <div class="grid gap-3 px-6 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+    <div>
+      <label for="{{ field.code }}" class="field-label mb-0.5">{{ field.label }}</label>
+      <p class="text-sm text-ink-muted">{{ field.help }}</p>
+      {% if field.uses_fallback && !field.is("secret") %}<span class="badge mt-2 bg-paper text-ink-muted">memakai nilai bawaan server</span>{% endif %}
+      {% if field.unreadable %}<span class="badge mt-2 bg-error-50 text-error-700">nilai tersimpan tidak bisa dibuka</span>{% endif %}
+    </div>
+    <div>
+      {% if field.is("textarea") %}
+      <textarea id="{{ field.code }}" name="{{ field.code }}" rows="3" class="field-input">{{ field.value }}</textarea>
+      {% else if field.is("toggle") %}
+      <label class="inline-flex cursor-pointer items-center gap-3">
+        <input id="{{ field.code }}" type="checkbox" name="{{ field.code }}" value="true" class="peer sr-only" {% if field.checked %}checked{% endif %}>
+        <span class="relative h-6 w-11 rounded-full bg-paper-edge transition peer-checked:bg-success-500 peer-focus-visible:shadow-focus-ring after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+        <span class="text-sm font-semibold text-ink-soft">Aktif</span>
+      </label>
+      {% else if field.is("number") %}
+      <input id="{{ field.code }}" type="number" name="{{ field.code }}" value="{{ field.value }}" min="{{ field.min }}" max="{{ field.max }}" class="field-input max-w-xs">
+      <p class="mt-1 text-xs text-ink-muted">Rentang {{ field.min }} sampai {{ field.max }}</p>
+      {% else if field.is("choice") %}
+      <select id="{{ field.code }}" name="{{ field.code }}" class="field-input max-w-sm">
+        {% for option in field.options %}<option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>{% endfor %}
+      </select>
+      {% else if field.is("secret") %}
+      <p class="mb-2 text-sm font-semibold {% if field.secret_state == "Belum diisi" %}text-error-600{% else %}text-success-700{% endif %}">{{ field.secret_state }}</p>
+      <input id="{{ field.code }}" type="password" name="{{ field.code }}" autocomplete="new-password" placeholder="Isi untuk mengganti" class="field-input" {% if !can_store_secrets %}disabled{% endif %}>
+      {% if can_store_secrets %}
+      <label class="mt-2 flex items-center gap-2 text-sm text-ink-soft"><input type="checkbox" name="clear:{{ field.code }}" value="1" class="rounded border-paper-edge text-brand-500"> Hapus dari panel dan pakai nilai .env</label>
+      {% else %}
+      <p class="mt-2 text-xs text-error-600">Atur SETTINGS_ENCRYPTION_KEY di server untuk menyimpan kunci rahasia dari panel.</p>
+      {% endif %}
+      {% else if field.is("image") %}
+      <div class="flex items-center gap-4">
+        {% if !field.value.is_empty() %}<img src="/media/{{ field.value }}" alt="{{ field.label }}" class="h-16 w-16 rounded-md border border-paper-edge bg-white object-contain">{% else %}<div class="flex h-16 w-16 items-center justify-center rounded-md border-2 border-dashed border-paper-edge text-xs text-ink-muted">kosong</div>{% endif %}
+        <input id="{{ field.code }}" type="file" name="{{ field.code }}" accept="image/png,image/jpeg,image/webp" class="text-sm">
+      </div>
+      {% if !field.value.is_empty() %}<label class="mt-2 flex items-center gap-2 text-sm text-ink-soft"><input type="checkbox" name="clear:{{ field.code }}" value="1" class="rounded border-paper-edge text-brand-500"> Hapus gambar</label>{% endif %}
+      {% else %}
+      <input id="{{ field.code }}" type="{{ field.input }}" name="{{ field.code }}" value="{{ field.value }}" class="field-input">
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="flex justify-end px-6 py-4">
+    <button type="submit" class="btn-primary">Simpan {{ group_label }}</button>
+  </div>
+</form>
+{% endblock %}
