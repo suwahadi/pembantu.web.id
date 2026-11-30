@@ -12,6 +12,7 @@ const URL_SCHEMES: [&str; 2] = ["https://", "http://"];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingGroup {
     General,
+    Home,
     Seo,
     Contact,
     Payment,
@@ -20,8 +21,9 @@ pub enum SettingGroup {
 }
 
 impl SettingGroup {
-    pub const ALL: [SettingGroup; 6] = [
+    pub const ALL: [SettingGroup; 7] = [
         SettingGroup::General,
+        SettingGroup::Home,
         SettingGroup::Seo,
         SettingGroup::Contact,
         SettingGroup::Payment,
@@ -32,6 +34,7 @@ impl SettingGroup {
     pub fn code(self) -> &'static str {
         match self {
             SettingGroup::General => "general",
+            SettingGroup::Home => "home",
             SettingGroup::Seo => "seo",
             SettingGroup::Contact => "contact",
             SettingGroup::Payment => "payment",
@@ -43,6 +46,7 @@ impl SettingGroup {
     pub fn label(self) -> &'static str {
         match self {
             SettingGroup::General => "Umum",
+            SettingGroup::Home => "Beranda",
             SettingGroup::Seo => "SEO",
             SettingGroup::Contact => "Kontak",
             SettingGroup::Payment => "Payment Gateway",
@@ -78,6 +82,8 @@ pub enum SettingKey {
     SiteLogo,
     SiteFavicon,
     FooterNote,
+    HeroTitle,
+    HeroSubtitle,
     SeoTitle,
     SeoDescription,
     SeoKeywords,
@@ -146,7 +152,7 @@ use SettingGroup as G;
 use SettingKey as K;
 use SettingKind as T;
 
-pub const SPECS: [SettingSpec; 38] = [
+pub const SPECS: [SettingSpec; 40] = [
     spec(
         K::SiteName,
         "site.name",
@@ -194,6 +200,22 @@ pub const SPECS: [SettingSpec; 38] = [
         "Catatan footer",
         "Teks singkat di bagian bawah setiap halaman publik.",
         T::Text,
+    ),
+    spec(
+        K::HeroTitle,
+        "home.hero_title",
+        G::Home,
+        "Judul hero",
+        "Teks besar di bagian atas beranda. Tulis **teks** untuk stabilo kuning dan _teks_ untuk lingkaran merah. Kosongkan untuk memakai teks bawaan.",
+        T::LongText,
+    ),
+    spec(
+        K::HeroSubtitle,
+        "home.hero_subtitle",
+        G::Home,
+        "Deskripsi hero",
+        "Paragraf di bawah judul hero. Mendukung **stabilo** dan _lingkaran_ yang sama. Kosongkan untuk memakai teks bawaan.",
+        T::LongText,
     ),
     spec(
         K::SeoTitle,
