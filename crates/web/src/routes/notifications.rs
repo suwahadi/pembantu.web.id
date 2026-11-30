@@ -69,7 +69,7 @@ fn extended(row: &NotificationRow, role: Role, kind: &str, code: &str) -> Notifi
     let name = row.text("name").unwrap_or_default();
     let reason = row
         .text("reason")
-        .map(|reason| format!(" Alasan: {reason}"))
+        .map(|reason| reason_sentence(&reason))
         .unwrap_or_default();
     let (title, message, link) = match kind {
         "agency_verified" => (
@@ -128,6 +128,12 @@ fn extended(row: &NotificationRow, role: Role, kind: &str, code: &str) -> Notifi
         _ => ("Pemberitahuan", String::new(), None),
     };
     view(title, message, link, row)
+}
+
+fn reason_sentence(reason: &str) -> String {
+    let trimmed = reason.trim();
+    let closed = trimmed.ends_with(['.', '!', '?']);
+    format!(" Alasan: {trimmed}{}", if closed { "" } else { "." })
 }
 
 fn money_text(row: &NotificationRow, key: &str) -> String {
