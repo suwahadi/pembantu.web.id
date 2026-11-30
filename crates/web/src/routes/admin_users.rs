@@ -12,6 +12,7 @@ use serde::Deserialize;
 use super::auth::{hash_password, single_error};
 use crate::error::{AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
+use crate::pager::{Pager, page_request};
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::views::{PageContext, render};
@@ -24,6 +25,8 @@ pub struct UserQuery {
     status: String,
     #[serde(default)]
     q: String,
+    #[serde(default)]
+    page: String,
 }
 
 #[derive(Debug, Default, Clone, Deserialize)]
@@ -108,6 +111,7 @@ impl UserForm {
 struct UsersPage {
     ctx: PageContext,
     users: Vec<UserRow>,
+    pager: Pager,
     roles: [Role; 3],
     query: UserQuery,
 }
@@ -133,9 +137,20 @@ pub async fn index(
         status: UserStatus::from_code(&query.status),
         search: Some(query.q.trim().to_owned()).filter(|value| !value.is_empty()),
     };
+    let users = admin::list_users(&state.pool, &filter, page_request(&query.page)).await?;
+    let pager = Pager::new(
+        &users,
+        "/admin/users",
+        &[
+            ("role", &query.role),
+            ("status", &query.status),
+            ("q", &query.q),
+        ],
+    );
     let page = UsersPage {
         ctx: member.page("Pengguna").await?,
-        users: admin::list_users(&state.pool, &filter).await?,
+        users: users.items,
+        pager,
         roles: Role::ALL,
         query,
     };

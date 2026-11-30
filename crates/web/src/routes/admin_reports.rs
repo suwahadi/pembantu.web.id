@@ -8,6 +8,7 @@ use serde::Deserialize;
 use super::orders::jakarta_text;
 use crate::error::AppResult;
 use crate::extract::{AdminOnly, Member};
+use crate::pager::{Pager, page_request};
 use crate::state::AppState;
 use crate::views::{PageContext, render};
 
@@ -21,6 +22,8 @@ pub struct LedgerQuery {
     from: String,
     #[serde(default)]
     to: String,
+    #[serde(default)]
+    page: String,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -31,6 +34,8 @@ pub struct AuditQuery {
     entity: String,
     #[serde(default)]
     actor: String,
+    #[serde(default)]
+    page: String,
 }
 
 impl LedgerQuery {
@@ -50,6 +55,7 @@ impl AuditQuery {
 struct LedgerPage {
     ctx: PageContext,
     ledger: Vec<LedgerEntryRow>,
+    pager: Pager,
     balances: Vec<AccountBalance>,
     query: LedgerQuery,
 }
@@ -65,6 +71,7 @@ impl LedgerPage {
 struct AuditPage {
     ctx: PageContext,
     rows: Vec<AuditRow>,
+    pager: Pager,
     query: AuditQuery,
 }
 
@@ -90,9 +97,21 @@ pub async fn ledger(
         from: query.from.parse().ok(),
         to: query.to.parse().ok(),
     };
+    let ledger = reports::ledger_entries(&state.pool, &filter, page_request(&query.page)).await?;
+    let pager = Pager::new(
+        &ledger,
+        "/admin/wallet-ledger",
+        &[
+            ("account", &query.account),
+            ("ref_type", &query.ref_type),
+            ("from", &query.from),
+            ("to", &query.to),
+        ],
+    );
     let page = LedgerPage {
         ctx: member.page("Wallet Ledger").await?,
-        ledger: reports::ledger_entries(&state.pool, &filter).await?,
+        ledger: ledger.items,
+        pager,
         balances: reports::account_balances(&state.pool).await?,
         query,
     };
@@ -109,9 +128,20 @@ pub async fn audit(
         entity_type: optional(&query.entity),
         actor: optional(&query.actor),
     };
+    let rows = reports::audit_logs(&state.pool, &filter, page_request(&query.page)).await?;
+    let pager = Pager::new(
+        &rows,
+        "/admin/audit-logs",
+        &[
+            ("action", &query.action),
+            ("entity", &query.entity),
+            ("actor", &query.actor),
+        ],
+    );
     let page = AuditPage {
         ctx: member.page("Audit Log").await?,
-        rows: reports::audit_logs(&state.pool, &filter).await?,
+        rows: rows.items,
+        pager,
         query,
     };
     Ok(render(&page)?.into_response())

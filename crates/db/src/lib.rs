@@ -17,6 +17,7 @@ pub mod locations;
 pub mod media;
 pub mod notifications;
 pub mod orders;
+pub mod pagination;
 pub mod payments;
 pub mod reports;
 pub mod reviews;

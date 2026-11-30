@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"total!\"\n           FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id\n           WHERE ($1::text IS NULL OR a.action ILIKE $1)\n             AND ($2::text IS NULL OR a.entity_type = $2)\n             AND ($3::text IS NULL OR u.name ILIKE $3 OR u.email::text ILIKE $3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2eb1a19d6214697feba8725aed5a4c2d2a6d52167335c31fe8a78de8d87f951e"
+}

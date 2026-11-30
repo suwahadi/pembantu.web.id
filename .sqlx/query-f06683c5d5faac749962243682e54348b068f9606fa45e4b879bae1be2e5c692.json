@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", u.phone, u.status,\n                  COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\",\n                  u.created_at, u.last_login_at\n           FROM users u\n           LEFT JOIN user_roles ur ON ur.user_id = u.id\n           LEFT JOIN roles r ON r.id = ur.role_id\n           WHERE ($1::text IS NULL OR u.status = $1)\n             AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)\n           GROUP BY u.id\n           HAVING ($3::text IS NULL OR $3 = ANY(array_agg(r.code)))\n           ORDER BY u.created_at DESC\n           LIMIT $4",
+  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", u.phone, u.status,\n                  COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\",\n                  u.created_at, u.last_login_at\n           FROM users u\n           LEFT JOIN user_roles ur ON ur.user_id = u.id\n           LEFT JOIN roles r ON r.id = ur.role_id\n           WHERE ($1::text IS NULL OR u.status = $1)\n             AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)\n           GROUP BY u.id\n           HAVING ($3::text IS NULL OR $3 = ANY(array_agg(r.code)))\n           ORDER BY u.created_at DESC, u.id DESC\n           LIMIT $4 OFFSET $5",
   "describe": {
     "columns": [
       {
@@ -87,6 +87,7 @@
         "Text",
         "Text",
         "Text",
+        "Int8",
         "Int8"
       ]
     },
@@ -101,5 +102,5 @@
       true
     ]
   },
-  "hash": "e8399554a70fb5a82a69796c23a43cbb601a0818ad2f6666943a6b6c3cebb41e"
+  "hash": "f06683c5d5faac749962243682e54348b068f9606fa45e4b879bae1be2e5c692"
 }

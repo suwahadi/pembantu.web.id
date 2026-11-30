@@ -15,6 +15,7 @@ use serde::Deserialize;
 use super::orders::{jakarta_text, timeline};
 use crate::error::{AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
+use crate::pager::{Pager, page_request};
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::views::{PageContext, render};
@@ -25,6 +26,8 @@ pub struct ListQuery {
     status: String,
     #[serde(default)]
     q: String,
+    #[serde(default)]
+    page: String,
 }
 
 #[derive(Template)]
@@ -32,6 +35,7 @@ pub struct ListQuery {
 struct OrdersPage {
     ctx: PageContext,
     orders: Vec<AdminOrderRow>,
+    pager: Pager,
     counts: Vec<StatusCount>,
     statuses: &'static [OrderStatus],
     current: String,
@@ -56,6 +60,7 @@ struct OrderPage {
 struct PaymentsPage {
     ctx: PageContext,
     payments: Vec<PaymentRow>,
+    pager: Pager,
     statuses: &'static [PaymentStatus],
     current: String,
 }
@@ -84,6 +89,7 @@ impl PaymentPage {
 struct EscrowPage {
     ctx: PageContext,
     rows: Vec<EscrowRow>,
+    pager: Pager,
     statuses: &'static [EscrowStatus],
     current: String,
     total: MoneyIdr,
@@ -96,9 +102,16 @@ pub async fn orders_index(
 ) -> AppResult<Response> {
     let status = query.status.parse::<OrderStatus>().ok();
     let search = Some(query.q.trim()).filter(|value| !value.is_empty());
+    let orders = admin::list_orders(&state.pool, status, search, page_request(&query.page)).await?;
+    let pager = Pager::new(
+        &orders,
+        "/admin/orders",
+        &[("status", &query.status), ("q", &query.q)],
+    );
     let page = OrdersPage {
         ctx: member.page("Order").await?,
-        orders: admin::list_orders(&state.pool, status, search).await?,
+        orders: orders.items,
+        pager,
         counts: admin::order_status_counts(&state.pool).await?,
         statuses: OrderStatus::ALL,
         current: status
@@ -136,9 +149,12 @@ pub async fn payments_index(
     Query(query): Query<ListQuery>,
 ) -> AppResult<Response> {
     let status = query.status.parse::<PaymentStatus>().ok();
+    let payments = admin::list_payments(&state.pool, status, page_request(&query.page)).await?;
+    let pager = Pager::new(&payments, "/admin/payments", &[("status", &query.status)]);
     let page = PaymentsPage {
         ctx: member.page("Pembayaran").await?,
-        payments: admin::list_payments(&state.pool, status).await?,
+        payments: payments.items,
+        pager,
         statuses: PaymentStatus::ALL,
         current: status
             .map(|status| status.code().to_owned())
@@ -213,9 +229,12 @@ pub async fn escrow_index(
 ) -> AppResult<Response> {
     let status = query.status.parse::<EscrowStatus>().ok();
     let total = admin::escrow_total(&state.pool, status).await?;
+    let rows = admin::list_escrow(&state.pool, status, page_request(&query.page)).await?;
+    let pager = Pager::new(&rows, "/admin/escrow", &[("status", &query.status)]);
     let page = EscrowPage {
         ctx: member.page("Escrow").await?,
-        rows: admin::list_escrow(&state.pool, status).await?,
+        rows: rows.items,
+        pager,
         statuses: EscrowStatus::ALL,
         current: status
             .map(|status| status.code().to_owned())

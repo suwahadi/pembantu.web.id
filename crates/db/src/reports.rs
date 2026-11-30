@@ -5,8 +5,7 @@ use sqlx::PgPool;
 
 use crate::admin::LedgerEntryRow;
 use crate::error::DbError;
-
-const LIST_LIMIT: i64 = 300;
+use crate::pagination::{PageRequest, Paged};
 
 #[derive(Debug, Clone, Default)]
 pub struct LedgerFilter {
@@ -19,7 +18,21 @@ pub struct LedgerFilter {
 pub async fn ledger_entries(
     pool: &PgPool,
     filter: &LedgerFilter,
-) -> Result<Vec<LedgerEntryRow>, DbError> {
+    request: PageRequest,
+) -> Result<Paged<LedgerEntryRow>, DbError> {
+    let total = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "total!" FROM wallet_ledgers
+           WHERE ($1::text IS NULL OR debit_account = $1 OR credit_account = $1)
+             AND ($2::text IS NULL OR ref_type = $2)
+             AND ($3::date IS NULL OR created_at >= $3::date)
+             AND ($4::date IS NULL OR created_at < $4::date + 1)"#,
+        filter.account,
+        filter.ref_type,
+        filter.from,
+        filter.to
+    )
+    .fetch_one(pool)
+    .await?;
     let rows = sqlx::query_as!(
         LedgerEntryRow,
         "SELECT entry_key, debit_account, credit_account, amount_idr, ref_type, ref_id, description, created_at
@@ -28,16 +41,17 @@ pub async fn ledger_entries(
            AND ($2::text IS NULL OR ref_type = $2)
            AND ($3::date IS NULL OR created_at >= $3::date)
            AND ($4::date IS NULL OR created_at < $4::date + 1)
-         ORDER BY created_at DESC, id DESC LIMIT $5",
+         ORDER BY created_at DESC, id DESC LIMIT $5 OFFSET $6",
         filter.account,
         filter.ref_type,
         filter.from,
         filter.to,
-        LIST_LIMIT
+        request.limit(),
+        request.offset()
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(Paged::new(rows, total, request))
 }
 
 #[derive(Debug, Clone)]
@@ -105,9 +119,25 @@ pub struct AuditFilter {
     pub actor: Option<String>,
 }
 
-pub async fn audit_logs(pool: &PgPool, filter: &AuditFilter) -> Result<Vec<AuditRow>, DbError> {
+pub async fn audit_logs(
+    pool: &PgPool,
+    filter: &AuditFilter,
+    request: PageRequest,
+) -> Result<Paged<AuditRow>, DbError> {
     let action = filter.action.as_deref().map(|value| format!("%{value}%"));
     let actor = filter.actor.as_deref().map(|value| format!("%{value}%"));
+    let total = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "total!"
+           FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+           WHERE ($1::text IS NULL OR a.action ILIKE $1)
+             AND ($2::text IS NULL OR a.entity_type = $2)
+             AND ($3::text IS NULL OR u.name ILIKE $3 OR u.email::text ILIKE $3)"#,
+        action,
+        filter.entity_type,
+        actor
+    )
+    .fetch_one(pool)
+    .await?;
     let rows = sqlx::query_as!(
         AuditRow,
         r#"SELECT a.created_at, a.action, a.entity_type, a.entity_id, u.name AS "actor_name?", a.actor_role, a.after_data
@@ -115,15 +145,16 @@ pub async fn audit_logs(pool: &PgPool, filter: &AuditFilter) -> Result<Vec<Audit
            WHERE ($1::text IS NULL OR a.action ILIKE $1)
              AND ($2::text IS NULL OR a.entity_type = $2)
              AND ($3::text IS NULL OR u.name ILIKE $3 OR u.email::text ILIKE $3)
-           ORDER BY a.created_at DESC, a.id DESC LIMIT $4"#,
+           ORDER BY a.created_at DESC, a.id DESC LIMIT $4 OFFSET $5"#,
         action,
         filter.entity_type,
         actor,
-        LIST_LIMIT
+        request.limit(),
+        request.offset()
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(Paged::new(rows, total, request))
 }
 
 #[derive(Debug, Clone, Copy, Default)]
