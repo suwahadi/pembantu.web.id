@@ -664,6 +664,7 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D41 | Tipografi email | Font sans bawaan perangkat yang tebal untuk judul, dengan efek stabilo kuning pada nama situs agar tampil sama di semua aplikasi email |
 | D42 | Header email | Selalu teks nama situs, tanpa gambar logo |
 | D43 | Verifikasi oleh admin | Daftar Pengguna menampilkan status verifikasi email dan bisa difilter. Admin bisa menandai email terverifikasi lewat dialog konfirmasi dan tercatat di audit log. Tab Email di pengaturan menyediakan pratinjau semua template email |
+| D44 | Link cadangan email | Setiap email yang memiliki tombol aksi juga menampilkan link lengkap di bawah tombol, agar tetap bisa dibuka bila tombol tidak tampil di aplikasi email |
 
 ### 16.2. Pertanyaan terbuka
 

@@ -309,6 +309,8 @@ async fn emails_use_action_labels_and_matching_footer(pool: PgPool) -> TestResul
     assert!(reset_html.contains(">Atur ulang kata sandi</a>"));
     assert!(reset_html.contains("Abaikan email ini jika Anda tidak memintanya"));
     assert!(!reset_html.contains("Buka di"));
+    assert!(reset_html.contains("Tombol tidak berfungsi? Salin link ini ke browser:"));
+    assert!(reset_html.contains(">http://localhost/reset-password/"));
     let reset_text = emails[1]["textContent"].as_str().unwrap_or_default();
     assert!(reset_text.contains("Atur ulang kata sandi: http://localhost/reset-password/"));
     Ok(())
@@ -323,7 +325,10 @@ async fn admin_previews_email_templates(pool: PgPool) -> TestResult {
         .await?;
     let expected = [
         ("verification", "Verifikasi email</a>"),
-        ("password-reset", "Atur ulang kata sandi</a>"),
+        (
+            "password-reset",
+            ">http://localhost/reset-password/contoh-token</a>",
+        ),
         ("notification", "Pembayaran diterima"),
         ("test", "Buka pengaturan email</a>"),
     ];
