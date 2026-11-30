@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use askama::Template;
 use axum::extract::{Multipart, Path, Query, State};
-use axum::response::{IntoResponse, Redirect, Response};
+use axum::response::{Html, IntoResponse, Redirect, Response};
 use db::email_queue::QueueStats;
 use db::settings::SettingWrite;
 use domain::settings::{
@@ -10,6 +10,7 @@ use domain::settings::{
 };
 use serde::Deserialize;
 
+use crate::email::EmailKind;
 use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
 use crate::multipart::MultipartForm;
@@ -83,6 +84,7 @@ struct SettingsPage {
     email_stats: QueueStats,
     email_ready: bool,
     admin_email: String,
+    email_previews: [EmailKind; 4],
 }
 
 impl SettingsPage {
@@ -140,6 +142,19 @@ pub async fn send_test_email(
         };
     session::flash(member.session(), kind, message).await?;
     Ok(Redirect::to(&tab_url(SettingGroup::Email)).into_response())
+}
+
+pub async fn preview_email(
+    State(state): State<AppState>,
+    _member: Member<AdminOnly>,
+    Path(kind): Path<String>,
+) -> AppResult<Response> {
+    let Some(kind) = EmailKind::from_code(&kind) else {
+        return Ok(StatusPage::not_found().into_response());
+    };
+    let html = crate::email::preview(&state, kind)
+        .map_err(|error| AppError::Unexpected(error.to_string()))?;
+    Ok(Html(html).into_response())
 }
 
 pub(crate) async fn reload(state: &AppState) -> AppResult<()> {
@@ -310,6 +325,7 @@ async fn render_page(
         email_stats: db::email_queue::stats(&state.pool).await?,
         email_ready: current.email.is_configured(),
         admin_email: member.user.email.clone(),
+        email_previews: EmailKind::ALL,
     };
     Ok(render(&page)?.into_response())
 }

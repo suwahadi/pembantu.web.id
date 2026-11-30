@@ -291,3 +291,122 @@ async fn changing_password_keeps_current_session_and_ends_others(pool: PgPool) -
     assert_ne!(other.get("/pesanan").await?.status, StatusCode::OK);
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn emails_use_action_labels_and_matching_footer(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut visitor = app_with_email(&pool, &server).await?;
+    register_visitor(&mut visitor).await?;
+    let mut guest = TestApp::new_from(&visitor);
+    guest
+        .post_form("/forgot-password", &[("email", VISITOR_EMAIL)])
+        .await?;
+    let emails = sent_emails(&server, 2).await?;
+    let verify_html = emails[0]["htmlContent"].as_str().unwrap_or_default();
+    assert!(verify_html.contains(">Verifikasi email</a>"));
+    assert!(verify_html.contains("karena mendaftar di"));
+    let reset_html = emails[1]["htmlContent"].as_str().unwrap_or_default();
+    assert!(reset_html.contains(">Atur ulang kata sandi</a>"));
+    assert!(reset_html.contains("Abaikan email ini jika Anda tidak memintanya"));
+    assert!(!reset_html.contains("Buka di"));
+    let reset_text = emails[1]["textContent"].as_str().unwrap_or_default();
+    assert!(reset_text.contains("Atur ulang kata sandi: http://localhost/reset-password/"));
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_previews_email_templates(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin
+        .login(testkit::ADMIN_EMAIL, testkit::ADMIN_PASSWORD)
+        .await?;
+    let expected = [
+        ("verification", "Verifikasi email</a>"),
+        ("password-reset", "Atur ulang kata sandi</a>"),
+        ("notification", "Pembayaran diterima"),
+        ("test", "Buka pengaturan email</a>"),
+    ];
+    for (kind, marker) in expected {
+        let page = admin
+            .get(&format!("/admin/settings/email/preview/{kind}"))
+            .await?;
+        assert_eq!(page.status, StatusCode::OK, "{kind}");
+        assert!(page.body.contains(marker), "{kind} harus memuat {marker}");
+    }
+    let settings = admin.get("/admin/settings?tab=email").await?;
+    assert!(
+        settings
+            .body
+            .contains("/admin/settings/email/preview/password-reset")
+    );
+    assert_eq!(
+        admin
+            .get("/admin/settings/email/preview/lain")
+            .await?
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    let mut agency = TestApp::new_from(&admin);
+    agency
+        .login(testkit::DEMO_AGENCY_EMAIL, testkit::DEMO_PASSWORD)
+        .await?;
+    assert_eq!(
+        agency
+            .get("/admin/settings/email/preview/test")
+            .await?
+            .status,
+        StatusCode::FORBIDDEN
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_can_mark_email_verified(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut visitor = app_with_email(&pool, &server).await?;
+    register_visitor(&mut visitor).await?;
+    let mut admin = TestApp::new_from(&visitor);
+    admin
+        .login(testkit::ADMIN_EMAIL, testkit::ADMIN_PASSWORD)
+        .await?;
+    let pending = admin.get("/admin/users?verified=no").await?;
+    assert!(pending.body.contains(VISITOR_EMAIL));
+    assert!(!pending.body.contains(testkit::DEMO_AGENCY_EMAIL));
+    let user_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind(VISITOR_EMAIL)
+        .fetch_one(&pool)
+        .await?;
+    let form = admin.get(&format!("/admin/users/{user_id}/edit")).await?;
+    assert!(form.body.contains("Tandai terverifikasi"));
+    let marked = admin
+        .post_form(&format!("/admin/users/{user_id}/verify-email"), &[])
+        .await?;
+    assert_eq!(
+        marked.location(),
+        Some(format!("/admin/users/{user_id}/edit").as_str())
+    );
+    assert!(
+        !admin
+            .get(&format!("/admin/users/{user_id}/edit"))
+            .await?
+            .body
+            .contains("Tandai terverifikasi")
+    );
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_logs WHERE action = 'user.email_verified_by_admin' AND entity_id = $1",
+    )
+    .bind(user_id)
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(audited, 1);
+    let public_id: String =
+        sqlx::query_scalar("SELECT public_id FROM workers WHERE name = 'Siti Aminah'")
+            .fetch_one(&pool)
+            .await?;
+    assert_eq!(
+        visitor.get(&format!("/checkout/{public_id}")).await?.status,
+        StatusCode::OK
+    );
+    Ok(())
+}

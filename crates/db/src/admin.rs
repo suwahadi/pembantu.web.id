@@ -21,6 +21,7 @@ pub struct UserRow {
     pub roles: Vec<String>,
     pub created_at: DateTime<Utc>,
     pub last_login_at: Option<DateTime<Utc>>,
+    pub email_verified: bool,
 }
 
 impl UserRow {
@@ -47,6 +48,7 @@ pub struct UserFilter {
     pub role: Option<Role>,
     pub status: Option<UserStatus>,
     pub search: Option<String>,
+    pub email_verified: Option<bool>,
 }
 
 pub async fn list_users(
@@ -61,10 +63,12 @@ pub async fn list_users(
              AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)
              AND ($3::text IS NULL OR EXISTS (
                  SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-                 WHERE ur.user_id = u.id AND r.code = $3))"#,
+                 WHERE ur.user_id = u.id AND r.code = $3))
+             AND ($4::bool IS NULL OR (u.email_verified_at IS NOT NULL) = $4)"#,
         filter.status.map(UserStatus::code),
         search,
-        filter.role.map(Role::code)
+        filter.role.map(Role::code),
+        filter.email_verified
     )
     .fetch_one(pool)
     .await?;
@@ -72,19 +76,21 @@ pub async fn list_users(
         UserRow,
         r#"SELECT u.id, u.name, u.email::text AS "email!", u.phone, u.status,
                   COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS "roles!",
-                  u.created_at, u.last_login_at
+                  u.created_at, u.last_login_at, u.email_verified_at IS NOT NULL AS "email_verified!"
            FROM users u
            LEFT JOIN user_roles ur ON ur.user_id = u.id
            LEFT JOIN roles r ON r.id = ur.role_id
            WHERE ($1::text IS NULL OR u.status = $1)
              AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)
+             AND ($4::bool IS NULL OR (u.email_verified_at IS NOT NULL) = $4)
            GROUP BY u.id
            HAVING ($3::text IS NULL OR $3 = ANY(array_agg(r.code)))
            ORDER BY u.created_at DESC, u.id DESC
-           LIMIT $4 OFFSET $5"#,
+           LIMIT $5 OFFSET $6"#,
         filter.status.map(UserStatus::code),
         search,
         filter.role.map(Role::code),
+        filter.email_verified,
         request.limit(),
         request.offset()
     )
@@ -98,7 +104,7 @@ pub async fn find_user(pool: &PgPool, user_id: i64) -> Result<Option<UserRow>, D
         UserRow,
         r#"SELECT u.id, u.name, u.email::text AS "email!", u.phone, u.status,
                   COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS "roles!",
-                  u.created_at, u.last_login_at
+                  u.created_at, u.last_login_at, u.email_verified_at IS NOT NULL AS "email_verified!"
            FROM users u
            LEFT JOIN user_roles ur ON ur.user_id = u.id
            LEFT JOIN roles r ON r.id = ur.role_id
@@ -109,6 +115,37 @@ pub async fn find_user(pool: &PgPool, user_id: i64) -> Result<Option<UserRow>, D
     .fetch_optional(pool)
     .await?;
     Ok(row)
+}
+
+pub async fn mark_email_verified(
+    pool: &PgPool,
+    user_id: i64,
+    actor_id: i64,
+) -> Result<bool, DbError> {
+    let mut tx = pool.begin().await?;
+    let updated = sqlx::query_scalar!(
+        "UPDATE users SET email_verified_at = now() WHERE id = $1 AND email_verified_at IS NULL RETURNING id",
+        user_id
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if updated.is_some() {
+        audit::record(
+            &mut *tx,
+            AuditEntry {
+                action: "user.email_verified_by_admin",
+                entity_type: "user",
+                entity_id: user_id,
+                actor_user_id: Some(actor_id),
+                actor_role: Some(Role::Admin.code()),
+                before: None,
+                after: Some(json!({ "email_verified": true })),
+            },
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(updated.is_some())
 }
 
 pub async fn create_user(

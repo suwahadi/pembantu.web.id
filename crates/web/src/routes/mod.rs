@@ -145,6 +145,10 @@ fn page_routes() -> Router<AppState> {
             post(admin_settings::send_test_email),
         )
         .route(
+            "/admin/settings/email/preview/{kind}",
+            get(admin_settings::preview_email),
+        )
+        .route(
             "/admin/settings/{tab}",
             post(admin_settings::save).layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES * 3)),
         )
@@ -241,6 +245,10 @@ fn page_routes() -> Router<AppState> {
         .route(
             "/admin/users/{id}/edit",
             get(admin_users::edit).post(admin_users::update),
+        )
+        .route(
+            "/admin/users/{id}/verify-email",
+            post(admin_users::verify_email),
         )
         .route("/admin/orders", get(admin_orders::orders_index))
         .route("/admin/orders/{code}", get(admin_orders::order_show))

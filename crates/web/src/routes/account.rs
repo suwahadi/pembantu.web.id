@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use super::auth::hash_password;
 use super::seo::base_url;
-use crate::email::{AccountEmail, spawn_account_email};
+use crate::email::{AccountEmail, EmailKind, spawn_account_email};
 use crate::error::AppResult;
 use crate::extract::{AnyMember, ClientIp, Member, Viewer};
 use crate::session::{self, FlashKind};
@@ -27,12 +27,6 @@ const LINK_INVALID: &str = "Link verifikasi tidak valid atau sudah kedaluwarsa. 
 const VERIFICATION_SENT: &str = "Link verifikasi sudah dikirim ke email Anda dan berlaku 48 jam.";
 const ALREADY_VERIFIED: &str = "Email Anda sudah terverifikasi.";
 const EMAIL_UNAVAILABLE: &str = "Pengiriman email belum aktif. Silakan hubungi admin.";
-const RESET_SUBJECT: &str = "Atur ulang kata sandi Anda";
-const RESET_HEADLINE: &str = "Permintaan atur ulang kata sandi";
-const RESET_MESSAGE: &str = "Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda. Klik tombol di bawah dalam 60 menit. Abaikan email ini jika Anda tidak memintanya; kata sandi Anda tidak akan berubah.";
-const VERIFY_SUBJECT: &str = "Verifikasi alamat email Anda";
-const VERIFY_HEADLINE: &str = "Satu langkah lagi";
-const VERIFY_MESSAGE: &str = "Klik tombol di bawah untuk memverifikasi alamat email Anda. Verifikasi diperlukan sebelum membuat kontrak atau menawarkan tenaga kerja. Link berlaku 48 jam.";
 const HOME_PATH: &str = "/";
 const VERIFY_FIRST: &str =
     "Verifikasi email Anda terlebih dahulu. Klik link yang kami kirim atau tekan Kirim ulang link.";
@@ -221,28 +215,16 @@ async fn send_token_email(
 ) -> AppResult<()> {
     let token = account_token::issue();
     account_tokens::issue(&state.pool, recipient.user_id, purpose, &token.hash).await?;
-    let (path, subject, title, message) = match purpose {
-        TokenPurpose::PasswordReset => (
-            "reset-password",
-            RESET_SUBJECT,
-            RESET_HEADLINE,
-            RESET_MESSAGE,
-        ),
-        TokenPurpose::EmailVerification => (
-            "verify-email",
-            VERIFY_SUBJECT,
-            VERIFY_HEADLINE,
-            VERIFY_MESSAGE,
-        ),
+    let (path, kind) = match purpose {
+        TokenPurpose::PasswordReset => ("reset-password", EmailKind::PasswordReset),
+        TokenPurpose::EmailVerification => ("verify-email", EmailKind::Verification),
     };
     spawn_account_email(
         state,
         AccountEmail {
+            kind,
             to_email: recipient.email.clone(),
             to_name: recipient.name.clone(),
-            subject,
-            title,
-            message,
             action_url: format!("{base}/{path}/{}", token.raw),
         },
     );

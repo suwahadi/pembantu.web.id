@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", u.phone, u.status,\n                  COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\",\n                  u.created_at, u.last_login_at\n           FROM users u\n           LEFT JOIN user_roles ur ON ur.user_id = u.id\n           LEFT JOIN roles r ON r.id = ur.role_id\n           WHERE u.id = $1\n           GROUP BY u.id",
+  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", u.phone, u.status,\n                  COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\",\n                  u.created_at, u.last_login_at, u.email_verified_at IS NOT NULL AS \"email_verified!\"\n           FROM users u\n           LEFT JOIN user_roles ur ON ur.user_id = u.id\n           LEFT JOIN roles r ON r.id = ur.role_id\n           WHERE u.id = $1\n           GROUP BY u.id",
   "describe": {
     "columns": [
       {
@@ -80,6 +80,12 @@
             "name": "last_login_at"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "email_verified!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -95,8 +101,9 @@
       false,
       null,
       false,
-      true
+      true,
+      null
     ]
   },
-  "hash": "bd8a42418488e21b1af4e486af2d03174b1ae0c19d7fcea979229e60283f2895"
+  "hash": "377cf83fba5b523eafea300b36a37445b986aca70ea674b3a20b2520e9897335"
 }

@@ -16,6 +16,82 @@ const SKIP_RECIPIENT: &str = "dilewati: penerima tidak aktif atau notifikasi tid
 const TEST_SUBJECT: &str = "Email uji dari panel admin";
 const TEST_TITLE: &str = "Pengaturan email berhasil";
 const TEST_MESSAGE: &str = "Jika Anda menerima email ini, pengaturan Brevo di panel admin sudah benar dan email notifikasi siap dikirim.";
+const TEST_LINK: &str = "/admin/settings?tab=email";
+const RESET_SUBJECT: &str = "Atur ulang kata sandi Anda";
+const RESET_TITLE: &str = "Permintaan atur ulang kata sandi";
+const RESET_MESSAGE: &str = "Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda. Klik tombol di bawah dalam 60 menit untuk membuat kata sandi baru.";
+const VERIFY_SUBJECT: &str = "Verifikasi alamat email Anda";
+const VERIFY_TITLE: &str = "Satu langkah lagi";
+const VERIFY_MESSAGE: &str = "Klik tombol di bawah untuk memverifikasi alamat email Anda. Verifikasi diperlukan sebelum membuat kontrak atau menawarkan tenaga kerja. Link berlaku 48 jam.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmailKind {
+    Notification,
+    Verification,
+    PasswordReset,
+    Test,
+}
+
+impl EmailKind {
+    pub const ALL: [EmailKind; 4] = [
+        EmailKind::Verification,
+        EmailKind::PasswordReset,
+        EmailKind::Notification,
+        EmailKind::Test,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            EmailKind::Notification => "notification",
+            EmailKind::Verification => "verification",
+            EmailKind::PasswordReset => "password-reset",
+            EmailKind::Test => "test",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            EmailKind::Notification => "Notifikasi pesanan",
+            EmailKind::Verification => "Verifikasi email",
+            EmailKind::PasswordReset => "Atur ulang kata sandi",
+            EmailKind::Test => "Email uji",
+        }
+    }
+
+    fn action_label(self) -> &'static str {
+        match self {
+            EmailKind::Notification => "Lihat detail",
+            EmailKind::Verification => "Verifikasi email",
+            EmailKind::PasswordReset => "Atur ulang kata sandi",
+            EmailKind::Test => "Buka pengaturan email",
+        }
+    }
+
+    fn footer_reason(self, site_name: &str) -> String {
+        match self {
+            EmailKind::Notification => {
+                format!("Email ini dikirim otomatis karena ada pembaruan pada akun Anda di {site_name}.")
+            }
+            EmailKind::Verification => format!(
+                "Anda menerima email ini karena mendaftar di {site_name}. Abaikan jika Anda tidak merasa mendaftar."
+            ),
+            EmailKind::PasswordReset => "Abaikan email ini jika Anda tidak memintanya; kata sandi Anda tidak akan berubah. Jangan teruskan email ini ke siapa pun.".to_owned(),
+            EmailKind::Test => format!("Email uji ini dikirim dari panel admin {site_name}."),
+        }
+    }
+
+    fn account_copy(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            EmailKind::PasswordReset => (RESET_SUBJECT, RESET_TITLE, RESET_MESSAGE),
+            EmailKind::Verification => (VERIFY_SUBJECT, VERIFY_TITLE, VERIFY_MESSAGE),
+            EmailKind::Notification | EmailKind::Test => (TEST_SUBJECT, TEST_TITLE, TEST_MESSAGE),
+        }
+    }
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum EmailError {
@@ -38,10 +114,14 @@ struct NotificationEmail<'a> {
     title: &'a str,
     message: &'a str,
     action_url: Option<String>,
+    action_label: &'a str,
+    footer_reason: String,
     contact_email: Option<&'a str>,
 }
 
 struct Content<'a> {
+    kind: EmailKind,
+    subject: &'a str,
     title: &'a str,
     message: &'a str,
     action_url: Option<String>,
@@ -49,11 +129,9 @@ struct Content<'a> {
 
 #[derive(Debug, Clone)]
 pub struct AccountEmail {
+    pub kind: EmailKind,
     pub to_email: String,
     pub to_name: String,
-    pub subject: &'static str,
-    pub title: &'static str,
-    pub message: &'static str,
     pub action_url: String,
 }
 
@@ -89,19 +167,15 @@ pub async fn send_account_email(state: &AppState, email: &AccountEmail) -> Resul
     }
     let client = client(&settings)?;
     let site = state.site();
+    let (subject, title, message) = email.kind.account_copy();
     let content = Content {
-        title: email.title,
-        message: email.message,
+        kind: email.kind,
+        subject,
+        title,
+        message,
         action_url: Some(email.action_url.clone()),
     };
-    let message = compose(
-        &settings,
-        &site,
-        &email.to_email,
-        &email.to_name,
-        email.subject,
-        &content,
-    )?;
+    let message = compose(&settings, &site, &email.to_email, &email.to_name, &content)?;
     client.send(&message).await?;
     Ok(())
 }
@@ -110,7 +184,7 @@ pub fn spawn_account_email(state: &AppState, email: AccountEmail) {
     let state = state.clone();
     tokio::spawn(async move {
         if let Err(error) = send_account_email(&state, &email).await {
-            tracing::warn!(%error, subject = email.subject, "email akun gagal dikirim");
+            tracing::warn!(%error, kind = email.kind.code(), "email akun gagal dikirim");
         }
     });
 }
@@ -124,11 +198,13 @@ pub async fn send_test(state: &AppState, to_email: &str, to_name: &str) -> Resul
     let client = client(&settings)?;
     let site = state.site();
     let content = Content {
+        kind: EmailKind::Test,
+        subject: TEST_SUBJECT,
         title: TEST_TITLE,
         message: TEST_MESSAGE,
-        action_url: relative_link(&site, "/admin/settings?tab=email"),
+        action_url: relative_link(&site, TEST_LINK),
     };
-    let message = compose(&settings, &site, to_email, to_name, TEST_SUBJECT, &content)?;
+    let message = compose(&settings, &site, to_email, to_name, &content)?;
     client.send(&message).await?;
     Ok(())
 }
@@ -190,6 +266,8 @@ fn notification_message(
     let role = primary_role(&recipient.roles).unwrap_or(Role::Visitor);
     let view = describe(&recipient.notification, role);
     let content = Content {
+        kind: EmailKind::Notification,
+        subject: &view.title,
         title: &view.title,
         message: &view.message,
         action_url: view
@@ -197,14 +275,42 @@ fn notification_message(
             .as_deref()
             .and_then(|link| relative_link(site, link)),
     };
-    compose(
-        settings,
-        site,
-        &recipient.email,
-        &recipient.name,
-        &view.title,
-        &content,
-    )
+    compose(settings, site, &recipient.email, &recipient.name, &content)
+}
+
+fn render_html(
+    site: &SiteInfo,
+    to_name: &str,
+    content: &Content<'_>,
+) -> Result<String, EmailError> {
+    Ok(NotificationEmail {
+        subject: content.subject,
+        site_name: &site.name,
+        recipient_name: to_name,
+        title: content.title,
+        message: content.message,
+        action_url: content.action_url.clone(),
+        action_label: content.kind.action_label(),
+        footer_reason: content.kind.footer_reason(&site.name),
+        contact_email: site.contact.email.as_deref(),
+    }
+    .render()?)
+}
+
+fn render_text(site: &SiteInfo, to_name: &str, content: &Content<'_>) -> String {
+    let mut text = format!(
+        "Halo {to_name},\n\n{}\n\n{}",
+        content.title, content.message
+    );
+    if let Some(url) = &content.action_url {
+        text.push_str(&format!("\n\n{}: {url}", content.kind.action_label()));
+    }
+    text.push_str(&format!(
+        "\n\n{}\n\n{}",
+        content.kind.footer_reason(&site.name),
+        site.name
+    ));
+    text
 }
 
 fn compose(
@@ -212,32 +318,15 @@ fn compose(
     site: &SiteInfo,
     to_email: &str,
     to_name: &str,
-    subject: &str,
     content: &Content<'_>,
 ) -> Result<EmailMessage, EmailError> {
     let sender_address = settings
         .sender_address
         .clone()
         .ok_or(EmailError::NotConfigured)?;
-    let action_url = content.action_url.clone();
-    let html = NotificationEmail {
-        subject,
-        site_name: &site.name,
-        recipient_name: to_name,
-        title: content.title,
-        message: content.message,
-        action_url: action_url.clone(),
-        contact_email: site.contact.email.as_deref(),
-    }
-    .render()?;
-    let mut text = format!(
-        "Halo {to_name},\n\n{}\n\n{}",
-        content.title, content.message
-    );
-    if let Some(url) = action_url {
-        text.push_str(&format!("\n\nBuka: {url}"));
-    }
-    text.push_str(&format!("\n\n{}", site.name));
+    let html = render_html(site, to_name, content)?;
+    let text = render_text(site, to_name, content);
+    let subject = content.subject;
     Ok(EmailMessage {
         sender: Mailbox {
             email: sender_address,
@@ -259,6 +348,62 @@ fn retry_delay(attempts: i32) -> i32 {
     BASE_RETRY_SECONDS
         .saturating_mul(2_i32.saturating_pow(exponent))
         .min(MAX_RETRY_SECONDS)
+}
+
+const PREVIEW_RECIPIENT: &str = "Budi Santoso";
+const PREVIEW_NOTIFICATION_KIND: &str = "payment_settled";
+const PREVIEW_ORDER_CODE: &str = "PBT-241129-K7Q2";
+const PREVIEW_TOKEN: &str = "contoh-token";
+
+pub fn preview(state: &AppState, kind: EmailKind) -> Result<String, EmailError> {
+    let site = state.site();
+    let preview_link = |path: String| Some(site.absolute_url(&path));
+    match kind {
+        EmailKind::Notification => {
+            let row = db::notifications::NotificationRow {
+                id: String::new(),
+                kind: PREVIEW_NOTIFICATION_KIND.to_owned(),
+                data: serde_json::json!({ "order_code": PREVIEW_ORDER_CODE }),
+                read_at: None,
+                created_at: chrono::Utc::now(),
+            };
+            let view = describe(&row, Role::Visitor);
+            let content = Content {
+                kind,
+                subject: &view.title,
+                title: &view.title,
+                message: &view.message,
+                action_url: view.link.clone().and_then(preview_link),
+            };
+            render_html(&site, PREVIEW_RECIPIENT, &content)
+        }
+        EmailKind::Test => {
+            let content = Content {
+                kind,
+                subject: TEST_SUBJECT,
+                title: TEST_TITLE,
+                message: TEST_MESSAGE,
+                action_url: preview_link(TEST_LINK.to_owned()),
+            };
+            render_html(&site, PREVIEW_RECIPIENT, &content)
+        }
+        EmailKind::Verification | EmailKind::PasswordReset => {
+            let (subject, title, message) = kind.account_copy();
+            let route = if kind == EmailKind::Verification {
+                "verify-email"
+            } else {
+                "reset-password"
+            };
+            let content = Content {
+                kind,
+                subject,
+                title,
+                message,
+                action_url: preview_link(format!("/{route}/{PREVIEW_TOKEN}")),
+            };
+            render_html(&site, PREVIEW_RECIPIENT, &content)
+        }
+    }
 }
 
 #[cfg(test)]
