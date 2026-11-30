@@ -5,7 +5,6 @@ use axum::response::{IntoResponse, Response};
 use db::transfers::{self, Kind, Proof, TransferRow};
 use domain::dispute::validate_transfer;
 use domain::status::{PayoutStatus, RefundStatus};
-use domain::upload::validate_document;
 use serde::Deserialize;
 
 use super::flash_result;
@@ -15,6 +14,7 @@ use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::storage::PROOF_DIR;
+use crate::uploads;
 use crate::views::{PageContext, render};
 
 const REFUNDS_PATH: &str = "/admin/refunds";
@@ -227,8 +227,8 @@ async fn pay(
     let Some(bytes) = proof else {
         return Ok(StatusPage::bad_request().into_response());
     };
-    let kind_of_file = match validate_document(bytes) {
-        Ok(kind_of_file) => kind_of_file,
+    let document = match uploads::document(bytes).await {
+        Ok(document) => document,
         Err(error) => {
             session::flash(member.session(), FlashKind::Error, error.to_string()).await?;
             return Ok(axum::response::Redirect::to(back(kind)).into_response());
@@ -236,7 +236,7 @@ async fn pay(
     };
     let path = state
         .storage
-        .save_image(PROOF_DIR, kind_of_file, bytes)
+        .save_upload(PROOF_DIR, &document)
         .await
         .map_err(AppError::Storage)?;
     let proof = Proof {

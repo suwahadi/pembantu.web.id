@@ -34,6 +34,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot
 WORKDIR /app
 COPY --from=builder /app/target/release/pembantu /app/pembantu
 COPY static/vendor /app/static/vendor
+COPY static/js /app/static/js
 COPY --from=assets /app/static/dist /app/static/dist
 # Folder upload dimiliki user nonroot agar volume yang dipasang di sini bisa ditulis aplikasi.
 COPY --from=assets --chown=nonroot:nonroot /app/storage /app/storage

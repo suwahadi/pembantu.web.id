@@ -63,7 +63,7 @@
         <textarea id="note" name="note" rows="4" class="field-input{% call forms::invalid_class(errors, "note") %}{% endcall %}">{{ form.note }}</textarea>
         {% call forms::field_error(errors, "note") %}{% endcall %}
       </div>
-      <button type="submit" class="btn-primary w-full" x-on:click="if (!confirm('Simpan keputusan ini? Keputusan tidak dapat diubah.')) $event.preventDefault()">Simpan Keputusan</button>
+      <button type="submit" class="btn-primary w-full" data-confirm-title="Simpan keputusan?" data-confirm="Keputusan dispute tidak dapat diubah dan langsung menggerakkan dana escrow." data-confirm-label="Ya, simpan keputusan" data-confirm-tone="primary">Simpan Keputusan</button>
     </form>
     {% endif %}
   </aside>

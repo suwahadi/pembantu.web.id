@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use db::payments::{self, PaymentUpdate, UpdateError, UpdateSource};
-use domain::status::PaymentStatus;
-use midtrans::MidtransError;
+use db::payments::{self, UpdateSource};
 
+use crate::payment_sync::{SyncError, sync_from_gateway};
 use crate::state::AppState;
+use crate::storage_sweep::{ORPHAN_GRACE, sweep_orphans};
 
 const JOB_LOCK_KEY: i64 = 7_101_001;
 const LEDGER_ALERT_KIND: &str = "ledger_mismatch";
@@ -15,15 +15,15 @@ pub enum JobError {
     #[error(transparent)]
     Db(#[from] db::DbError),
     #[error(transparent)]
-    Midtrans(#[from] MidtransError),
-    #[error(transparent)]
-    Update(#[from] UpdateError),
+    Sync(#[from] SyncError),
 }
 
 const EMAIL_INTERVAL: Duration = Duration::from_secs(30);
+const ORPHAN_SWEEP_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
 pub fn spawn(state: AppState) {
     spawn_email_worker(state.clone());
+    spawn_orphan_sweeper(state.clone());
     let interval = state.config.business.job_interval;
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(interval.max(Duration::from_secs(1)));
@@ -45,6 +45,20 @@ fn spawn_email_worker(state: AppState) {
                 Ok(0) => {}
                 Ok(sent) => tracing::info!(sent, "email notifikasi terkirim"),
                 Err(error) => tracing::error!(%error, "pengiriman email notifikasi gagal"),
+            }
+        }
+    });
+}
+
+fn spawn_orphan_sweeper(state: AppState) {
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(ORPHAN_SWEEP_INTERVAL);
+        loop {
+            ticker.tick().await;
+            match sweep_orphans(&state, ORPHAN_GRACE).await {
+                Ok(0) => {}
+                Ok(removed) => tracing::info!(removed, "pembersihan file yatim selesai"),
+                Err(error) => tracing::error!(%error, "pembersihan file yatim gagal"),
             }
         }
     });
@@ -126,22 +140,9 @@ async fn reconcile_pending(state: &AppState) {
 }
 
 pub async fn reconcile_one(state: &AppState, midtrans_order_id: &str) -> Result<bool, JobError> {
-    let status = match state.midtrans().status(midtrans_order_id).await {
-        Ok(status) => status,
-        Err(error) if error.is_not_found() => return Ok(false),
-        Err(error) => return Err(error.into()),
-    };
-    let Some(next) = status.status.filter(|next| *next != PaymentStatus::Pending) else {
-        return Ok(false);
-    };
-    let update = PaymentUpdate {
-        midtrans_order_id,
-        status: next,
-        amount: status.gross_amount,
-        transaction_id: status.transaction_id.as_deref(),
-        payload: &status.raw,
-        source: UpdateSource::Reconciliation,
-    };
-    payments::apply_update(&state.pool, update).await?;
-    Ok(true)
+    match sync_from_gateway(state, midtrans_order_id, UpdateSource::Reconciliation, None).await {
+        Ok(outcome) => Ok(outcome.is_some()),
+        Err(SyncError::NotFound) => Ok(false),
+        Err(error) => Err(error.into()),
+    }
 }

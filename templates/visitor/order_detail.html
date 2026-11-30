@@ -13,7 +13,7 @@
   <span>Agency sudah menyetujui kontrak. Selesaikan pembayaran agar pekerjaan dapat dimulai.</span>
   <div class="flex gap-2">
     <a href="/pembayaran/{{ order.code }}" class="btn-primary">Bayar Sekarang</a>
-    <form method="post" action="/pesanan/{{ order.code }}/cancel" x-data x-on:submit="if (!confirm('Batalkan pesanan ini?')) $event.preventDefault()">
+    <form method="post" action="/pesanan/{{ order.code }}/cancel" data-confirm-title="Batalkan pesanan?" data-confirm="Pesanan dan tagihan yang belum dibayar akan dibatalkan." data-confirm-label="Ya, batalkan">
       <button type="submit" class="btn-secondary">Batalkan</button>
     </form>
   </div>
@@ -22,7 +22,7 @@
 {% if order.is_status("completed_by_agency") %}
 <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-25 px-5 py-4 text-sm text-brand-700">
   <span>Agency menandai pekerjaan selesai. Konfirmasi jika sudah sesuai, atau ajukan dispute jika ada masalah.</span>
-  <form method="post" action="/pesanan/{{ order.code }}/confirm"><button type="submit" class="btn-primary">Konfirmasi Selesai</button></form>
+  <form method="post" action="/pesanan/{{ order.code }}/confirm" data-confirm-title="Konfirmasi pekerjaan selesai?" data-confirm="Setelah dikonfirmasi, dana diteruskan ke agency begitu masa sanggah berakhir." data-confirm-label="Ya, konfirmasi" data-confirm-tone="primary"><button type="submit" class="btn-primary">Konfirmasi Selesai</button></form>
 </div>
 {% endif %}
 {% if can_dispute %}

@@ -9,7 +9,6 @@ use db::locations::{self, LocationOption};
 use db::workers::{self, AgencyWorkerRow, EditableWorker};
 use domain::agency::AgencyProfileInput;
 use domain::money::MoneyIdr;
-use domain::upload::validate_photo;
 use domain::validation::FieldErrors;
 use domain::verification::VerificationStatus;
 use domain::worker::{AreaRowInput, PricingRowInput, PricingType, WorkerInput, WorkerOptions};
@@ -21,6 +20,7 @@ use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::storage::WORKER_PHOTO_DIR;
+use crate::uploads::{self, Upload};
 use crate::views::{PageContext, render, today_in_jakarta};
 
 const PRICING_COLUMNS: [&str; 6] = [
@@ -594,19 +594,13 @@ async fn render_form(
     })
 }
 
-type Prepared<'a> = Result<
-    (
-        domain::worker::WorkerDraft,
-        Option<(domain::upload::ImageKind, &'a [u8])>,
-    ),
-    FieldErrors,
->;
+type Prepared = Result<(domain::worker::WorkerDraft, Option<Upload>), FieldErrors>;
 
-async fn prepare<'a>(
+async fn prepare(
     state: &AppState,
     form: &WorkerFormState,
-    photo: Option<&'a [u8]>,
-) -> AppResult<Prepared<'a>> {
+    photo: Option<&[u8]>,
+) -> AppResult<Prepared> {
     let categories = catalog::active_categories(&state.pool).await?;
     let category_ids: Vec<i64> = categories.iter().map(|category| category.id).collect();
     let selected_category = form.category_id.trim().parse::<i64>().ok();
@@ -624,7 +618,10 @@ async fn prepare<'a>(
         location_ids: &location_ids,
     };
     let validated = form.to_input().validate(options);
-    let checked_photo = photo.map(|bytes| validate_photo(bytes).map(|kind| (kind, bytes)));
+    let checked_photo = match photo {
+        Some(bytes) => Some(uploads::photo(bytes).await),
+        None => None,
+    };
     Ok(match (validated, checked_photo) {
         (Ok(draft), None) => Ok((draft, None)),
         (Ok(draft), Some(Ok(photo))) => Ok((draft, Some(photo))),
@@ -642,16 +639,13 @@ async fn prepare<'a>(
     })
 }
 
-async fn store_photo(
-    state: &AppState,
-    photo: Option<(domain::upload::ImageKind, &[u8])>,
-) -> AppResult<Option<String>> {
-    let Some((kind, bytes)) = photo else {
+async fn store_photo(state: &AppState, photo: Option<Upload>) -> AppResult<Option<String>> {
+    let Some(photo) = photo else {
         return Ok(None);
     };
     let path = state
         .storage
-        .save_image(WORKER_PHOTO_DIR, kind, bytes)
+        .save_upload(WORKER_PHOTO_DIR, &photo)
         .await
         .map_err(AppError::Storage)?;
     Ok(Some(path))

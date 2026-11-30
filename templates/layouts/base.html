@@ -16,9 +16,11 @@
   {% if let Some(favicon) = ctx.site.favicon %}<link rel="icon" href="/media/{{ favicon }}">{% endif %}
   <link rel="stylesheet" href="/static/dist/app.css?v={{ ctx.asset_version }}">
   <script src="/static/vendor/htmx.min.js?v={{ ctx.asset_version }}" defer></script>
+  <script src="/static/js/confirm.js?v={{ ctx.asset_version }}" defer></script>
   <script src="/static/vendor/alpine.min.js?v={{ ctx.asset_version }}" defer></script>
 </head>
 <body hx-boost="true" class="min-h-screen">
   {% block body %}{% endblock %}
+  {% include "partials/confirm_dialog.html" %}
 </body>
 </html>

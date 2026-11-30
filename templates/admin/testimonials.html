@@ -18,7 +18,7 @@
         <td class="px-5 py-3"><span class="badge {% if item.is_published %}bg-success-50 text-success-700{% else %}bg-gray-100 text-gray-600{% endif %}">{% if item.is_published %}Tayang{% else %}Draf{% endif %}</span>{% if item.is_featured %} <span class="badge bg-tape-yellow/60 text-ink">pilihan</span>{% endif %}</td>
         <td class="whitespace-nowrap px-5 py-3 text-right">
           <a href="/admin/testimonials/{{ item.id }}" class="font-semibold text-brand-600 hover:underline">Ubah</a>
-          <form method="post" action="/admin/testimonials/{{ item.id }}/delete" class="ml-3 inline" x-data x-on:submit="if (!confirm('Hapus testimoni ini?')) $event.preventDefault()"><button type="submit" class="font-semibold text-error-600 hover:underline">Hapus</button></form>
+          <form method="post" action="/admin/testimonials/{{ item.id }}/delete" class="ml-3 inline" data-confirm-title="Hapus testimoni?" data-confirm="Testimoni beserta fotonya dihapus permanen dari server." data-confirm-label="Ya, hapus"><button type="submit" class="font-semibold text-error-600 hover:underline">Hapus</button></form>
         </td>
       </tr>
       {% endfor %}

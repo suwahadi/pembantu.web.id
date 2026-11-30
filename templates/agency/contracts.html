@@ -17,7 +17,7 @@
       <div class="text-right">
         <p class="text-xl font-semibold text-gray-900">{{ contract.total() }}</p>
         <div class="mt-3 flex justify-end gap-2">
-          <form method="post" action="/agency/contracts/{{ contract.contract_no }}/sign"><button type="submit" class="btn bg-success-600 px-3 py-1.5 text-white hover:bg-success-700">Setujui</button></form>
+          <form method="post" action="/agency/contracts/{{ contract.contract_no }}/sign" data-confirm-title="Setujui kontrak?" data-confirm="Pesanan dibuat dan pengunjung diminta membayar. Kontrak yang disetujui tidak bisa ditolak lagi." data-confirm-label="Ya, setujui" data-confirm-tone="primary"><button type="submit" class="btn bg-success-600 px-3 py-1.5 text-white hover:bg-success-700">Setujui</button></form>
           <button type="button" class="btn border border-error-500 px-3 py-1.5 text-error-600 hover:bg-error-50" x-on:click="rejecting = !rejecting">Tolak</button>
         </div>
       </div>
@@ -26,7 +26,7 @@
       <div><p class="text-gray-500">Alamat</p><p class="whitespace-pre-line text-gray-900">{{ contract.location_address }}</p></div>
       <div><p class="text-gray-500">Lingkup pekerjaan</p><p class="whitespace-pre-line text-gray-900">{{ contract.scope_of_work }}</p></div>
     </div>
-    <form method="post" action="/agency/contracts/{{ contract.contract_no }}/reject" x-show="rejecting" x-cloak class="mt-4 flex flex-col gap-2 sm:flex-row">
+    <form method="post" action="/agency/contracts/{{ contract.contract_no }}/reject" data-confirm-title="Tolak kontrak?" data-confirm="Kontrak ditutup dan pengunjung diberi tahu alasan penolakan." data-confirm-label="Ya, tolak" x-show="rejecting" x-cloak class="mt-4 flex flex-col gap-2 sm:flex-row">
       <input name="reason" required minlength="5" placeholder="Alasan penolakan" class="field-input">
       <button type="submit" class="btn bg-error-600 text-white hover:bg-error-700">Kirim Penolakan</button>
     </form>
