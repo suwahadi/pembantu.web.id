@@ -4,6 +4,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use db::account_tokens::TokenRecipient;
+use db::audit::{self, AuditEntry};
 use db::users::{self, UniqueFieldError};
 use domain::account::RegistrationInput;
 use domain::password::{self, Verification};
@@ -23,6 +24,11 @@ const THROTTLED: &str = "Terlalu banyak percobaan masuk. Silakan coba lagi dalam
 const REGISTER_THROTTLED: &str =
     "Terlalu banyak pendaftaran dari jaringan Anda. Silakan coba lagi nanti.";
 const NEW_ACCOUNT_AUTH_VERSION: i32 = 1;
+const LOGIN_ACTION: &str = "user.login";
+const LOGIN_FAILED_ACTION: &str = "user.login_failed";
+const WRONG_PASSWORD_REASON: &str = "kata sandi salah";
+const INACTIVE_REASON: &str = "akun nonaktif";
+const USER_ENTITY: &str = "user";
 const WELCOME: &str = "Akun berhasil dibuat. Selamat datang di Pembantu.web.id!";
 
 #[derive(Debug, Default, Deserialize)]
@@ -104,12 +110,29 @@ pub async fn login(
         |c| c.password_hash.clone(),
     );
     let verification = verify_password(form.password.clone(), stored_hash).await?;
-    let (Some(credentials), Verification::Valid { needs_rehash }) = (credentials, verification)
-    else {
+    let Some(credentials) = credentials else {
         state.limiters.login.record(&key);
         return login_failed(&viewer, &form, INVALID_CREDENTIALS).await;
     };
+    let Verification::Valid { needs_rehash } = verification else {
+        state.limiters.login.record(&key);
+        audit_login(
+            &state,
+            credentials.user_id,
+            LOGIN_FAILED_ACTION,
+            &ip,
+            Some(WRONG_PASSWORD_REASON),
+        );
+        return login_failed(&viewer, &form, INVALID_CREDENTIALS).await;
+    };
     if !credentials.is_active {
+        audit_login(
+            &state,
+            credentials.user_id,
+            LOGIN_FAILED_ACTION,
+            &ip,
+            Some(INACTIVE_REASON),
+        );
         return login_failed(&viewer, &form, INACTIVE_ACCOUNT).await;
     }
     state.limiters.login.reset(&key);
@@ -118,6 +141,7 @@ pub async fn login(
         users::rehash_password(&state.pool, credentials.user_id, &upgraded).await?;
     }
     users::record_login(&state.pool, credentials.user_id).await?;
+    audit_login(&state, credentials.user_id, LOGIN_ACTION, &ip, None);
     session::log_in(
         viewer.session(),
         credentials.user_id,
@@ -128,6 +152,31 @@ pub async fn login(
     .await?;
     let destination = post_login_destination(&state, &viewer, credentials.user_id).await?;
     Ok(Redirect::to(&destination).into_response())
+}
+
+fn audit_login(
+    state: &AppState,
+    user_id: i64,
+    action: &'static str,
+    ip: &str,
+    reason: Option<&'static str>,
+) {
+    let pool = state.pool.clone();
+    let after = serde_json::json!({ "ip": ip, "reason": reason });
+    tokio::spawn(async move {
+        let entry = AuditEntry {
+            action,
+            entity_type: USER_ENTITY,
+            entity_id: user_id,
+            actor_user_id: Some(user_id),
+            actor_role: None,
+            before: None,
+            after: Some(after),
+        };
+        if let Err(error) = audit::record(&pool, entry).await {
+            tracing::warn!(%error, action, "gagal mencatat audit login");
+        }
+    });
 }
 
 async fn login_failed(

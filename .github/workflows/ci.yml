@@ -41,3 +41,15 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
+
+  audit:
+    # Pemindaian dependensi terhadap basis data RustSec (D51). Peringatan "unmaintained" tidak menggagalkan job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Audit dependensi
+        run: cargo audit
