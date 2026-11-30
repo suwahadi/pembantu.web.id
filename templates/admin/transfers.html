@@ -1,5 +1,8 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
+<div class="mb-4 flex justify-end">
+  <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
+</div>
 <div class="mb-6 flex flex-wrap gap-2">
   <a href="?status=" class="rounded-full px-4 py-1.5 text-sm font-medium {% if current.is_empty() %}bg-brand-500 text-white{% else %}bg-white text-gray-600 ring-1 ring-gray-200{% endif %}">Semua</a>
   {% for tab in tabs %}

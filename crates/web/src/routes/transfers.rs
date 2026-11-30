@@ -8,9 +8,11 @@ use domain::status::{PayoutStatus, RefundStatus};
 use serde::Deserialize;
 
 use super::flash_result;
+use crate::csv_export::{self, Cell, Csv};
 use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
 use crate::multipart::MultipartForm;
+use crate::pager::page_url;
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::storage::PROOF_DIR;
@@ -19,6 +21,8 @@ use crate::views::{PageContext, render};
 
 const REFUNDS_PATH: &str = "/admin/refunds";
 const PAYOUTS_PATH: &str = "/admin/payouts";
+const REFUNDS_EXPORT_PATH: &str = "/admin/refunds/export.csv";
+const PAYOUTS_EXPORT_PATH: &str = "/admin/payouts/export.csv";
 const REASON_MIN: usize = 5;
 
 #[derive(Debug, Default, Deserialize)]
@@ -48,6 +52,7 @@ struct TransfersPage {
     current: String,
     base: &'static str,
     is_refund: bool,
+    export_url: String,
 }
 
 impl TransfersPage {
@@ -81,6 +86,7 @@ pub async fn refunds(
             .unwrap_or_default(),
         base: REFUNDS_PATH,
         is_refund: true,
+        export_url: page_url(REFUNDS_EXPORT_PATH, &[("status", query.status.as_str())], 1),
     };
     Ok(render(&page)?.into_response())
 }
@@ -106,8 +112,65 @@ pub async fn payouts(
             .unwrap_or_default(),
         base: PAYOUTS_PATH,
         is_refund: false,
+        export_url: page_url(PAYOUTS_EXPORT_PATH, &[("status", query.status.as_str())], 1),
     };
     Ok(render(&page)?.into_response())
+}
+
+pub async fn refunds_export(
+    State(state): State<AppState>,
+    member: Member<AdminOnly>,
+    Query(query): Query<StatusQuery>,
+) -> AppResult<Response> {
+    let status = query.status.parse::<RefundStatus>().ok();
+    let rows = transfers::list_refunds(&state.pool, status).await?;
+    let csv = transfer_csv(&rows, "Pengunjung", transfers::refund_status_label);
+    let filters = serde_json::json!({ "status": query.status });
+    csv_export::download(&state, &member, "refunds", filters, csv).await
+}
+
+pub async fn payouts_export(
+    State(state): State<AppState>,
+    member: Member<AdminOnly>,
+    Query(query): Query<StatusQuery>,
+) -> AppResult<Response> {
+    let status = query.status.parse::<PayoutStatus>().ok();
+    let rows = transfers::list_payouts(&state.pool, status).await?;
+    let csv = transfer_csv(&rows, "Agency", transfers::payout_status_label);
+    let filters = serde_json::json!({ "status": query.status });
+    csv_export::download(&state, &member, "payouts", filters, csv).await
+}
+
+fn transfer_csv(rows: &[TransferRow], payee: &str, label: fn(&str) -> &'static str) -> Csv {
+    let mut csv = Csv::new(&[
+        "Kode order",
+        payee,
+        "Status",
+        "Nominal (Rp)",
+        "Bank",
+        "Nomor rekening",
+        "Atas nama",
+        "Referensi transfer",
+        "Catatan",
+        "Dibayar",
+        "Dibuat",
+    ]);
+    for row in rows {
+        csv.push(&[
+            Cell::text(&row.order_code),
+            Cell::text(&row.payee_name),
+            Cell::text(label(&row.status)),
+            Cell::Number(row.amount_idr),
+            Cell::optional(row.bank_name.clone()),
+            Cell::optional(row.account_no.clone()),
+            Cell::optional(row.account_name.clone()),
+            Cell::optional(row.transfer_ref.clone()),
+            Cell::optional(row.note.clone()),
+            Cell::optional_time(row.paid_at),
+            Cell::time(row.created_at),
+        ]);
+    }
+    csv
 }
 
 pub async fn process_refund(

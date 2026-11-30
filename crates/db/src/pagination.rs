@@ -1,13 +1,25 @@
 pub const ADMIN_PAGE_SIZE: i64 = 50;
+pub const EXPORT_LIMIT: i64 = 50_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PageRequest {
     page: i64,
+    size: i64,
 }
 
 impl PageRequest {
     pub fn new(page: i64) -> Self {
-        Self { page: page.max(1) }
+        Self {
+            page: page.max(1),
+            size: ADMIN_PAGE_SIZE,
+        }
+    }
+
+    pub fn export() -> Self {
+        Self {
+            page: 1,
+            size: EXPORT_LIMIT,
+        }
     }
 
     pub fn page(self) -> i64 {
@@ -15,11 +27,11 @@ impl PageRequest {
     }
 
     pub fn limit(self) -> i64 {
-        ADMIN_PAGE_SIZE
+        self.size
     }
 
     pub fn offset(self) -> i64 {
-        (self.page - 1).saturating_mul(ADMIN_PAGE_SIZE)
+        (self.page - 1).saturating_mul(self.size)
     }
 }
 

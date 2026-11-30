@@ -239,6 +239,12 @@ Uji pemulihan ke VPS atau database terpisah minimal sebulan sekali.
 
 Job yang sama (setiap 6 jam) menghapus token reset kata sandi dan verifikasi email yang sudah dipakai atau kedaluwarsa lebih dari 7 hari, serta catatan antrean email yang selesai lebih dari 30 hari. Isi notifikasi di lonceng tidak ikut dihapus. Statistik antrean di tab Email menghitung 30 hari terakhir.
 
+### Ekspor dan audit
+
+Halaman Order, Pembayaran, Wallet Ledger, Audit Log, Antrean Refund, dan Antrean Payout memiliki tombol **Unduh CSV** yang mengikuti filter aktif (maksimal 50.000 baris per unduhan). Setiap unduhan dan setiap login (berhasil maupun gagal, untuk email terdaftar) tercatat di Audit Log beserta alamat IP.
+
+CI menjalankan `cargo audit` untuk memeriksa kerentanan dependensi. Per 30 November 2026 tidak ada kerentanan; ada dua peringatan pustaka tidak lagi dipelihara (`chrono`, `basic-toml`) yang belum memiliki pengganti resmi.
+
 ### Pemantauan
 
 | Yang dipantau | Cara |

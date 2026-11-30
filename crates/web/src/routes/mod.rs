@@ -263,8 +263,13 @@ fn page_routes() -> Router<AppState> {
             post(admin_users::verify_email),
         )
         .route("/admin/orders", get(admin_orders::orders_index))
+        .route("/admin/orders/export.csv", get(admin_orders::orders_export))
         .route("/admin/orders/{code}", get(admin_orders::order_show))
         .route("/admin/payments", get(admin_orders::payments_index))
+        .route(
+            "/admin/payments/export.csv",
+            get(admin_orders::payments_export),
+        )
         .route("/admin/payments/{code}", get(admin_orders::payment_show))
         .route(
             "/admin/payments/{code}/check",
@@ -272,7 +277,15 @@ fn page_routes() -> Router<AppState> {
         )
         .route("/admin/escrow", get(admin_orders::escrow_index))
         .route("/admin/wallet-ledger", get(admin_reports::ledger))
+        .route(
+            "/admin/wallet-ledger/export.csv",
+            get(admin_reports::ledger_export),
+        )
         .route("/admin/audit-logs", get(admin_reports::audit))
+        .route(
+            "/admin/audit-logs/export.csv",
+            get(admin_reports::audit_export),
+        )
         .route("/admin/disputes", get(disputes::index))
         .route("/admin/disputes/{id}", get(disputes::show))
         .route(
@@ -281,6 +294,7 @@ fn page_routes() -> Router<AppState> {
         )
         .route("/admin/disputes/{id}/decide", post(disputes::decide))
         .route("/admin/refunds", get(transfers::refunds))
+        .route("/admin/refunds/export.csv", get(transfers::refunds_export))
         .route(
             "/admin/refunds/{id}/process",
             post(transfers::process_refund),
@@ -291,6 +305,7 @@ fn page_routes() -> Router<AppState> {
         )
         .route("/admin/refunds/{id}/cancel", post(transfers::cancel_refund))
         .route("/admin/payouts", get(transfers::payouts))
+        .route("/admin/payouts/export.csv", get(transfers::payouts_export))
         .route(
             "/admin/payouts/{id}/process",
             post(transfers::process_payout),

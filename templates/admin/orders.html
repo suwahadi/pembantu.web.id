@@ -1,5 +1,8 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
+<div class="mb-4 flex justify-end">
+  <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
+</div>
 <div class="mb-6 grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
   {% for count in counts %}
   <a href="?status={{ count.status }}" class="card p-4 hover:shadow-theme-md"><p class="text-xs text-gray-500">{{ count.label() }}</p><p class="mt-1 text-2xl font-semibold text-gray-900">{{ count.count }}</p></a>

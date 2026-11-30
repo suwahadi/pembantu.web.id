@@ -669,6 +669,9 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D46 | Notifikasi tugas admin | Admin diberi tahu saat ada agency, tenaga kerja, atau rekening bank baru yang menunggu verifikasi, saat refund hasil dispute siap ditransfer, dan saat payout agency masuk antrean transfer. Halaman katalog email di panel mendaftar semua email per penerima |
 | D47 | Isi email lebih rinci | Dispute diputuskan menyebut hasil dan nominal refund atau payout, dispute dibuka menyertakan cuplikan keluhan, dana ditransfer menyebut jenis transfer, dan konfirmasi otomatis menyebut kapan dana diteruskan |
 | D48 | Switch per jenis email | Tab Email di pengaturan memiliki switch on/off untuk setiap jenis email notifikasi, berlaku untuk semua penerimanya. Jenis yang dimatikan tidak dikirim lewat email, tetapi notifikasi lonceng di panel tetap muncul. Switch global tetap mematikan semua email notifikasi. Email verifikasi dan reset kata sandi selalu aktif dan tidak bisa dimatikan. Perubahan tercatat di audit log |
+| D49 | Keamanan akun admin | Tidak memakai verifikasi dua langkah dan tidak mengirim email peringatan login. Setiap login berhasil dan gagal (untuk email yang terdaftar) dicatat di audit log beserta alamat IP |
+| D50 | Ekspor CSV | Panel admin menyediakan unduhan CSV untuk wallet ledger, order, pembayaran, refund, payout, dan audit log sesuai filter yang aktif. Setiap unduhan tercatat di audit log. Nilai yang diawali karakter rumus spreadsheet diberi awalan petik agar aman dibuka di Excel |
+| D51 | Pemindaian dependensi | CI menjalankan cargo audit untuk mendeteksi dependensi dengan kerentanan keamanan yang sudah diumumkan |
 
 ### 16.2. Pertanyaan terbuka
 

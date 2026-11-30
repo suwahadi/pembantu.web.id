@@ -15,7 +15,10 @@ use serde::Deserialize;
 use super::orders::{jakarta_text, timeline};
 use crate::error::{AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
-use crate::pager::{Pager, page_request};
+use db::pagination::PageRequest;
+
+use crate::csv_export::{self, Cell, Csv};
+use crate::pager::{Pager, page_request, page_url};
 use crate::session::{self, FlashKind};
 use crate::state::AppState;
 use crate::views::{PageContext, render};
@@ -36,6 +39,7 @@ struct OrdersPage {
     ctx: PageContext,
     orders: Vec<AdminOrderRow>,
     pager: Pager,
+    export_url: String,
     counts: Vec<StatusCount>,
     statuses: &'static [OrderStatus],
     current: String,
@@ -61,6 +65,7 @@ struct PaymentsPage {
     ctx: PageContext,
     payments: Vec<PaymentRow>,
     pager: Pager,
+    export_url: String,
     statuses: &'static [PaymentStatus],
     current: String,
 }
@@ -103,15 +108,14 @@ pub async fn orders_index(
     let status = query.status.parse::<OrderStatus>().ok();
     let search = Some(query.q.trim()).filter(|value| !value.is_empty());
     let orders = admin::list_orders(&state.pool, status, search, page_request(&query.page)).await?;
-    let pager = Pager::new(
-        &orders,
-        "/admin/orders",
-        &[("status", &query.status), ("q", &query.q)],
-    );
+    let filters = [("status", query.status.as_str()), ("q", query.q.as_str())];
+    let pager = Pager::new(&orders, "/admin/orders", &filters);
+    let export_url = page_url(ORDERS_EXPORT_PATH, &filters, 1);
     let page = OrdersPage {
         ctx: member.page("Order").await?,
         orders: orders.items,
         pager,
+        export_url,
         counts: admin::order_status_counts(&state.pool).await?,
         statuses: OrderStatus::ALL,
         current: status
@@ -150,11 +154,14 @@ pub async fn payments_index(
 ) -> AppResult<Response> {
     let status = query.status.parse::<PaymentStatus>().ok();
     let payments = admin::list_payments(&state.pool, status, page_request(&query.page)).await?;
-    let pager = Pager::new(&payments, "/admin/payments", &[("status", &query.status)]);
+    let filters = [("status", query.status.as_str())];
+    let pager = Pager::new(&payments, "/admin/payments", &filters);
+    let export_url = page_url(PAYMENTS_EXPORT_PATH, &filters, 1);
     let page = PaymentsPage {
         ctx: member.page("Pembayaran").await?,
         payments: payments.items,
         pager,
+        export_url,
         statuses: PaymentStatus::ALL,
         current: status
             .map(|status| status.code().to_owned())
@@ -242,4 +249,74 @@ pub async fn escrow_index(
         total: MoneyIdr::new(total).unwrap_or_default(),
     };
     Ok(render(&page)?.into_response())
+}
+
+const ORDERS_EXPORT_PATH: &str = "/admin/orders/export.csv";
+const PAYMENTS_EXPORT_PATH: &str = "/admin/payments/export.csv";
+
+pub async fn orders_export(
+    State(state): State<AppState>,
+    member: Member<AdminOnly>,
+    Query(query): Query<ListQuery>,
+) -> AppResult<Response> {
+    let status = query.status.parse::<OrderStatus>().ok();
+    let search = Some(query.q.trim()).filter(|value| !value.is_empty());
+    let orders = admin::list_orders(&state.pool, status, search, PageRequest::export()).await?;
+    let mut csv = Csv::new(&[
+        "Kode order",
+        "Status",
+        "Pengunjung",
+        "Agency",
+        "Tenaga kerja",
+        "Total (Rp)",
+        "Dibuat",
+    ]);
+    for row in &orders.items {
+        csv.push(&[
+            Cell::text(&row.code),
+            Cell::text(row.status_label()),
+            Cell::text(&row.visitor_name),
+            Cell::text(&row.agency_name),
+            Cell::text(&row.worker_name),
+            Cell::Number(row.total_idr),
+            Cell::time(row.created_at),
+        ]);
+    }
+    let filters = serde_json::json!({ "status": query.status, "q": query.q });
+    csv_export::download(&state, &member, "orders", filters, csv).await
+}
+
+pub async fn payments_export(
+    State(state): State<AppState>,
+    member: Member<AdminOnly>,
+    Query(query): Query<ListQuery>,
+) -> AppResult<Response> {
+    let status = query.status.parse::<PaymentStatus>().ok();
+    let payments = admin::list_payments(&state.pool, status, PageRequest::export()).await?;
+    let mut csv = Csv::new(&[
+        "Kode order",
+        "Pengunjung",
+        "Status",
+        "Nominal (Rp)",
+        "Metode",
+        "Bank",
+        "Percobaan",
+        "Lunas",
+        "Diperbarui",
+    ]);
+    for row in &payments.items {
+        csv.push(&[
+            Cell::text(&row.order_code),
+            Cell::text(&row.visitor_name),
+            Cell::text(row.status_label()),
+            Cell::Number(row.amount_idr),
+            Cell::optional(row.payment_type.clone()),
+            Cell::optional(row.bank.clone()),
+            Cell::Number(row.attempts),
+            Cell::optional_time(row.settled_at),
+            Cell::time(row.updated_at),
+        ]);
+    }
+    let filters = serde_json::json!({ "status": query.status });
+    csv_export::download(&state, &member, "payments", filters, csv).await
 }
