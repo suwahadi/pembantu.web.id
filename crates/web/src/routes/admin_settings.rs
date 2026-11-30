@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use askama::Template;
 use axum::extract::{Multipart, Path, Query, State};
+use axum::http::HeaderMap;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use db::email_queue::QueueStats;
 use db::settings::SettingWrite;
@@ -147,12 +148,14 @@ pub async fn send_test_email(
 pub async fn preview_email(
     State(state): State<AppState>,
     _member: Member<AdminOnly>,
+    headers: HeaderMap,
     Path(kind): Path<String>,
 ) -> AppResult<Response> {
     let Some(kind) = EmailKind::from_code(&kind) else {
         return Ok(StatusPage::not_found().into_response());
     };
-    let html = crate::email::preview(&state, kind)
+    let base = super::seo::base_url(&state, &state.site(), &headers);
+    let html = crate::email::preview(&state, kind, &base)
         .map_err(|error| AppError::Unexpected(error.to_string()))?;
     Ok(Html(html).into_response())
 }

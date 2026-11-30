@@ -355,9 +355,9 @@ const PREVIEW_NOTIFICATION_KIND: &str = "payment_settled";
 const PREVIEW_ORDER_CODE: &str = "PBT-241129-K7Q2";
 const PREVIEW_TOKEN: &str = "contoh-token";
 
-pub fn preview(state: &AppState, kind: EmailKind) -> Result<String, EmailError> {
+pub fn preview(state: &AppState, kind: EmailKind, base: &str) -> Result<String, EmailError> {
     let site = state.site();
-    let preview_link = |path: String| Some(site.absolute_url(&path));
+    let preview_link = |path: String| Some(format!("{base}{path}"));
     match kind {
         EmailKind::Notification => {
             let row = db::notifications::NotificationRow {
