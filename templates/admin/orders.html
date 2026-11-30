@@ -3,16 +3,28 @@
 <div class="mb-4 flex justify-end">
   <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
 </div>
-<div class="mb-6 grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
   {% for count in counts %}
-  <a href="?status={{ count.status }}" class="card p-4 hover:shadow-theme-md"><p class="text-xs text-gray-500">{{ count.label() }}</p><p class="mt-1 text-2xl font-semibold text-gray-900">{{ count.count }}</p></a>
+  <a href="?status={{ count.status }}" class="card p-3 hover:shadow-theme-md sm:p-4 {% if current == count.status %}ring-2 ring-ink{% endif %}"><p class="text-xs text-gray-500">{{ count.label() }}</p><p class="mt-1 text-xl font-semibold text-gray-900 sm:text-2xl">{{ count.count }}</p></a>
   {% endfor %}
 </div>
-<form method="get" action="/admin/orders" class="mb-4 flex flex-wrap items-end gap-3">
-  <div><label for="q" class="field-label">Cari</label><input id="q" name="q" value="{{ search }}" placeholder="Kode, pengunjung, agency, tenaga kerja" class="field-input w-72"></div>
-  <div><label for="status" class="field-label">Status</label>
-    <select id="status" name="status" class="field-input"><option value="">Semua</option>{% for status in statuses %}<option value="{{ status.code() }}" {% if current == status.code() %}selected{% endif %}>{{ status.label() }}</option>{% endfor %}</select></div>
-  <button type="submit" class="btn-secondary">Terapkan</button>
+<form method="get" action="/admin/orders" class="filter-bar" x-data="{ filters: false }">
+  {% let filter_active = !current.is_empty() || !search.is_empty() %}
+  {% include "partials/filter_toggle.html" %}
+  <div class="filter-grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]" x-show="filters" x-cloak>
+    <div class="filter-wide sm:col-span-1">
+      <label for="q" class="field-label">Cari</label>
+      <div class="filter-search">
+        <input id="q" name="q" type="search" value="{{ search }}" placeholder="Kode, pengunjung, agency, tenaga kerja" enterkeyhint="search" class="field-input">
+        <button type="submit" class="btn-secondary shrink-0 px-3" aria-label="Cari">Cari</button>
+      </div>
+    </div>
+    <div class="filter-wide sm:col-span-1">
+      <label for="status" class="field-label">Status</label>
+      <select id="status" name="status" class="field-input" data-auto-submit><option value="">Semua status</option>{% for status in statuses %}<option value="{{ status.code() }}" {% if current == status.code() %}selected{% endif %}>{{ status.label() }}</option>{% endfor %}</select>
+    </div>
+    {% if filter_active %}<a href="/admin/orders" class="filter-reset">Reset filter</a>{% endif %}
+  </div>
 </form>
 <div class="card overflow-x-auto">
   <table class="min-w-full text-sm">

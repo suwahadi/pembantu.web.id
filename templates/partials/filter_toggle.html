@@ -1,0 +1,7 @@
+<button type="button" class="filter-toggle" x-on:click="filters = !filters" x-bind:aria-expanded="filters">
+  <span class="inline-flex items-center gap-2">
+    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+    Filter{% if filter_active %} <span class="badge bg-tape-yellow text-ink">aktif</span>{% endif %}
+  </span>
+  <span class="text-xs text-ink-muted" x-text="filters ? 'Tutup' : 'Tampilkan'">Tampilkan</span>
+</button>

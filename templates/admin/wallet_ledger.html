@@ -3,15 +3,30 @@
 <div class="mb-4 flex justify-end">
   <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
 </div>
-<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
   <div>
-    <form method="get" action="/admin/wallet-ledger" class="mb-4 flex flex-wrap items-end gap-3">
-      <div><label for="account" class="field-label">Akun</label><input id="account" name="account" value="{{ query.account }}" placeholder="escrow:hold" class="field-input"></div>
-      <div><label for="ref_type" class="field-label">Referensi</label>
-        <select id="ref_type" name="ref_type" class="field-input"><option value="">Semua</option>{% for kind in ["order", "refund", "payout"] %}<option value="{{ kind }}" {% if query.is_ref_type(kind) %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></div>
-      <div><label for="from" class="field-label">Dari</label><input id="from" name="from" type="date" value="{{ query.from }}" class="field-input"></div>
-      <div><label for="to" class="field-label">Sampai</label><input id="to" name="to" type="date" value="{{ query.to }}" class="field-input"></div>
-      <button type="submit" class="btn-secondary">Terapkan</button>
+    <form method="get" action="/admin/wallet-ledger" class="filter-bar" x-data="{ filters: false }">
+      {% let filter_active = !query.account.is_empty() || !query.ref_type.is_empty() || !query.from.is_empty() || !query.to.is_empty() %}
+      {% include "partials/filter_toggle.html" %}
+      <div class="filter-grid sm:grid-cols-2 lg:grid-cols-4" x-show="filters" x-cloak>
+        <div>
+          <label for="account" class="field-label">Akun</label>
+          <input id="account" name="account" type="search" value="{{ query.account }}" placeholder="escrow:hold" enterkeyhint="search" class="field-input">
+        </div>
+        <div>
+          <label for="ref_type" class="field-label">Referensi</label>
+          <select id="ref_type" name="ref_type" class="field-input" data-auto-submit><option value="">Semua</option>{% for kind in ["order", "refund", "payout"] %}<option value="{{ kind }}" {% if query.is_ref_type(kind) %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select>
+        </div>
+        <div>
+          <label for="from" class="field-label">Dari tanggal</label>
+          <input id="from" name="from" type="date" value="{{ query.from }}" class="field-input min-w-0" data-auto-submit>
+        </div>
+        <div>
+          <label for="to" class="field-label">Sampai tanggal</label>
+          <input id="to" name="to" type="date" value="{{ query.to }}" class="field-input min-w-0" data-auto-submit>
+        </div>
+        {% if filter_active %}<a href="/admin/wallet-ledger" class="filter-reset sm:col-span-2 lg:col-span-4">Reset filter</a>{% endif %}
+      </div>
     </form>
     <section class="card overflow-x-auto">
       <table class="min-w-full text-xs">

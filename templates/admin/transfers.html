@@ -3,14 +3,9 @@
 <div class="mb-4 flex justify-end">
   <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
 </div>
-<div class="mb-6 flex flex-wrap gap-2">
-  <a href="?status=" class="rounded-full px-4 py-1.5 text-sm font-medium {% if current.is_empty() %}bg-brand-500 text-white{% else %}bg-white text-gray-600 ring-1 ring-gray-200{% endif %}">Semua</a>
-  {% for tab in tabs %}
-  <a href="?status={{ tab.code }}" class="rounded-full px-4 py-1.5 text-sm font-medium {% if current == tab.code %}bg-brand-500 text-white{% else %}bg-white text-gray-600 ring-1 ring-gray-200{% endif %}">{{ tab.label }}</a>
-  {% endfor %}
-</div>
+{% include "partials/tab_filter.html" %}
 {% if rows.is_empty() %}
-<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada data pada status ini.</div>
+<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada data pada filter ini.</div>
 {% else %}
 <div class="space-y-4">
   {% for row in rows %}
@@ -43,7 +38,7 @@
       <button type="button" class="btn border border-error-500 text-error-600 hover:bg-error-50" x-on:click="failing = !failing">Tandai Gagal</button>
       {% endif %}
     </div>
-    <form method="post" action="{{ base }}/{{ row.id }}/paid" enctype="multipart/form-data" data-confirm-title="Tandai sudah ditransfer?" data-confirm="Pastikan dana benar-benar sudah dikirim. Status dibayar tidak bisa dibatalkan." data-confirm-label="Ya, sudah ditransfer" data-confirm-tone="primary" hx-boost="false" x-show="paying" x-cloak class="mt-4 grid gap-3 sm:grid-cols-3">
+    <form method="post" action="{{ base }}/{{ row.id }}/paid" enctype="multipart/form-data" data-confirm-title="Tandai sudah ditransfer?" data-confirm="Pastikan dana benar-benar sudah dikirim. Status dibayar tidak bisa dibatalkan." data-confirm-label="Ya, sudah ditransfer" data-confirm-tone="primary" hx-boost="false" x-show="paying" x-cloak class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
       <input name="transfer_ref" required placeholder="Nomor referensi transfer" class="field-input">
       <input name="proof" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" class="text-sm text-gray-600">
       <input name="note" placeholder="Catatan (opsional)" class="field-input">

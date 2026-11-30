@@ -1,6 +1,6 @@
 {% extends "layouts/public.html" %}
 {% block content %}
-<section class="grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+<section class="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
   <div>
     <h1 class="font-script text-[3.1rem] leading-[0.98] [font-size-adjust:none] sm:text-[5.4rem]">
       Catatan untuk keluarga: cari bantuan yang <span class="hl">bisa dipercaya</span>, bayar yang <span class="circled">aman</span>.
@@ -60,7 +60,7 @@
 {% if !featured.is_empty() %}
 <section class="mt-14">
   <h2 class="script-title flex flex-wrap items-baseline gap-x-4">Kandidat pilihan <a href="/cari" class="font-script text-2xl text-pen-blue hover:underline">lihat semua &rarr;</a></h2>
-  <div class="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+  <div class="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
     {% for worker in featured %}
       {% include "partials/worker_card.html" %}
     {% endfor %}
@@ -71,7 +71,7 @@
 {% if !testimonials.is_empty() %}
 <section class="mt-16">
   <h2 class="script-title flex flex-wrap items-baseline gap-x-4">Kata mereka <a href="/testimonials" class="font-script text-2xl text-pen-blue hover:underline">semua testimoni &rarr;</a></h2>
-  <div class="mt-8 grid gap-8 md:grid-cols-3">
+  <div class="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
     {% for item in testimonials %}
       {% include "partials/testimonial_card.html" %}
     {% endfor %}
@@ -81,7 +81,7 @@
 
 <section class="mt-16">
   <h2 class="script-title">Cara kerjanya</h2>
-  <div class="mt-6 grid gap-6 md:grid-cols-3">
+  <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
     <div class="sticky-note bg-tape-yellow">
       <span class="font-script text-5xl leading-none">1</span>
       <h3 class="mt-1 font-script text-3xl">Sepakati kontrak</h3>
@@ -100,7 +100,7 @@
   </div>
 </section>
 {% if !faqs.is_empty() %}
-<section class="mt-16 grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+<section class="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
   <div>
     <h2 class="script-title">Masih ragu?</h2>
     <p class="mt-3 font-hand text-xl text-ink-soft">Jawaban singkat untuk pertanyaan yang paling sering kami terima.</p>

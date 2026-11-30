@@ -1,8 +1,8 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-{% include "partials/status_tabs.html" %}
+{% include "partials/tab_filter.html" %}
 {% if rows.is_empty() %}
-<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada tenaga kerja pada status ini.</div>
+<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada tenaga kerja pada filter ini.</div>
 {% else %}
 <div class="card overflow-x-auto">
   <table class="min-w-full text-sm">

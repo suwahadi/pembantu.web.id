@@ -2,7 +2,7 @@
 {% block content %}
 <h1 class="font-script text-5xl leading-none [font-size-adjust:none] sm:text-6xl">Cari <span class="hl">tenaga kerja</span></h1>
 <p class="mt-2 font-hand text-xl text-ink-soft">Semua tenaga kerja berasal dari agency yang sudah diverifikasi admin.</p>
-<div class="mt-8 grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
+<div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
   <form method="get" action="/cari" class="relative h-fit space-y-5 bg-tape-yellow/40 p-5 pt-7 shadow-paper lg:-rotate-1"
         hx-get="/cari" hx-target="#worker-results" hx-swap="outerHTML" hx-push-url="true"
         hx-trigger="change, submit, keyup changed delay:400ms from:#q">

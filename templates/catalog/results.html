@@ -9,7 +9,7 @@
     <p class="mt-1">Coba ubah kategori, lokasi, atau kata kunci pencarian.</p>
   </div>
   {% else %}
-  <div class="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+  <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3">
     {% for worker in results.items %}
       {% include "partials/worker_card.html" %}
     {% endfor %}

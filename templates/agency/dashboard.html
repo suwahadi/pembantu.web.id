@@ -2,7 +2,7 @@
 {% import "partials/icons.html" as icons %}
 {% block content %}
 {% if let Some(agency) = agency %}
-<div class="grid gap-6 md:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 md:grid-cols-3">
   <div class="stat-note bg-tape-yellow">
     <span class="stat-note-icon">{% call icons::icon("agency") %}{% endcall %}</span><p class="stat-note-label">Nama agency</p>
     <p class="mt-1 text-lg font-extrabold">{{ agency.company_name }}</p>

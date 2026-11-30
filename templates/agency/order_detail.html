@@ -18,11 +18,11 @@
 {% elif order.is_status("pending_payment") %}
 <div class="mt-6 rounded-xl border border-warning-100 bg-warning-50 px-5 py-4 text-sm text-warning-700">Menunggu pembayaran dari pengunjung.</div>
 {% endif %}
-<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
   <div class="space-y-6">
     <section class="card p-6">
       <h2 class="text-lg font-semibold text-gray-900">Detail Pekerjaan</h2>
-      <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+      <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         <div><dt class="text-gray-500">Pemesan</dt><dd class="text-gray-900">{{ order.visitor_name }} &middot; {{ order.visitor_phone }}</dd></div>
         <div><dt class="text-gray-500">Tenaga kerja</dt><dd class="text-gray-900">{{ order.worker_name }} &middot; {{ order.category_name }}</dd></div>
         <div><dt class="text-gray-500">Periode</dt><dd class="text-gray-900">{{ order.period_text() }}</dd></div>

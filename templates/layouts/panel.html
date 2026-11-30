@@ -1,10 +1,16 @@
 {% extends "layouts/base.html" %}
 {% import "partials/icons.html" as icons %}
 {% block body %}
-<div class="flex min-h-screen" x-data="{ sidebar: false }">
-  <aside class="paper-sheet paper-margin panel-menu fixed inset-y-0 left-0 z-30 w-64 -translate-x-full py-6 pl-12 pr-4 transition sm:pl-12 lg:static lg:translate-x-0 [&::before]:left-8 sm:[&::before]:left-8"
-         x-bind:class="sidebar ? 'translate-x-0' : ''">
-    <div class="mb-8">{% include "partials/logo.html" %}</div>
+<div class="flex min-h-screen" x-data="{ sidebar: false }" x-effect="document.body.classList.toggle('overflow-hidden', sidebar)" x-on:keydown.escape.window="sidebar = false">
+  <div x-show="sidebar" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-ink/40 lg:hidden" x-on:click="sidebar = false" aria-hidden="true"></div>
+  <aside id="panel-sidebar" class="paper-sheet paper-margin panel-menu fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full overflow-y-auto overscroll-contain py-6 pb-16 pl-12 pr-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:translate-x-0 [&::before]:left-8"
+         x-bind:class="sidebar ? '!translate-x-0 shadow-paper' : ''" aria-label="Menu panel">
+    <div class="mb-8 flex items-start justify-between gap-2">
+      {% include "partials/logo.html" %}
+      <button type="button" class="-mr-1 rounded-md p-1.5 text-ink-muted hover:bg-paper hover:text-ink lg:hidden" x-on:click="sidebar = false" aria-label="Tutup menu">
+        <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
     {% if let Some(user) = ctx.user %}
     <nav class="space-y-0.5">
       {% if user.has_role("admin") %}
@@ -47,8 +53,12 @@
   </aside>
   <div class="flex min-w-0 flex-1 flex-col">
     <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b-2 border-dashed border-paper-edge bg-paper/95 px-4 backdrop-blur lg:px-8">
-      <button type="button" class="btn-secondary lg:hidden" x-on:click="sidebar = !sidebar" aria-label="Menu">Menu</button>
-      <h1 class="text-2xl text-ink"><span class="logo-mark px-1">{{ ctx.title }}</span></h1>
+      <div class="flex min-w-0 items-center gap-3">
+        <button type="button" class="rounded-md border-2 border-ink bg-white p-1.5 text-ink lg:hidden" x-on:click="sidebar = !sidebar" x-bind:aria-expanded="sidebar" aria-controls="panel-sidebar" aria-label="Buka menu">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 class="truncate text-xl text-ink sm:text-2xl"><span class="logo-mark px-1">{{ ctx.title }}</span></h1>
+      </div>
       <div class="flex items-center gap-2">
         {% include "partials/bell.html" %}
         {% include "partials/user_menu.html" %}

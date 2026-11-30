@@ -1,9 +1,9 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-<nav class="mb-6 flex flex-wrap gap-2" aria-label="Tab pengaturan">
+<nav class="tab-strip" aria-label="Tab pengaturan">
   {% for tab in tabs %}
-  <a href="/admin/settings?tab={{ tab.code }}"
-     class="rounded-t-md border-2 border-b-0 px-4 py-2 font-hand text-lg {% if tab.active %}border-ink bg-tape-yellow text-ink{% else %}border-paper-edge bg-white text-ink-soft hover:text-pen-blue{% endif %}">{{ tab.label }}</a>
+  <a href="/admin/settings?tab={{ tab.code }}" {% if tab.active %}aria-current="page"{% endif %}
+     class="shrink-0 whitespace-nowrap rounded-t-md border-2 border-b-0 px-4 py-2 font-hand text-lg {% if tab.active %}border-ink bg-tape-yellow text-ink{% else %}border-paper-edge bg-white text-ink-soft hover:text-pen-blue{% endif %}">{{ tab.label }}</a>
   {% endfor %}
 </nav>
 
@@ -23,7 +23,7 @@
 {% endif %}
 
 {% if is_tab("email") %}
-<section class="card mb-6 grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+<section class="card mb-6 grid grid-cols-1 gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
   <div>
     <h2 class="text-lg">Antrean email</h2>
     <p class="mt-1 text-sm text-ink-muted">Menunggu <b class="text-ink">{{ email_stats.pending }}</b> &middot; 30 hari terakhir: terkirim <b class="text-ink">{{ email_stats.sent }}</b> &middot; dilewati atau gagal <b class="text-ink">{{ email_stats.failed }}</b></p>
@@ -87,7 +87,7 @@
     <h2 class="text-2xl">{{ group_label }}</h2>
   </div>
   {% for field in fields %}
-  <div class="grid gap-3 px-6 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+  <div class="grid grid-cols-1 gap-3 px-6 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
     <div>
       <label for="{{ field.code }}" class="field-label mb-0.5">{{ field.label }}</label>
       <p class="text-sm text-ink-muted">{{ field.help }}</p>

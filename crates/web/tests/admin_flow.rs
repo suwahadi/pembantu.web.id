@@ -349,3 +349,31 @@ async fn logins_are_recorded_in_audit_log(pool: PgPool) -> TestResult {
     assert_eq!(reason, "kata sandi salah");
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn verification_lists_default_to_all_with_status_aware_actions(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    let agencies = admin.get("/admin/agencies").await?;
+    assert!(agencies.body.contains("Amanah Jaya Mandiri"));
+    assert!(agencies.body.contains("Cabut verifikasi"));
+    assert!(!agencies.body.contains(">Verifikasi</button>"));
+    assert!(
+        agencies.body.contains("<option value=\"\" selected")
+            || agencies
+                .body
+                .contains("<option value=\"\">Semua status</option>")
+    );
+    let pending = admin.get("/admin/agencies?status=unverified").await?;
+    assert!(!pending.body.contains("Amanah Jaya Mandiri"));
+    assert!(pending.body.contains("Reset filter"));
+    let workers = admin.get("/admin/workers").await?;
+    assert!(workers.body.contains("Siti Aminah"));
+    let legacy_all = admin.get("/admin/workers?status=all").await?;
+    assert!(legacy_all.body.contains("Siti Aminah"));
+    let payments = admin.get("/admin/payments").await?;
+    assert!(payments.body.contains("data-auto-submit"));
+    assert!(!payments.body.contains("rounded-full px-4 py-1.5"));
+    Ok(())
+}

@@ -1,14 +1,21 @@
-<div x-data="{ rejecting: false }" class="flex flex-col items-end gap-2">
-  <div class="flex gap-2">
+<div x-data="{ rejecting: false }" class="flex w-full flex-col gap-2 sm:w-auto sm:items-end">
+  <div class="flex flex-wrap gap-2">
+    {% if review_status != "verified" %}
     <form method="post" action="{{ review_url }}">
       <input type="hidden" name="decision" value="approve">
       <button type="submit" class="btn bg-success-600 px-3 py-1.5 text-white hover:bg-success-700">Verifikasi</button>
     </form>
-    <button type="button" class="btn border border-error-500 px-3 py-1.5 text-error-600 hover:bg-error-50" x-on:click="rejecting = !rejecting">Tolak</button>
+    {% endif %}
+    {% if review_status != "rejected" %}
+    <button type="button" class="btn border border-error-500 px-3 py-1.5 text-error-600 hover:bg-error-50" x-on:click="rejecting = !rejecting" x-bind:aria-expanded="rejecting">{% if review_status == "verified" %}Cabut verifikasi{% else %}Tolak{% endif %}</button>
+    {% endif %}
   </div>
-  <form method="post" action="{{ review_url }}" x-show="rejecting" x-cloak class="flex w-72 flex-col gap-2">
+  {% if review_status != "rejected" %}
+  <form method="post" action="{{ review_url }}" x-show="rejecting" x-cloak class="flex w-full flex-col gap-2 sm:w-72"
+        {% if review_status == "verified" %}data-confirm-title="Cabut verifikasi?" data-confirm="Data ini tidak lagi tampil sebagai terverifikasi dan pemiliknya akan diberi tahu alasannya." data-confirm-label="Ya, cabut"{% endif %}>
     <input type="hidden" name="decision" value="reject">
-    <textarea name="reason" rows="2" required placeholder="Alasan penolakan" class="field-input"></textarea>
-    <button type="submit" class="btn bg-error-600 px-3 py-1.5 text-white hover:bg-error-700">Kirim Penolakan</button>
+    <textarea name="reason" rows="2" required placeholder="Alasan" aria-label="Alasan" class="field-input"></textarea>
+    <button type="submit" class="btn bg-error-600 px-3 py-1.5 text-white hover:bg-error-700">{% if review_status == "verified" %}Cabut verifikasi{% else %}Kirim penolakan{% endif %}</button>
   </form>
+  {% endif %}
 </div>
