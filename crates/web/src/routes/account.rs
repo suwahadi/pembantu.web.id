@@ -23,7 +23,7 @@ const RESET_TITLE: &str = "Atur Ulang Kata Sandi";
 const THROTTLED: &str = "Terlalu banyak permintaan. Silakan coba lagi dalam satu jam.";
 const RESET_DONE: &str = "Kata sandi berhasil diganti. Silakan masuk dengan kata sandi baru.";
 const VERIFIED: &str = "Email berhasil diverifikasi. Terima kasih!";
-const LINK_INVALID: &str = "Link verifikasi tidak valid atau sudah kedaluwarsa. Minta link baru dari banner di atas halaman.";
+const LINK_INVALID: &str = "Link verifikasi tidak valid atau sudah kedaluwarsa. Masuk lalu tekan Kirim ulang link untuk mendapatkan link baru.";
 const VERIFICATION_SENT: &str = "Link verifikasi sudah dikirim ke email Anda dan berlaku 48 jam.";
 const ALREADY_VERIFIED: &str = "Email Anda sudah terverifikasi.";
 const EMAIL_UNAVAILABLE: &str = "Pengiriman email belum aktif. Silakan hubungi admin.";
@@ -34,7 +34,8 @@ const VERIFY_SUBJECT: &str = "Verifikasi alamat email Anda";
 const VERIFY_HEADLINE: &str = "Satu langkah lagi";
 const VERIFY_MESSAGE: &str = "Klik tombol di bawah untuk memverifikasi alamat email Anda. Verifikasi diperlukan sebelum membuat kontrak atau menawarkan tenaga kerja. Link berlaku 48 jam.";
 const HOME_PATH: &str = "/";
-const VERIFY_FIRST: &str = "Verifikasi email Anda terlebih dahulu. Klik link yang kami kirim atau kirim ulang dari banner di atas.";
+const VERIFY_FIRST: &str =
+    "Verifikasi email Anda terlebih dahulu. Klik link yang kami kirim atau tekan Kirim ulang link.";
 
 #[derive(Debug, Default, Deserialize)]
 pub struct ForgotForm {
