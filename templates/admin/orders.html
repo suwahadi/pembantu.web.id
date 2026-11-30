@@ -1,8 +1,5 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-<div class="mb-4 flex justify-end">
-  <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
-</div>
 <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
   {% for count in counts %}
   <a href="?status={{ count.status }}" class="card p-3 hover:shadow-theme-md sm:p-4 {% if current == count.status %}ring-2 ring-ink{% endif %}"><p class="text-xs text-gray-500">{{ count.label() }}</p><p class="mt-1 text-xl font-semibold text-gray-900 sm:text-2xl">{{ count.count }}</p></a>
@@ -10,6 +7,7 @@
 </div>
 <form method="get" action="/admin/orders" class="filter-bar" x-data="{ filters: false }">
   {% let filter_active = !current.is_empty() || !search.is_empty() %}
+  {% let export_link = export_url.as_str() %}
   {% include "partials/filter_toggle.html" %}
   <div class="filter-grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]" x-show="filters" x-cloak>
     <div class="filter-wide sm:col-span-1">

@@ -5,6 +5,7 @@
 </div>
 <form method="get" action="/admin/users" class="filter-bar" x-data="{ filters: false }">
   {% let filter_active = !query.q.is_empty() || !query.role.is_empty() || !query.status.is_empty() || !query.verified.is_empty() %}
+  {% let export_link = "" %}
   {% include "partials/filter_toggle.html" %}
   <div class="filter-grid" x-show="filters" x-cloak>
     <div class="filter-wide">

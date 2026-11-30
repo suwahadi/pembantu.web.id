@@ -2,12 +2,9 @@
 {% block content %}
 <section class="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
   <div>
-    <h1 class="font-script text-[3.1rem] leading-[0.98] [font-size-adjust:none] sm:text-[5.4rem]">
-      Catatan untuk keluarga: cari bantuan yang <span class="hl">bisa dipercaya</span>, bayar yang <span class="circled">aman</span>.
-    </h1>
-    <p class="mt-5 max-w-xl font-hand text-xl leading-relaxed text-ink-soft sm:text-[1.4rem]">
-      Semua agency sudah dicek admin. Uangnya ditahan dulu (escrow) dan baru diteruskan setelah pekerjaan beres. Kalau ada masalah, tinggal ajukan sanggahan.
-    </p>
+    {% let hero_title_html = ctx.site.hero_title_html.as_str() %}
+    {% let hero_subtitle_html = ctx.site.hero_subtitle_html.as_str() %}
+    {% include "partials/hero_text.html" %}
     <form method="get" action="/cari" class="mt-7 flex flex-wrap items-center gap-x-2 gap-y-3 font-hand text-[1.4rem] sm:text-[1.6rem]">
       <span>Saya butuh</span>
       <select name="kategori" aria-label="Kategori" class="max-w-full border-0 border-b-2 border-dashed border-pen-blue bg-transparent py-0 pl-1 pr-8 font-hand text-[1.4rem] text-pen-blue focus:border-pen-red focus:ring-0 sm:text-[1.6rem]">
@@ -24,21 +21,7 @@
   </div>
 
   <div class="relative mx-auto h-[460px] w-full max-w-[460px] sm:h-[500px]" aria-hidden="true">
-    {% for worker in featured %}
-    {% if loop.index0 < 2 %}
-    <div class="polaroid absolute w-[165px] sm:w-[240px] {% if loop.index0 == 0 %}left-0 top-8 -rotate-6{% else %}right-0 top-20 rotate-[5deg] sm:top-28{% endif %}">
-      <i class="tape {% if loop.index0 == 0 %}bg-tape-yellow{% else %}bg-tape-pink{% endif %}"></i>
-      <div class="h-[150px] overflow-hidden bg-paper-desk sm:h-[220px]">
-        {% if let Some(photo) = worker.photo_path %}
-        <img src="/media/{{ photo }}" alt="" class="h-full w-full object-cover">
-        {% else %}
-        <div class="initial-tile initial-tone-{{ loop.index0 % 4 }} text-7xl">{{ worker.initial() }}</div>
-        {% endif %}
-      </div>
-      <span class="polaroid-caption">{{ worker.name }} &#9733;{{ worker.rating_text() }}</span>
-    </div>
-    {% endif %}
-    {% endfor %}
+    {% include "partials/hero_polaroids.html" %}
     <p class="absolute right-0 top-0 rotate-6 font-script text-2xl text-pen-red">&larr; dari agency terverifikasi</p>
     <div class="sticky-note absolute bottom-0 left-4 w-[210px] -rotate-3 bg-tape-yellow sm:-bottom-6 sm:w-[230px]">
       &check; agency dicek admin<br>&check; dana ditahan escrow<br>&check; bisa refund kalau ada masalah

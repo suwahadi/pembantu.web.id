@@ -76,6 +76,28 @@
 </section>
 {% endif %}
 
+{% if is_tab("home") %}
+<section class="card mb-6 p-5">
+  <h2 class="text-lg">Pratinjau hero beranda</h2>
+  <p class="mt-1 text-sm text-ink-muted">Tulis <code class="rounded bg-paper px-1">**teks**</code> untuk <span class="hl">stabilo kuning</span> dan <code class="rounded bg-paper px-1">_teks_</code> untuk <span class="circled">lingkaran</span>. Baris kosong membuat baris baru. Pratinjau berubah saat Anda mengetik; tekan Simpan Beranda untuk menerapkan.</p>
+  <div id="hero-preview" class="mt-6 overflow-hidden rounded-md border-2 border-dashed border-paper-edge bg-paper px-5 py-6 [&_h1]:!text-[2.4rem] sm:[&_h1]:!text-[3.4rem] [&_p]:!text-lg"
+       hx-post="/admin/settings/home/preview" hx-trigger="input from:textarea delay:300ms" hx-include="textarea" hx-swap="innerHTML">
+    {% include "partials/hero_text.html" %}
+  </div>
+</section>
+<section class="card mb-6 p-5">
+  <h2 class="text-lg">Kartu foto hero</h2>
+  <p class="mt-1 text-sm text-ink-muted">Dua foto polaroid di samping judul beranda. Isi gambar, nama, dan rating di formulir bawah. Kartu yang namanya kosong otomatis menampilkan tenaga kerja unggulan. Tampilan di bawah memakai data yang sudah tersimpan.</p>
+  {% if polaroids.is_empty() %}
+  <p class="mt-4 rounded-md border-2 border-dashed border-paper-edge px-4 py-6 text-center text-sm text-ink-muted">Belum ada kartu yang tampil. Isi nama kartu atau tandai tenaga kerja sebagai unggulan.</p>
+  {% else %}
+  <div class="relative mx-auto mt-6 h-[300px] w-full max-w-[460px] sm:h-[380px]" aria-hidden="true">
+    {% include "partials/hero_polaroids.html" %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if is_tab("business") %}
 <div class="mb-6 rounded-md border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-sm text-warning-700">
   Perubahan aturan bisnis berlaku untuk kontrak dan pembayaran baru. Kontrak yang sudah dibuat tetap memakai aturan saat dibuat.

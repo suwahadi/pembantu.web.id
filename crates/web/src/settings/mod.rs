@@ -15,6 +15,9 @@ use crate::views::APP_NAME;
 
 const DEFAULT_SLOGAN: &str = "Bantuan rumah tangga tepercaya dengan pembayaran escrow";
 const DEFAULT_DESCRIPTION: &str = "Temukan ART, babysitter, perawat lansia, sopir, dan tukang kebun dari agency terverifikasi. Pembayaran ditahan escrow sampai pekerjaan selesai.";
+const DEFAULT_HERO_TITLE: &str =
+    "Catatan untuk keluarga: cari bantuan yang **bisa dipercaya**, bayar yang _aman_.";
+const DEFAULT_HERO_SUBTITLE: &str = "Semua agency sudah dicek admin. Uangnya ditahan dulu (escrow) dan baru diteruskan setelah pekerjaan beres. Kalau ada masalah, tinggal ajukan sanggahan.";
 const DEFAULT_FOOTER_NOTE: &str = "marketplace jasa rumah tangga · pembayaran aman lewat escrow";
 const DEFAULT_PROVIDER: &str = "midtrans";
 
@@ -82,6 +85,15 @@ impl ContactInfo {
     }
 }
 
+pub const HERO_CARD_SLOTS: usize = 2;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeroCard {
+    pub photo: Option<String>,
+    pub name: String,
+    pub rating: Option<String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SiteInfo {
     pub name: String,
@@ -90,6 +102,9 @@ pub struct SiteInfo {
     pub logo: Option<String>,
     pub favicon: Option<String>,
     pub footer_note: String,
+    pub hero_title_html: String,
+    pub hero_subtitle_html: String,
+    pub hero_cards: [Option<HeroCard>; HERO_CARD_SLOTS],
     pub seo: SeoInfo,
     pub contact: ContactInfo,
     pub footer_links: Vec<FooterLink>,
@@ -259,6 +274,8 @@ fn fallback(key: SettingKey, base: &AppConfig) -> Option<String> {
         SettingKey::SiteSlogan => Some(DEFAULT_SLOGAN.to_owned()),
         SettingKey::SeoDescription => Some(DEFAULT_DESCRIPTION.to_owned()),
         SettingKey::FooterNote => Some(DEFAULT_FOOTER_NOTE.to_owned()),
+        SettingKey::HeroTitle => Some(DEFAULT_HERO_TITLE.to_owned()),
+        SettingKey::HeroSubtitle => Some(DEFAULT_HERO_SUBTITLE.to_owned()),
         SettingKey::SeoIndexable => toggle(true),
         SettingKey::PaymentProvider => Some(DEFAULT_PROVIDER.to_owned()),
         SettingKey::PaymentProduction => toggle(gateway.is_production),
@@ -305,11 +322,40 @@ impl Lookup<'_> {
             .unwrap_or(false)
     }
 
+    fn hero_card(
+        &self,
+        photo: SettingKey,
+        name: SettingKey,
+        rating: SettingKey,
+    ) -> Option<HeroCard> {
+        self.text(name).map(|name| HeroCard {
+            photo: self.text(photo),
+            name,
+            rating: self.text(rating),
+        })
+    }
+
     fn number<T: std::str::FromStr>(&self, key: SettingKey, default: T) -> T {
         self.text(key)
             .and_then(|value| value.parse::<T>().ok())
             .unwrap_or(default)
     }
+}
+
+pub fn hero_title_html(markdown: Option<&str>) -> String {
+    hero_html(markdown, DEFAULT_HERO_TITLE)
+}
+
+pub fn hero_subtitle_html(markdown: Option<&str>) -> String {
+    hero_html(markdown, DEFAULT_HERO_SUBTITLE)
+}
+
+fn hero_html(markdown: Option<&str>, default: &str) -> String {
+    let source = markdown
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(default);
+    crate::markdown::hero_inline(source)
 }
 
 fn site_info(lookup: &Lookup<'_>, footer_links: Vec<FooterLink>) -> SiteInfo {
@@ -322,6 +368,20 @@ fn site_info(lookup: &Lookup<'_>, footer_links: Vec<FooterLink>) -> SiteInfo {
         logo: lookup.text(SettingKey::SiteLogo),
         favicon: lookup.text(SettingKey::SiteFavicon),
         footer_note: lookup.text_or_empty(SettingKey::FooterNote),
+        hero_title_html: hero_title_html(lookup.text(SettingKey::HeroTitle).as_deref()),
+        hero_subtitle_html: hero_subtitle_html(lookup.text(SettingKey::HeroSubtitle).as_deref()),
+        hero_cards: [
+            lookup.hero_card(
+                SettingKey::HeroCardOnePhoto,
+                SettingKey::HeroCardOneName,
+                SettingKey::HeroCardOneRating,
+            ),
+            lookup.hero_card(
+                SettingKey::HeroCardTwoPhoto,
+                SettingKey::HeroCardTwoName,
+                SettingKey::HeroCardTwoRating,
+            ),
+        ],
         seo: SeoInfo {
             title: lookup.text_or_empty(SettingKey::SeoTitle),
             description: lookup.text_or_empty(SettingKey::SeoDescription),

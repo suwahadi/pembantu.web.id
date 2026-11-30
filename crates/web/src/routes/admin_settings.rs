@@ -9,7 +9,8 @@ use db::email_queue::QueueStats;
 use db::settings::SettingWrite;
 use domain::role::Role;
 use domain::settings::{
-    SettingGroup, SettingKind, SettingSpec, normalize, secret_hint, specs_for, toggle_value,
+    SettingGroup, SettingKey, SettingKind, SettingSpec, normalize, secret_hint, specs_for,
+    toggle_value,
 };
 use serde::Deserialize;
 
@@ -17,9 +18,10 @@ use crate::email::EmailKind;
 use crate::email_catalog::{CatalogRow, KIND_FIELD_PREFIX, KindToggle};
 use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
+use crate::hero::{Polaroid, polaroids};
 use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
-use crate::settings::{ResolvedValue, ValueSource};
+use crate::settings::{ResolvedValue, ValueSource, hero_subtitle_html, hero_title_html};
 use crate::state::AppState;
 use crate::storage::BRANDING_DIR;
 use crate::uploads;
@@ -92,6 +94,9 @@ struct SettingsPage {
     email_previews: [EmailKind; 4],
     email_kinds: Vec<KindToggle>,
     mandatory_emails: [EmailKind; 2],
+    hero_title_html: String,
+    hero_subtitle_html: String,
+    polaroids: Vec<Polaroid>,
 }
 
 impl SettingsPage {
@@ -236,6 +241,25 @@ pub async fn preview_notification_email(
         Some(html) => Ok(Html(html).into_response()),
         None => Ok(StatusPage::not_found().into_response()),
     }
+}
+
+#[derive(Template)]
+#[template(path = "admin/hero_preview.html")]
+struct HeroPreview {
+    hero_title_html: String,
+    hero_subtitle_html: String,
+}
+
+pub async fn preview_hero(
+    _member: Member<AdminOnly>,
+    Form(form): Form<HashMap<String, String>>,
+) -> AppResult<Response> {
+    let field = |key: SettingKey| form.get(key.spec().code).map(String::as_str);
+    let preview = HeroPreview {
+        hero_title_html: hero_title_html(field(SettingKey::HeroTitle)),
+        hero_subtitle_html: hero_subtitle_html(field(SettingKey::HeroSubtitle)),
+    };
+    Ok(Html(preview.render()?).into_response())
 }
 
 pub(crate) async fn reload(state: &AppState) -> AppResult<()> {
@@ -389,6 +413,14 @@ async fn render_page(
         Vec::new()
     };
     let current = state.settings.current();
+    let polaroids = if group == SettingGroup::Home {
+        polaroids(
+            &current.site.hero_cards,
+            &db::catalog::featured_workers(&state.pool).await?,
+        )
+    } else {
+        Vec::new()
+    };
     let fields = specs_for(group)
         .map(|spec| field_view(spec, current.values.get(spec.code), posted.get(spec.code)))
         .collect();
@@ -414,6 +446,17 @@ async fn render_page(
         email_previews: EmailKind::ALL,
         email_kinds,
         mandatory_emails: [EmailKind::Verification, EmailKind::PasswordReset],
+        hero_title_html: posted.get(SettingKey::HeroTitle.spec().code).map_or_else(
+            || current.site.hero_title_html.clone(),
+            |raw| hero_title_html(Some(raw)),
+        ),
+        hero_subtitle_html: posted
+            .get(SettingKey::HeroSubtitle.spec().code)
+            .map_or_else(
+                || current.site.hero_subtitle_html.clone(),
+                |raw| hero_subtitle_html(Some(raw)),
+            ),
+        polaroids,
     };
     Ok(render(&page)?.into_response())
 }
@@ -437,6 +480,7 @@ fn field_view(
         SettingKind::Integer { min, max } => ("number", min, max),
         SettingKind::Secret => ("secret", 0, 0),
         SettingKind::Image => ("image", 0, 0),
+        SettingKind::Rating => ("text", 0, 0),
         SettingKind::Choice(_) => ("choice", 0, 0),
     };
     let options = match spec.kind {

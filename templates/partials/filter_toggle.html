@@ -1,7 +1,10 @@
-<button type="button" class="filter-toggle" x-on:click="filters = !filters" x-bind:aria-expanded="filters">
-  <span class="inline-flex items-center gap-2">
-    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
-    Filter{% if filter_active %} <span class="badge bg-tape-yellow text-ink">aktif</span>{% endif %}
-  </span>
-  <span class="text-xs text-ink-muted" x-text="filters ? 'Tutup' : 'Tampilkan'">Tampilkan</span>
-</button>
+<div class="flex items-stretch gap-2 sm:mb-3 sm:justify-end {% if export_link.is_empty() %}sm:hidden{% endif %}">
+  <button type="button" class="filter-toggle min-w-0 flex-1" x-on:click="filters = !filters" x-bind:aria-expanded="filters">
+    <span class="inline-flex items-center gap-2">
+      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+      Filter{% if filter_active %} <span class="badge bg-tape-yellow text-ink">aktif</span>{% endif %}
+    </span>
+    <span class="text-xs text-ink-muted" x-text="filters ? 'Tutup' : 'Tampilkan'">Tampilkan</span>
+  </button>
+  {% if !export_link.is_empty() %}<a href="{{ export_link }}" hx-boost="false" download title="Unduh CSV" aria-label="Unduh CSV" class="btn-secondary shrink-0 gap-1.5 px-3"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>CSV</a>{% endif %}
+</div>

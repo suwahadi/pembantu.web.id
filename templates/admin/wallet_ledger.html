@@ -1,13 +1,11 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-<div class="mb-4 flex justify-end">
-  <a href="{{ export_url }}" hx-boost="false" download class="btn-secondary px-3 py-1.5">Unduh CSV</a>
-</div>
 <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
   <div>
     <form method="get" action="/admin/wallet-ledger" class="filter-bar" x-data="{ filters: false }">
       {% let filter_active = !query.account.is_empty() || !query.ref_type.is_empty() || !query.from.is_empty() || !query.to.is_empty() %}
-      {% include "partials/filter_toggle.html" %}
+      {% let export_link = export_url.as_str() %}
+  {% include "partials/filter_toggle.html" %}
       <div class="filter-grid sm:grid-cols-2 lg:grid-cols-4" x-show="filters" x-cloak>
         <div>
           <label for="account" class="field-label">Akun</label>
