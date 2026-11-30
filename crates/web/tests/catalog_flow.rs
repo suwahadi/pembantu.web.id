@@ -109,6 +109,28 @@ async fn new_worker_is_hidden_until_admin_verifies(pool: PgPool) -> TestResult {
     assert_eq!(profile.status, StatusCode::OK);
     assert!(profile.body.contains("Ani Rahmawati"));
     assert!(profile.body.contains("Rp 3.000.000"));
+    let pending: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM notifications n JOIN workers w ON n.data->>'key' = 'worker:' || w.id
+         WHERE n.kind = 'verification_pending' AND w.public_id = $1",
+    )
+    .bind(&public_id)
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(pending, 1);
+    let verified: String = sqlx::query_scalar(
+        "SELECT n.data->>'name' FROM notifications n JOIN users u ON u.id = n.user_id
+         WHERE n.kind = 'worker_verified' AND u.email = $1",
+    )
+    .bind(DEMO_AGENCY_EMAIL)
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(verified, "Ani Rahmawati");
+    let agency_inbox = agency.get("/notifikasi").await?;
+    assert!(
+        agency_inbox
+            .body
+            .contains("Ani Rahmawati sudah diverifikasi admin")
+    );
     Ok(())
 }
 

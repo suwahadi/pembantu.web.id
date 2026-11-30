@@ -10,6 +10,21 @@ const SAMPLE_WORKER: &str = "Siti Aminah";
 const SAMPLE_REJECTION: &str = "Jadwal tenaga kerja sudah penuh pada tanggal tersebut";
 const SAMPLE_PAYOUT_FAILURE: &str = "Rekening tujuan ditolak bank karena nama pemilik tidak sesuai";
 const PAYOUT_FAILED_KIND: &str = "payout_failed";
+const CONTRACT_REJECTED_KIND: &str = "contract_rejected";
+const REJECTED_SUFFIX: &str = "_rejected";
+const AGENCY_PREFIX: &str = "agency_";
+const BANK_PREFIX: &str = "bank_account_";
+const SAMPLE_REVIEW_REJECTION: &str =
+    "Foto KTP buram, mohon unggah ulang dokumen yang terbaca jelas";
+const SAMPLE_AGENCY: &str = "Amanah Jaya Mandiri";
+const SAMPLE_BANK: &str = "BCA ••••7890";
+const SAMPLE_PUBLIC_ID: &str = "bnreb29a";
+const SAMPLE_PENDING_ENTITY: &str = "worker";
+const SAMPLE_COMPLAINT: &str =
+    "Tenaga kerja tidak datang pada hari kedua dan tidak ada kabar dari agency.";
+const SAMPLE_DECISION: &str = "partial";
+const SAMPLE_REFUND: i64 = 1_500_000;
+const SAMPLE_RELEASE: i64 = 3_330_000;
 const SAMPLE_AMOUNT: i64 = 4_830_000;
 const SAMPLE_DISPUTE: i64 = 12;
 
@@ -26,7 +41,7 @@ const ADMIN: &[Role] = &[Role::Admin];
 const BOTH_PARTIES: &[Role] = &[Role::Visitor, Role::Agency];
 const DISPUTE_OPENED: &[Role] = &[Role::Agency, Role::Admin];
 
-pub const CATALOG: [CatalogEntry; 22] = [
+pub const CATALOG: [CatalogEntry; 31] = [
     CatalogEntry {
         kind: "contract_awaiting_agency",
         roles: AGENCY,
@@ -137,6 +152,51 @@ pub const CATALOG: [CatalogEntry; 22] = [
         roles: ADMIN,
         trigger: "Pemeriksaan harian menemukan selisih ledger (maks. sekali per 24 jam)",
     },
+    CatalogEntry {
+        kind: "verification_pending",
+        roles: ADMIN,
+        trigger: "Tenaga kerja baru atau berubah, rekening baru, atau agency menunggu memperbarui profil (maks. sekali per 24 jam per data)",
+    },
+    CatalogEntry {
+        kind: "refund_ready",
+        roles: ADMIN,
+        trigger: "Keputusan dispute menghasilkan refund yang perlu ditransfer",
+    },
+    CatalogEntry {
+        kind: "payout_ready",
+        roles: ADMIN,
+        trigger: "Masa sanggah berakhir atau dispute diputuskan, payout agency masuk antrean",
+    },
+    CatalogEntry {
+        kind: "agency_verified",
+        roles: AGENCY,
+        trigger: "Admin menyetujui profil agency",
+    },
+    CatalogEntry {
+        kind: "agency_rejected",
+        roles: AGENCY,
+        trigger: "Admin menolak profil agency",
+    },
+    CatalogEntry {
+        kind: "worker_verified",
+        roles: AGENCY,
+        trigger: "Admin menyetujui tenaga kerja",
+    },
+    CatalogEntry {
+        kind: "worker_rejected",
+        roles: AGENCY,
+        trigger: "Admin menolak tenaga kerja",
+    },
+    CatalogEntry {
+        kind: "bank_account_verified",
+        roles: BOTH_PARTIES,
+        trigger: "Admin menyetujui rekening bank",
+    },
+    CatalogEntry {
+        kind: "bank_account_rejected",
+        roles: BOTH_PARTIES,
+        trigger: "Admin menolak rekening bank",
+    },
 ];
 
 #[derive(Debug, Clone)]
@@ -163,7 +223,7 @@ pub fn rows() -> Vec<CatalogRow> {
         .iter()
         .flat_map(|entry| {
             entry.roles.iter().map(move |role| {
-                let view = describe(&sample(entry.kind), *role);
+                let view = describe(&sample(entry.kind, *role), *role);
                 CatalogRow {
                     kind: entry.kind,
                     role: *role,
@@ -184,11 +244,11 @@ pub fn find(kind: &str, role: Role) -> Option<&'static CatalogEntry> {
         .find(|entry| entry.kind == kind && entry.roles.contains(&role))
 }
 
-pub fn sample(kind: &str) -> NotificationRow {
+pub fn sample(kind: &str, role: Role) -> NotificationRow {
     NotificationRow {
         id: String::new(),
         kind: kind.to_owned(),
-        data: sample_data(kind),
+        data: sample_data(kind, role),
         read_at: None,
         created_at: chrono::Utc::now(),
     }
@@ -202,11 +262,22 @@ pub fn sample_recipient(role: Role) -> &'static str {
     }
 }
 
-fn sample_data(kind: &str) -> Value {
-    let reason = if kind == PAYOUT_FAILED_KIND {
-        SAMPLE_PAYOUT_FAILURE
+fn sample_data(kind: &str, role: Role) -> Value {
+    let reason = match kind {
+        PAYOUT_FAILED_KIND => SAMPLE_PAYOUT_FAILURE,
+        CONTRACT_REJECTED_KIND => SAMPLE_REJECTION,
+        other if other.ends_with(REJECTED_SUFFIX) => SAMPLE_REVIEW_REJECTION,
+        _ => SAMPLE_REJECTION,
+    };
+    let name = match kind {
+        other if other.starts_with(AGENCY_PREFIX) => SAMPLE_AGENCY,
+        other if other.starts_with(BANK_PREFIX) => SAMPLE_BANK,
+        _ => SAMPLE_WORKER,
+    };
+    let transfer = if role == Role::Agency {
+        "payout"
     } else {
-        SAMPLE_REJECTION
+        "refund"
     };
     json!({
         "order_code": SAMPLE_ORDER,
@@ -215,6 +286,15 @@ fn sample_data(kind: &str) -> Value {
         "reason": reason,
         "amount": SAMPLE_AMOUNT,
         "dispute_id": SAMPLE_DISPUTE,
+        "complaint": SAMPLE_COMPLAINT,
+        "decision": SAMPLE_DECISION,
+        "refund": SAMPLE_REFUND,
+        "release": SAMPLE_RELEASE,
+        "kind": transfer,
+        "name": name,
+        "public_id": SAMPLE_PUBLIC_ID,
+        "entity": SAMPLE_PENDING_ENTITY,
+        "bank_ready": true,
     })
 }
 

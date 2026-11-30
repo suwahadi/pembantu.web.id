@@ -7,6 +7,8 @@ use sqlx::{PgPool, Postgres, Transaction};
 use crate::audit::{self, AuditEntry};
 use crate::error::{ActionError, DbError};
 
+const BANK_ENTITY: &str = "bank_account";
+
 pub const MAX_ACCOUNTS_PER_OWNER: i64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,6 +143,8 @@ pub async fn create(
     .fetch_one(&mut *tx)
     .await?;
     record(&mut tx, "bank_account_created", id, owner, actor_user_id).await?;
+    let label = format!("{} {}", draft.bank_name, mask_account_no(&draft.account_no));
+    crate::notifications::notify_admins_pending(&mut tx, BANK_ENTITY, id, &label).await?;
     tx.commit().await?;
     Ok(id)
 }

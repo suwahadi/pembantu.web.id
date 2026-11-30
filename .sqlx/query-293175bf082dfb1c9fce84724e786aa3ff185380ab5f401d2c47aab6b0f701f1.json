@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.verified_status, b.bank_name, b.account_no, COALESCE(b.user_id, a.user_id) AS \"owner_user_id?\"\n           FROM bank_accounts b LEFT JOIN agencies a ON a.id = b.agency_id\n           WHERE b.id = $1 AND b.deleted_at IS NULL FOR UPDATE OF b",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "verified_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "verified_status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "bank_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "bank_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank_accounts",
+            "name": "account_no"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "owner_user_id?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "293175bf082dfb1c9fce84724e786aa3ff185380ab5f401d2c47aab6b0f701f1"
+}

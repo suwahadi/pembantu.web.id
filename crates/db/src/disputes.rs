@@ -188,7 +188,11 @@ pub async fn open(pool: &PgPool, dispute: NewDispute<'_>) -> Result<i64, ActionE
         actor,
     };
     flow::change_status(&mut tx, &order, change).await?;
-    let data = json!({ "order_code": order.code, "dispute_id": dispute_id });
+    let data = json!({
+        "order_code": order.code,
+        "dispute_id": dispute_id,
+        "complaint": excerpt(dispute.complaint),
+    });
     notifications::notify(
         &mut tx,
         order.agency_user_id,
@@ -366,8 +370,11 @@ pub async fn decide(
         user_id: Some(admin_user_id),
         role: "admin",
     };
-    match draft.decision {
-        Decision::Reject => reject(&mut tx, &order, dispute_id, current, actor, draft).await?,
+    let amounts = match draft.decision {
+        Decision::Reject => {
+            reject(&mut tx, &order, dispute_id, current, actor, draft).await?;
+            None
+        }
         Decision::Resolve(resolution) => {
             let next = transition(current, DisputeTrigger::Resolve)?;
             let amounts = apply_resolution(
@@ -408,9 +415,15 @@ pub async fn decide(
                 json!({ "decision": draft.decision.code(), "refund": amounts.0.amount(), "release": amounts.1.amount() }),
             )
             .await?;
+            Some(amounts)
         }
-    }
-    let data = json!({ "order_code": order.code, "decision": draft.decision.code() });
+    };
+    let data = json!({
+        "order_code": order.code,
+        "decision": draft.decision.code(),
+        "refund": amounts.map(|amounts| amounts.0.amount()),
+        "release": amounts.map(|amounts| amounts.1.amount()),
+    });
     flow::notify_parties(&mut tx, &order, "dispute_decided", data).await?;
     tx.commit().await?;
     Ok(())
@@ -594,4 +607,15 @@ pub(crate) async fn record_audit(
         },
     )
     .await
+}
+
+const COMPLAINT_EXCERPT_CHARS: usize = 160;
+
+fn excerpt(text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.chars().count() <= COMPLAINT_EXCERPT_CHARS {
+        return trimmed.to_owned();
+    }
+    let cut: String = trimmed.chars().take(COMPLAINT_EXCERPT_CHARS).collect();
+    format!("{}…", cut.trim_end())
 }

@@ -456,3 +456,27 @@ async fn admin_email_catalog_lists_every_recipient(pool: PgPool) -> TestResult {
     assert_eq!(unknown_role.status, StatusCode::NOT_FOUND);
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn pending_verification_alerts_are_deduplicated(pool: PgPool) -> TestResult {
+    let _app = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    for _ in 0..3 {
+        let mut tx = pool.begin().await?;
+        db::notifications::notify_admins_pending(&mut tx, "bank_account", 9_999, "BCA ••••1234")
+            .await?;
+        tx.commit().await?;
+    }
+    let alerts: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM notifications WHERE kind = 'verification_pending' AND data->>'key' = 'bank_account:9999'",
+    )
+    .fetch_one(&pool)
+    .await?;
+    let admins: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'admin'",
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(alerts, admins);
+    Ok(())
+}

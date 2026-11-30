@@ -799,6 +799,25 @@ async fn partial_resolution_finishes_after_both_transfers(pool: PgPool) -> TestR
     pay_transfer(&mut admin, "refunds", refund_id).await?;
     assert_eq!(scenario.order_status(&code).await?, "partially_refunded");
     assert_ledger_invariants(&pool).await?;
+    for kind in ["refund_ready", "payout_ready"] {
+        let queued: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM notifications n JOIN user_roles ur ON ur.user_id = n.user_id
+             JOIN roles r ON r.id = ur.role_id WHERE r.code = 'admin' AND n.kind = $1",
+        )
+        .bind(kind)
+        .fetch_one(&pool)
+        .await?;
+        assert_eq!(queued, 1, "{kind}");
+    }
+    let decided: i64 = sqlx::query_scalar(
+        "SELECT (data->>'refund')::bigint FROM notifications WHERE kind = 'dispute_decided' LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(decided, refund);
+    let inbox = scenario.visitor.get("/notifikasi").await?;
+    assert!(inbox.body.contains("diputuskan sebagian"));
+    assert!(inbox.body.contains("sudah ditransfer ke rekening Anda"));
     Ok(())
 }
 

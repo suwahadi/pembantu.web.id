@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT verification_status FROM agencies WHERE id = $1 FOR UPDATE",
+  "query": "UPDATE agencies SET company_name = $2, description = $3, business_license_no = $4, tax_id = $5,\n                phone = $6, address = $7, location_id = $8\n         WHERE id = $1 RETURNING verification_status",
   "describe": {
     "columns": [
       {
@@ -17,6 +17,13 @@
     ],
     "parameters": {
       "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
         "Int8"
       ]
     },
@@ -24,5 +31,5 @@
       false
     ]
   },
-  "hash": "58430d8c1cf134e3a8be4557e9d56829ccdac7bc3aa906fccf141f8590c3c23f"
+  "hash": "cc5dd94587951ba0e81679e2475a59d38c7fed570eabab03dda68ba173b87f22"
 }

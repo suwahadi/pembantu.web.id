@@ -400,7 +400,7 @@ fn preview_notification_html(
     role: Role,
     base: &str,
 ) -> Result<String, EmailError> {
-    let view = describe(&crate::email_catalog::sample(kind), role);
+    let view = describe(&crate::email_catalog::sample(kind, role), role);
     let content = Content {
         kind: EmailKind::Notification,
         subject: &view.title,

@@ -292,6 +292,9 @@ async fn invalid_business_rules_are_rejected(pool: PgPool) -> TestResult {
 }
 
 async fn queue_admin_notification(pool: &PgPool) -> TestResult {
+    sqlx::query("DELETE FROM jobs WHERE queue = 'email'")
+        .execute(pool)
+        .await?;
     let admin_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
         .bind(ADMIN_EMAIL)
         .fetch_one(pool)
