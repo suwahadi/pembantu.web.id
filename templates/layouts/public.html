@@ -30,7 +30,7 @@
       {% block content %}{% endblock %}
     </main>
     <footer class="border-t-2 border-dashed border-paper-edge py-8 font-hand text-base text-ink-muted">
-      <div class="grid gap-6 sm:grid-cols-[1.2fr_1fr_1fr]">
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-[1.2fr_1fr_1fr]">
         <div>
           <p class="font-script text-3xl text-ink">{{ ctx.app_name }}</p>
           {% if !ctx.site.slogan.is_empty() %}<p class="mt-1">{{ ctx.site.slogan }}</p>{% endif %}

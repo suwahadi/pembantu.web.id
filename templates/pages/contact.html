@@ -1,6 +1,6 @@
 {% extends "layouts/public.html" %}
 {% block content %}
-<div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+<div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
   <article>
     <h1 class="font-script text-5xl leading-none [font-size-adjust:none] sm:text-6xl"><span class="hl">{{ page.title }}</span></h1>
     <div class="prose-notebook mt-6">{{ page.body_html|safe }}</div>

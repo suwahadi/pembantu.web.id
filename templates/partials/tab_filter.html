@@ -1,0 +1,14 @@
+<form method="get" class="filter-bar" x-data="{ filters: false }">
+  {% let filter_active = !current.is_empty() %}
+  {% include "partials/filter_toggle.html" %}
+  <div class="filter-grid" x-show="filters" x-cloak>
+    <div class="filter-wide sm:col-span-1">
+      <label for="status" class="field-label">Status</label>
+      <select id="status" name="status" class="field-input" data-auto-submit>
+        <option value="">Semua status</option>
+        {% for tab in tabs %}<option value="{{ tab.code }}" {% if current == tab.code %}selected{% endif %}>{{ tab.label }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if filter_active %}<a href="?" class="filter-reset">Reset filter</a>{% endif %}
+  </div>
+</form>

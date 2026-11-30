@@ -5,11 +5,11 @@
   <p class="text-sm text-gray-500">Kontrak {{ order.contract_no }} &middot; periode {{ order.period_text() }}</p>
   <span class="badge bg-brand-50 px-3 py-1 text-sm text-brand-700">{{ order.status_label() }}</span>
 </div>
-<div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
   <div class="space-y-6">
     <section class="card p-6">
       <h2 class="text-lg font-semibold text-gray-900">Para Pihak &amp; Pekerjaan</h2>
-      <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+      <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         <div><dt class="text-gray-500">Pengunjung</dt><dd class="text-gray-900">{{ order.visitor_name }} &middot; {{ order.visitor_email }}</dd></div>
         <div><dt class="text-gray-500">Agency</dt><dd class="text-gray-900">{{ order.agency_name }}</dd></div>
         <div><dt class="text-gray-500">Tenaga kerja</dt><dd class="text-gray-900">{{ order.worker_name }} &middot; {{ order.category_name }}</dd></div>

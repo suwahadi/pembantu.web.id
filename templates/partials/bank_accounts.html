@@ -1,6 +1,6 @@
 {% import "partials/forms.html" as forms %}
 <p class="mb-6 text-sm text-gray-500">{{ purpose }} Rekening baru diverifikasi admin sebelum dapat dijadikan rekening utama.</p>
-<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
   <section class="space-y-4">
     {% if accounts.is_empty() %}
     <div class="card px-6 py-12 text-center text-sm text-gray-500">Belum ada rekening bank.</div>

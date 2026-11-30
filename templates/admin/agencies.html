@@ -1,8 +1,8 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-{% include "partials/status_tabs.html" %}
+{% include "partials/tab_filter.html" %}
 {% if rows.is_empty() %}
-<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada agency pada status ini.</div>
+<div class="card px-6 py-12 text-center text-sm text-gray-500">Tidak ada agency pada filter ini.</div>
 {% else %}
 <div class="space-y-4">
   {% for row in rows %}
@@ -14,7 +14,8 @@
       {% if let Some(reason) = row.rejection_reason %}<p class="mt-1 text-sm text-error-600">Alasan ditolak: {{ reason }}</p>{% endif %}
     </div>
     {% let review_url = "/admin/agencies/" ~ row.id ~ "/review" %}
-    {% include "partials/review_actions.html" %}
+    {% let review_status = row.verification_status.as_str() %}
+{% include "partials/review_actions.html" %}
   </div>
   {% endfor %}
 </div>

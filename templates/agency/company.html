@@ -15,7 +15,7 @@
     <textarea id="description" name="description" rows="4" class="field-input{% call forms::invalid_class(errors, "description") %}{% endcall %}">{{ form.description }}</textarea>
     {% call forms::field_error(errors, "description") %}{% endcall %}
   </div>
-  <div class="grid gap-5 sm:grid-cols-2">
+  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
     <div>
       <label for="business_license_no" class="field-label">Nomor Izin Usaha (NIB)</label>
       <input id="business_license_no" name="business_license_no" value="{{ form.business_license_no }}" class="field-input{% call forms::invalid_class(errors, "business_license_no") %}{% endcall %}">

@@ -11,7 +11,7 @@
 </div>
 {% endif %}
 <form method="post" action="{{ action }}" class="card mt-4 max-w-2xl space-y-5 p-6">
-  <div class="grid gap-5 sm:grid-cols-2">
+  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
     <div class="sm:col-span-2">
       <label for="name" class="field-label">Nama Lengkap</label>
       <input id="name" name="name" value="{{ form.name }}" class="field-input{% call forms::invalid_class(errors, "name") %}{% endcall %}">

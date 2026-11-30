@@ -38,7 +38,7 @@
         <input id="phone" name="phone" type="tel" value="{{ phone }}" autocomplete="tel" placeholder="08xxxxxxxxxx" class="field-input{% call forms::invalid_class(errors, "phone") %}{% endcall %}">
         {% call forms::field_error(errors, "phone") %}{% endcall %}
       </div>
-      <div class="grid gap-5 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label for="password" class="field-label">Kata Sandi</label>
           <input id="password" name="password" type="password" autocomplete="new-password" class="field-input{% call forms::invalid_class(errors, "password") %}{% endcall %}">

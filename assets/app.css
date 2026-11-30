@@ -76,6 +76,27 @@
   .btn-highlight {
     @apply btn border-2 border-ink bg-tape-yellow text-ink hover:-rotate-1;
   }
+  .filter-bar {
+    @apply mb-5;
+  }
+  .filter-toggle {
+    @apply btn-secondary w-full justify-between sm:hidden;
+  }
+  .filter-grid {
+    @apply mt-3 grid grid-cols-2 gap-3 sm:mt-0 sm:!grid sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:items-end;
+  }
+  .filter-wide {
+    @apply col-span-2;
+  }
+  .filter-search {
+    @apply flex gap-2;
+  }
+  .filter-reset {
+    @apply col-span-2 text-sm font-semibold text-brand-600 hover:underline sm:col-span-1 sm:self-center;
+  }
+  .tab-strip {
+    @apply -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0;
+  }
   .menu-item {
     @apply flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold;
   }

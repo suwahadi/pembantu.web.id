@@ -1,18 +1,34 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
-<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-  <form method="get" action="/admin/users" class="flex flex-wrap items-end gap-3">
-    <div><label for="q" class="field-label">Cari</label><input id="q" name="q" value="{{ query.q }}" placeholder="Nama, email, telepon" class="field-input"></div>
-    <div><label for="role" class="field-label">Peran</label>
-      <select id="role" name="role" class="field-input"><option value="">Semua</option>{% for role in roles %}<option value="{{ role.code() }}" {% if query.role == role.code() %}selected{% endif %}>{{ role.label() }}</option>{% endfor %}</select></div>
-    <div><label for="status" class="field-label">Status</label>
-      <select id="status" name="status" class="field-input"><option value="">Semua</option><option value="active" {% if query.status == "active" %}selected{% endif %}>Aktif</option><option value="inactive" {% if query.status == "inactive" %}selected{% endif %}>Nonaktif</option></select></div>
-    <div><label for="verified" class="field-label">Email</label>
-      <select id="verified" name="verified" class="field-input"><option value="">Semua</option><option value="yes" {% if query.verified == "yes" %}selected{% endif %}>Terverifikasi</option><option value="no" {% if query.verified == "no" %}selected{% endif %}>Belum verifikasi</option></select></div>
-    <button type="submit" class="btn-secondary">Terapkan</button>
-  </form>
+<div class="mb-4 flex justify-end">
   <a href="/admin/users/create" class="btn-primary">Tambah Pengguna</a>
 </div>
+<form method="get" action="/admin/users" class="filter-bar" x-data="{ filters: false }">
+  {% let filter_active = !query.q.is_empty() || !query.role.is_empty() || !query.status.is_empty() || !query.verified.is_empty() %}
+  {% include "partials/filter_toggle.html" %}
+  <div class="filter-grid" x-show="filters" x-cloak>
+    <div class="filter-wide">
+      <label for="q" class="field-label">Cari</label>
+      <div class="filter-search">
+        <input id="q" name="q" type="search" value="{{ query.q }}" placeholder="Nama, email, telepon" enterkeyhint="search" class="field-input">
+        <button type="submit" class="btn-secondary shrink-0 px-3">Cari</button>
+      </div>
+    </div>
+    <div>
+      <label for="role" class="field-label">Peran</label>
+      <select id="role" name="role" class="field-input" data-auto-submit><option value="">Semua</option>{% for role in roles %}<option value="{{ role.code() }}" {% if query.role == role.code() %}selected{% endif %}>{{ role.label() }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label for="status" class="field-label">Status</label>
+      <select id="status" name="status" class="field-input" data-auto-submit><option value="">Semua</option><option value="active" {% if query.status == "active" %}selected{% endif %}>Aktif</option><option value="inactive" {% if query.status == "inactive" %}selected{% endif %}>Nonaktif</option></select>
+    </div>
+    <div class="filter-wide sm:col-span-1">
+      <label for="verified" class="field-label">Email</label>
+      <select id="verified" name="verified" class="field-input" data-auto-submit><option value="">Semua</option><option value="yes" {% if query.verified == "yes" %}selected{% endif %}>Terverifikasi</option><option value="no" {% if query.verified == "no" %}selected{% endif %}>Belum verifikasi</option></select>
+    </div>
+    {% if filter_active %}<a href="/admin/users" class="filter-reset">Reset filter</a>{% endif %}
+  </div>
+</form>
 <div class="card overflow-x-auto">
   <table class="min-w-full text-sm">
     <thead class="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase text-gray-500">

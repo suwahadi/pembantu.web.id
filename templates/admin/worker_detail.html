@@ -1,7 +1,7 @@
 {% extends "layouts/panel.html" %}
 {% block content %}
 <a href="/admin/workers" class="text-sm text-gray-500 hover:text-brand-600">&larr; Kembali ke daftar</a>
-<div class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+<div class="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
   <section class="card p-6">
     <div class="flex flex-col gap-6 sm:flex-row">
       <div class="h-36 w-36 shrink-0 overflow-hidden rounded-2xl bg-brand-50">
@@ -29,7 +29,8 @@
     {% if let Some(reason) = worker.rejection_reason %}<p class="mt-2 text-sm text-error-600">Alasan ditolak: {{ reason }}</p>{% endif %}
     <div class="mt-6">
       {% let review_url = "/admin/workers/" ~ worker.public_id ~ "/review" %}
-      {% include "partials/review_actions.html" %}
+      {% let review_status = worker.verification_status.as_str() %}
+{% include "partials/review_actions.html" %}
     </div>
   </aside>
 </div>

@@ -27,14 +27,13 @@ pub struct StatusFilter {
 impl StatusFilter {
     fn selected(&self) -> Option<VerificationStatus> {
         match self.status.as_str() {
-            ALL_FILTER => None,
-            "" => Some(VerificationStatus::Unverified),
+            "" | ALL_FILTER => None,
             other => other.parse().ok(),
         }
     }
 
     fn code(&self) -> &'static str {
-        self.selected().map_or(ALL_FILTER, VerificationStatus::code)
+        self.selected().map_or("", VerificationStatus::code)
     }
 }
 
@@ -62,7 +61,7 @@ pub struct FilterTab {
     pub label: &'static str,
 }
 
-const FILTER_TABS: [FilterTab; 4] = [
+const FILTER_TABS: [FilterTab; 3] = [
     FilterTab {
         code: "unverified",
         label: "Menunggu",
@@ -75,10 +74,6 @@ const FILTER_TABS: [FilterTab; 4] = [
         code: "rejected",
         label: "Ditolak",
     },
-    FilterTab {
-        code: ALL_FILTER,
-        label: "Semua",
-    },
 ];
 
 #[derive(Template)]
@@ -86,7 +81,7 @@ const FILTER_TABS: [FilterTab; 4] = [
 struct AgenciesPage {
     ctx: PageContext,
     rows: Vec<AgencyReviewRow>,
-    tabs: [FilterTab; 4],
+    tabs: [FilterTab; 3],
     current: &'static str,
 }
 
@@ -95,7 +90,7 @@ struct AgenciesPage {
 struct WorkersPage {
     ctx: PageContext,
     rows: Vec<WorkerReviewRow>,
-    tabs: [FilterTab; 4],
+    tabs: [FilterTab; 3],
     current: &'static str,
 }
 
@@ -112,7 +107,7 @@ struct WorkerDetailPage {
 struct BankAccountsPage {
     ctx: PageContext,
     rows: Vec<BankReviewRow>,
-    tabs: [FilterTab; 4],
+    tabs: [FilterTab; 3],
     current: &'static str,
 }
 
