@@ -47,6 +47,36 @@ pub async fn notify_admins(
     Ok(())
 }
 
+pub const VERIFICATION_PENDING: &str = "verification_pending";
+const DEDUPE_KEY: &str = "key";
+const PENDING_DEDUPE_HOURS: i32 = 24;
+
+pub async fn notify_admins_pending(
+    tx: &mut Transaction<'_, Postgres>,
+    entity: &str,
+    entity_id: i64,
+    name: &str,
+) -> Result<(), sqlx::Error> {
+    let key = format!("{entity}:{entity_id}");
+    let recent = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM notifications
+               WHERE kind = $1 AND data ->> $2 = $3 AND created_at > now() - make_interval(hours => $4)
+           ) AS "recent!""#,
+        VERIFICATION_PENDING,
+        DEDUPE_KEY,
+        key,
+        PENDING_DEDUPE_HOURS
+    )
+    .fetch_one(&mut **tx)
+    .await?;
+    if recent {
+        return Ok(());
+    }
+    let data = serde_json::json!({ "entity": entity, "name": name, DEDUPE_KEY: key });
+    notify_admins(tx, VERIFICATION_PENDING, data).await
+}
+
 #[derive(Debug, Clone)]
 pub struct NotificationRow {
     pub id: String,

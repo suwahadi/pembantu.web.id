@@ -7,6 +7,8 @@ use sqlx::PgPool;
 use crate::audit::{self, AuditEntry};
 use crate::error::DbError;
 
+const AGENCY_ENTITY: &str = "agency";
+
 #[derive(Debug, Clone)]
 pub struct AgencySummary {
     pub company_name: String,
@@ -109,10 +111,10 @@ pub async fn update_profile(
     draft: &AgencyProfileDraft,
 ) -> Result<(), DbError> {
     let mut tx = pool.begin().await?;
-    sqlx::query!(
+    let status = sqlx::query_scalar!(
         "UPDATE agencies SET company_name = $2, description = $3, business_license_no = $4, tax_id = $5,
                 phone = $6, address = $7, location_id = $8
-         WHERE id = $1",
+         WHERE id = $1 RETURNING verification_status",
         agency_id,
         draft.company_name,
         draft.description,
@@ -122,8 +124,17 @@ pub async fn update_profile(
         draft.address,
         draft.location_id
     )
-    .execute(&mut *tx)
+    .fetch_one(&mut *tx)
     .await?;
+    if status == VerificationStatus::Unverified.code() {
+        crate::notifications::notify_admins_pending(
+            &mut tx,
+            AGENCY_ENTITY,
+            agency_id,
+            &draft.company_name,
+        )
+        .await?;
+    }
     audit::record(
         &mut *tx,
         AuditEntry {

@@ -34,7 +34,7 @@
 </section>
 <section class="card mb-6 p-5">
   <h2 class="text-lg">Pratinjau template</h2>
-  <p class="mt-1 text-sm text-ink-muted">Lihat tampilan email dengan data contoh. Nama situs dan kontak mengikuti pengaturan saat ini.</p>
+  <p class="mt-1 text-sm text-ink-muted">Lihat tampilan email dengan data contoh. Nama situs dan kontak mengikuti pengaturan saat ini. Daftar lengkap semua email per penerima ada di <a href="/admin/settings/email/catalog" class="font-semibold text-brand-600 hover:underline">Katalog email</a>.</p>
   <div class="mt-3 flex flex-wrap gap-2">
     {% for kind in email_previews %}
     <a href="/admin/settings/email/preview/{{ kind.code() }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secondary px-3 py-1.5">{{ kind.label() }} &nearr;</a>

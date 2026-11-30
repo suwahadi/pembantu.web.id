@@ -1,10 +1,18 @@
 use chrono::{DateTime, Utc};
+use domain::bank::mask_account_no;
 use domain::verification::{Decision, VerificationStatus};
 use serde_json::json;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::audit::{self, AuditEntry};
 use crate::error::{ActionError, DbError};
+use crate::notifications;
+
+struct ReviewNotice {
+    user_id: i64,
+    name: String,
+    public_id: Option<String>,
+}
 
 #[derive(Debug, Clone)]
 pub struct WorkerReviewRow {
@@ -78,14 +86,19 @@ pub async fn review_agency(
     request: ReviewRequest<'_>,
 ) -> Result<VerificationStatus, ActionError> {
     let mut tx = pool.begin().await?;
-    let current = sqlx::query_scalar!(
-        "SELECT verification_status FROM agencies WHERE id = $1 FOR UPDATE",
+    let current = sqlx::query!(
+        "SELECT verification_status, user_id, company_name FROM agencies WHERE id = $1 FOR UPDATE",
         agency_id
     )
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(ActionError::NotFound)?;
-    let (from, to) = decide(&current, request)?;
+    let (from, to) = decide(&current.verification_status, request)?;
+    let notice = ReviewNotice {
+        user_id: current.user_id,
+        name: current.company_name,
+        public_id: None,
+    };
     sqlx::query!(
         "UPDATE agencies SET verification_status = $2, rejection_reason = $3,
                 verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END, verified_by = $4
@@ -97,7 +110,7 @@ pub async fn review_agency(
     )
     .execute(&mut *tx)
     .await?;
-    finish(tx, "agency", agency_id, from, to, request).await?;
+    finish(tx, "agency", agency_id, from, to, request, notice).await?;
     Ok(to)
 }
 
@@ -108,7 +121,9 @@ pub async fn review_worker(
 ) -> Result<VerificationStatus, ActionError> {
     let mut tx = pool.begin().await?;
     let current = sqlx::query!(
-        "SELECT id, verification_status FROM workers WHERE public_id = $1 FOR UPDATE",
+        "SELECT w.id, w.verification_status, w.name, w.public_id, a.user_id AS agency_user_id
+         FROM workers w JOIN agencies a ON a.id = w.agency_id
+         WHERE w.public_id = $1 FOR UPDATE OF w",
         public_id
     )
     .fetch_optional(&mut *tx)
@@ -126,7 +141,12 @@ pub async fn review_worker(
     )
     .execute(&mut *tx)
     .await?;
-    finish(tx, "worker", current.id, from, to, request).await?;
+    let notice = ReviewNotice {
+        user_id: current.agency_user_id,
+        name: current.name,
+        public_id: Some(current.public_id),
+    };
+    finish(tx, "worker", current.id, from, to, request, notice).await?;
     Ok(to)
 }
 
@@ -136,14 +156,28 @@ pub async fn review_bank_account(
     request: ReviewRequest<'_>,
 ) -> Result<VerificationStatus, ActionError> {
     let mut tx = pool.begin().await?;
-    let current = sqlx::query_scalar!(
-        "SELECT verified_status FROM bank_accounts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+    let current = sqlx::query!(
+        r#"SELECT b.verified_status, b.bank_name, b.account_no, COALESCE(b.user_id, a.user_id) AS "owner_user_id?"
+           FROM bank_accounts b LEFT JOIN agencies a ON a.id = b.agency_id
+           WHERE b.id = $1 AND b.deleted_at IS NULL FOR UPDATE OF b"#,
         bank_account_id
     )
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(ActionError::NotFound)?;
-    let (from, to) = decide(&current, request)?;
+    let (from, to) = decide(&current.verified_status, request)?;
+    let owner_user_id = current
+        .owner_user_id
+        .ok_or_else(|| ActionError::Db(DbError::InvalidData("rekening tanpa pemilik".into())))?;
+    let notice = ReviewNotice {
+        user_id: owner_user_id,
+        name: format!(
+            "{} {}",
+            current.bank_name,
+            mask_account_no(&current.account_no)
+        ),
+        public_id: None,
+    };
     sqlx::query!(
         "UPDATE bank_accounts SET verified_status = $2, admin_note = $3,
                 verified_at = CASE WHEN $2 = 'verified' THEN now() ELSE NULL END, verified_by = $4
@@ -169,7 +203,16 @@ pub async fn review_bank_account(
         .execute(&mut *tx)
         .await?;
     }
-    finish(tx, "bank_account", bank_account_id, from, to, request).await?;
+    finish(
+        tx,
+        "bank_account",
+        bank_account_id,
+        from,
+        to,
+        request,
+        notice,
+    )
+    .await?;
     Ok(to)
 }
 
@@ -191,8 +234,16 @@ async fn finish(
     from: VerificationStatus,
     to: VerificationStatus,
     request: ReviewRequest<'_>,
+    notice: ReviewNotice,
 ) -> Result<(), sqlx::Error> {
     let action = format!("{entity_type}_{}", to.code());
+    notifications::notify(
+        &mut tx,
+        notice.user_id,
+        &action,
+        json!({ "name": notice.name, "reason": request.stored_reason(), "public_id": notice.public_id }),
+    )
+    .await?;
     audit::record(
         &mut *tx,
         AuditEntry {

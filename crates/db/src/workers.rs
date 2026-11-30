@@ -7,6 +7,9 @@ use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::audit::{self, AuditEntry};
 use crate::error::{ActionError, DbError, violated_constraint};
+use crate::notifications;
+
+const WORKER_ENTITY: &str = "worker";
 
 const PUBLIC_ID_CONSTRAINT: &str = "workers_public_id_key";
 const PUBLIC_ID_ATTEMPTS: usize = 5;
@@ -238,6 +241,7 @@ async fn try_create(
     .fetch_one(&mut *tx)
     .await?;
     replace_children(&mut tx, worker_id, draft).await?;
+    notifications::notify_admins_pending(&mut tx, WORKER_ENTITY, worker_id, &draft.name).await?;
     audit::record(
         &mut *tx,
         AuditEntry {
@@ -311,6 +315,10 @@ pub async fn update(
     .execute(&mut *tx)
     .await?;
     replace_children(&mut tx, current.id, draft).await?;
+    if reverify || current.verification_status == VerificationStatus::Unverified.code() {
+        notifications::notify_admins_pending(&mut tx, WORKER_ENTITY, current.id, &draft.name)
+            .await?;
+    }
     audit::record(
         &mut *tx,
         AuditEntry {
@@ -407,7 +415,7 @@ pub async fn remove_photo(
 ) -> Result<Option<String>, ActionError> {
     let mut tx = pool.begin().await?;
     let current = sqlx::query!(
-        "SELECT id, photo_path, verification_status FROM workers WHERE agency_id = $1 AND public_id = $2 FOR UPDATE",
+        "SELECT id, name, photo_path, verification_status FROM workers WHERE agency_id = $1 AND public_id = $2 FOR UPDATE",
         agency_id,
         public_id
     )
@@ -438,6 +446,10 @@ pub async fn remove_photo(
         },
     )
     .await?;
+    if current.verification_status == VerificationStatus::Verified.code() {
+        notifications::notify_admins_pending(&mut tx, WORKER_ENTITY, current.id, &current.name)
+            .await?;
+    }
     tx.commit().await?;
     Ok(current.photo_path)
 }

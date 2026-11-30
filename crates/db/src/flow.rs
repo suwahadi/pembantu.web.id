@@ -11,6 +11,9 @@ use crate::error::{ActionError, DbError};
 use crate::events::{self, Actor, NewEvent};
 use crate::notifications;
 
+const PAYOUT_READY: &str = "payout_ready";
+const REFUND_READY: &str = "refund_ready";
+
 #[derive(Debug, Clone)]
 pub(crate) struct LockedOrder {
     pub id: i64,
@@ -215,6 +218,12 @@ pub(crate) async fn queue_payout(
     )
     .execute(&mut **tx)
     .await?;
+    notifications::notify_admins(
+        tx,
+        PAYOUT_READY,
+        json!({ "order_code": order.code, "amount": amount.amount(), "bank_ready": bank.is_some() }),
+    )
+    .await?;
     if bank.is_none() {
         notifications::notify(
             tx,
@@ -257,6 +266,12 @@ pub(crate) async fn queue_refund(
         reason
     )
     .execute(&mut **tx)
+    .await?;
+    notifications::notify_admins(
+        tx,
+        REFUND_READY,
+        json!({ "order_code": order.code, "amount": amount.amount(), "bank_ready": bank.is_some() }),
+    )
     .await?;
     if bank.is_none() {
         notifications::notify(

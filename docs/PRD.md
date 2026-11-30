@@ -665,6 +665,9 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D42 | Header email | Selalu teks nama situs, tanpa gambar logo |
 | D43 | Verifikasi oleh admin | Daftar Pengguna menampilkan status verifikasi email dan bisa difilter. Admin bisa menandai email terverifikasi lewat dialog konfirmasi dan tercatat di audit log. Tab Email di pengaturan menyediakan pratinjau semua template email |
 | D44 | Link cadangan email | Setiap email yang memiliki tombol aksi juga menampilkan link lengkap di bawah tombol, agar tetap bisa dibuka bila tombol tidak tampil di aplikasi email |
+| D45 | Notifikasi hasil verifikasi | Agency diberi tahu saat profil agency atau tenaga kerjanya disetujui atau ditolak, dan pemilik rekening diberi tahu saat rekening bank disetujui atau ditolak. Notifikasi penolakan menyertakan alasan dari admin |
+| D46 | Notifikasi tugas admin | Admin diberi tahu saat ada agency, tenaga kerja, atau rekening bank baru yang menunggu verifikasi, saat refund hasil dispute siap ditransfer, dan saat payout agency masuk antrean transfer. Halaman katalog email di panel mendaftar semua email per penerima |
+| D47 | Isi email lebih rinci | Dispute diputuskan menyebut hasil dan nominal refund atau payout, dispute dibuka menyertakan cuplikan keluhan, dana ditransfer menyebut jenis transfer, dan konfirmasi otomatis menyebut kapan dana diteruskan |
 
 ### 16.2. Pertanyaan terbuka
 
