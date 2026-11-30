@@ -668,6 +668,7 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D45 | Notifikasi hasil verifikasi | Agency diberi tahu saat profil agency atau tenaga kerjanya disetujui atau ditolak, dan pemilik rekening diberi tahu saat rekening bank disetujui atau ditolak. Notifikasi penolakan menyertakan alasan dari admin |
 | D46 | Notifikasi tugas admin | Admin diberi tahu saat ada agency, tenaga kerja, atau rekening bank baru yang menunggu verifikasi, saat refund hasil dispute siap ditransfer, dan saat payout agency masuk antrean transfer. Halaman katalog email di panel mendaftar semua email per penerima |
 | D47 | Isi email lebih rinci | Dispute diputuskan menyebut hasil dan nominal refund atau payout, dispute dibuka menyertakan cuplikan keluhan, dana ditransfer menyebut jenis transfer, dan konfirmasi otomatis menyebut kapan dana diteruskan |
+| D48 | Switch per jenis email | Tab Email di pengaturan memiliki switch on/off untuk setiap jenis email notifikasi, berlaku untuk semua penerimanya. Jenis yang dimatikan tidak dikirim lewat email, tetapi notifikasi lonceng di panel tetap muncul. Switch global tetap mematikan semua email notifikasi. Email verifikasi dan reset kata sandi selalu aktif dan tidak bisa dimatikan. Perubahan tercatat di audit log |
 
 ### 16.2. Pertanyaan terbuka
 

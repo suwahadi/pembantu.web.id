@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod content;
 pub mod contracts;
 pub mod disputes;
+pub mod email_preferences;
 pub mod email_queue;
 pub mod error;
 pub mod events;

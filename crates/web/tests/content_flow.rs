@@ -421,3 +421,65 @@ async fn robots_and_sitemap_follow_site_settings(pool: PgPool) -> TestResult {
     assert_eq!(closed.body, "User-agent: *\nDisallow: /\n");
     Ok(())
 }
+
+async fn notify_admin(pool: &PgPool, kind: &str) -> TestResult {
+    let admin_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind(ADMIN_EMAIL)
+        .fetch_one(pool)
+        .await?;
+    let mut tx = pool.begin().await?;
+    db::notifications::notify(&mut tx, admin_id, kind, json!({ "order_code": "PBT-UJI" })).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn disabled_email_kinds_are_skipped_but_still_notify_in_app(pool: PgPool) -> TestResult {
+    let brevo = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/smtp/email"))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({"messageId": "<uji@brevo>"})))
+        .expect(1)
+        .mount(&brevo)
+        .await;
+    let mut admin = email_app(&pool, &brevo).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    let settings = admin.get("/admin/settings?tab=email").await?;
+    assert!(settings.body.contains("name=\"kind:ledger_mismatch\""));
+    assert!(settings.body.contains("Wajib, selalu aktif"));
+    let saved = admin
+        .post_form(
+            "/admin/settings/email/kinds",
+            &[
+                ("kind:payment_amount_mismatch", "1"),
+                ("kind:tidak_dikenal", "1"),
+            ],
+        )
+        .await?;
+    assert_eq!(saved.location(), Some("/admin/settings?tab=email"));
+    let disabled = db::email_preferences::disabled_kinds(&pool).await?;
+    assert!(disabled.contains("ledger_mismatch"));
+    assert!(!disabled.contains("payment_amount_mismatch"));
+    assert!(!disabled.contains("tidak_dikenal"));
+
+    sqlx::query("DELETE FROM jobs WHERE queue = 'email'")
+        .execute(&pool)
+        .await?;
+    notify_admin(&pool, "ledger_mismatch").await?;
+    notify_admin(&pool, "payment_amount_mismatch").await?;
+    let state = admin.state()?;
+    assert_eq!(web::email::deliver_due(&state).await?, 1);
+    let stats = db::email_queue::stats(&pool).await?;
+    assert_eq!((stats.pending, stats.sent, stats.failed), (0, 1, 1));
+    let inbox = admin.get("/notifikasi").await?;
+    assert!(inbox.body.contains("Ketidaksesuaian ledger"));
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_logs WHERE action = 'email_preferences.updated'",
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(audited, 1);
+    let catalog = admin.get("/admin/settings/email/catalog").await?;
+    assert!(catalog.body.contains("email nonaktif"));
+    Ok(())
+}

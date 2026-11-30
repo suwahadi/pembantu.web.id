@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use askama::Template;
 use brevo::{BrevoClient, BrevoError, EmailMessage, Mailbox};
 use db::email_queue::{self, EmailJob, EmailRecipient};
@@ -12,6 +14,7 @@ const WORKER_NAME: &str = "email-worker";
 const BASE_RETRY_SECONDS: i32 = 60;
 const MAX_RETRY_SECONDS: i32 = 3_600;
 const SKIP_DISABLED: &str = "dilewati: email notifikasi nonaktif atau belum dikonfigurasi";
+const SKIP_KIND_DISABLED: &str = "dilewati: email jenis ini dinonaktifkan admin";
 const SKIP_RECIPIENT: &str = "dilewati: penerima tidak aktif atau notifikasi tidak ditemukan";
 const TEST_SUBJECT: &str = "Email uji dari panel admin";
 const TEST_TITLE: &str = "Pengaturan email berhasil";
@@ -179,13 +182,27 @@ pub async fn deliver_due(state: &AppState) -> Result<usize, EmailError> {
         }
     };
     let site = state.site();
+    let disabled = db::email_preferences::disabled_kinds(&state.pool).await?;
+    let delivery = Delivery {
+        client: &client,
+        settings: &settings,
+        site: &site,
+        disabled: &disabled,
+    };
     let mut sent = 0;
     for job in &jobs {
-        if deliver_one(state, &client, &settings, &site, job).await? {
+        if deliver_one(state, &delivery, job).await? {
             sent += 1;
         }
     }
     Ok(sent)
+}
+
+struct Delivery<'a> {
+    client: &'a BrevoClient,
+    settings: &'a EmailSettings,
+    site: &'a SiteInfo,
+    disabled: &'a HashSet<String>,
 }
 
 pub async fn send_account_email(state: &AppState, email: &AccountEmail) -> Result<(), EmailError> {
@@ -249,9 +266,7 @@ fn client(settings: &EmailSettings) -> Result<BrevoClient, EmailError> {
 
 async fn deliver_one(
     state: &AppState,
-    client: &BrevoClient,
-    settings: &EmailSettings,
-    site: &SiteInfo,
+    delivery: &Delivery<'_>,
     job: &EmailJob,
 ) -> Result<bool, EmailError> {
     let recipient = match job.notification_id.as_deref() {
@@ -262,6 +277,11 @@ async fn deliver_one(
         email_queue::skip(&state.pool, job.id, SKIP_RECIPIENT).await?;
         return Ok(false);
     };
+    if delivery.disabled.contains(&recipient.notification.kind) {
+        email_queue::skip(&state.pool, job.id, SKIP_KIND_DISABLED).await?;
+        return Ok(false);
+    }
+    let (client, settings, site) = (delivery.client, delivery.settings, delivery.site);
     let message = notification_message(settings, site, &recipient)?;
     match client.send(&message).await {
         Ok(_) => {

@@ -1,6 +1,7 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use askama::Template;
+use axum::Form;
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -13,7 +14,7 @@ use domain::settings::{
 use serde::Deserialize;
 
 use crate::email::EmailKind;
-use crate::email_catalog::CatalogRow;
+use crate::email_catalog::{CatalogRow, KIND_FIELD_PREFIX, KindToggle};
 use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
 use crate::multipart::MultipartForm;
@@ -28,6 +29,7 @@ const CLEAR_PREFIX: &str = "clear:";
 const PAGE_TITLE: &str = "Pengaturan";
 const SAVED_MESSAGE: &str = "Pengaturan disimpan dan langsung berlaku.";
 const INVALID_UPLOAD: &str = "Form tidak terbaca. Coba unggah ulang.";
+const EMAIL_KINDS_SAVED: &str = "Pengaturan jenis email disimpan dan langsung berlaku.";
 const TEST_SENT: &str = "Email uji terkirim. Periksa kotak masuk Anda.";
 const NOTIFICATION_PATH: &str = "/api/payment/notification";
 
@@ -88,6 +90,8 @@ struct SettingsPage {
     email_ready: bool,
     admin_email: String,
     email_previews: [EmailKind; 4],
+    email_kinds: Vec<KindToggle>,
+    mandatory_emails: [EmailKind; 2],
 }
 
 impl SettingsPage {
@@ -134,6 +138,23 @@ pub async fn save(
     Ok(Redirect::to(&tab_url(group)).into_response())
 }
 
+pub async fn save_email_kinds(
+    State(state): State<AppState>,
+    member: Member<AdminOnly>,
+    Form(form): Form<HashMap<String, String>>,
+) -> AppResult<Response> {
+    let known = crate::email_catalog::known_kinds();
+    let enabled: HashSet<String> = form
+        .keys()
+        .filter_map(|key| key.strip_prefix(KIND_FIELD_PREFIX))
+        .filter(|kind| known.contains(kind))
+        .map(str::to_owned)
+        .collect();
+    db::email_preferences::save(&state.pool, member.user.id, &known, &enabled).await?;
+    session::flash(member.session(), FlashKind::Success, EMAIL_KINDS_SAVED).await?;
+    Ok(Redirect::to(&tab_url(SettingGroup::Email)).into_response())
+}
+
 pub async fn send_test_email(
     State(state): State<AppState>,
     member: Member<AdminOnly>,
@@ -169,9 +190,14 @@ struct EmailCatalogPage {
     site_name: String,
     account_emails: [EmailKind; 3],
     rows: Vec<CatalogRow>,
+    disabled: HashSet<String>,
 }
 
 impl EmailCatalogPage {
+    fn is_active(&self, kind: &str) -> bool {
+        !self.disabled.contains(kind)
+    }
+
     fn rows_for(&self, role: &str) -> Vec<&CatalogRow> {
         self.rows
             .iter()
@@ -189,6 +215,7 @@ pub async fn email_catalog(
         site_name: state.site().name.clone(),
         account_emails: EmailKind::ACCOUNT,
         rows: crate::email_catalog::rows(),
+        disabled: db::email_preferences::disabled_kinds(&state.pool).await?,
     };
     Ok(render(&page)?.into_response())
 }
@@ -356,6 +383,11 @@ async fn render_page(
     posted: &HashMap<&'static str, String>,
     errors: Vec<String>,
 ) -> AppResult<Response> {
+    let email_kinds = if group == SettingGroup::Email {
+        crate::email_catalog::toggles(&db::email_preferences::disabled_kinds(&state.pool).await?)
+    } else {
+        Vec::new()
+    };
     let current = state.settings.current();
     let fields = specs_for(group)
         .map(|spec| field_view(spec, current.values.get(spec.code), posted.get(spec.code)))
@@ -380,6 +412,8 @@ async fn render_page(
         email_ready: current.email.is_configured(),
         admin_email: member.user.email.clone(),
         email_previews: EmailKind::ALL,
+        email_kinds,
+        mandatory_emails: [EmailKind::Verification, EmailKind::PasswordReset],
     };
     Ok(render(&page)?.into_response())
 }
