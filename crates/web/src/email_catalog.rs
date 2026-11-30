@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use db::notifications::NotificationRow;
 use domain::role::Role;
 use serde_json::{Value, json};
@@ -304,4 +306,57 @@ fn role_rank(role: Role) -> u8 {
         Role::Agency => 1,
         Role::Visitor => 2,
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct KindToggle {
+    pub kind: &'static str,
+    pub subject: String,
+    pub recipients: String,
+    pub enabled: bool,
+}
+
+impl KindToggle {
+    pub fn field(&self) -> String {
+        format!("{KIND_FIELD_PREFIX}{}", self.kind)
+    }
+}
+
+pub const KIND_FIELD_PREFIX: &str = "kind:";
+
+pub fn known_kinds() -> Vec<&'static str> {
+    let mut kinds: Vec<&'static str> = Vec::new();
+    for entry in CATALOG.iter() {
+        if !kinds.contains(&entry.kind) {
+            kinds.push(entry.kind);
+        }
+    }
+    kinds
+}
+
+pub fn toggles(disabled: &HashSet<String>) -> Vec<KindToggle> {
+    known_kinds()
+        .into_iter()
+        .map(|kind| {
+            let roles: Vec<Role> = CATALOG
+                .iter()
+                .filter(|entry| entry.kind == kind)
+                .flat_map(|entry| entry.roles.iter().copied())
+                .collect();
+            let subject = roles
+                .first()
+                .map(|role| describe(&sample(kind, *role), *role).title)
+                .unwrap_or_default();
+            KindToggle {
+                kind,
+                subject,
+                recipients: roles
+                    .iter()
+                    .map(|role| role.label())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                enabled: !disabled.contains(kind),
+            }
+        })
+        .collect()
 }
