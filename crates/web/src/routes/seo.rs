@@ -118,7 +118,7 @@ fn escape(value: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-fn base_url(state: &AppState, site: &SiteInfo, headers: &HeaderMap) -> String {
+pub(crate) fn base_url(state: &AppState, site: &SiteInfo, headers: &HeaderMap) -> String {
     if let Some(url) = &site.url {
         return url.trim_end_matches('/').to_owned();
     }

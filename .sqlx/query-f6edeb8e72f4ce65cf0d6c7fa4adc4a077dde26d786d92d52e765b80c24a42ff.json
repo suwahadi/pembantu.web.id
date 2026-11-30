@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", u.onboarded_at,\n                  COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\"\n           FROM users u\n           LEFT JOIN user_roles ur ON ur.user_id = u.id\n           LEFT JOIN roles r ON r.id = ur.role_id\n           WHERE u.id = $1 AND u.status = 'active'\n           GROUP BY u.id",
+  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", u.onboarded_at,\n                  u.email_verified_at IS NOT NULL AS \"email_verified!\", u.auth_version,\n                  COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\"\n           FROM users u\n           LEFT JOIN user_roles ur ON ur.user_id = u.id\n           LEFT JOIN roles r ON r.id = ur.role_id\n           WHERE u.id = $1 AND u.status = 'active'\n           GROUP BY u.id",
   "describe": {
     "columns": [
       {
@@ -44,6 +44,23 @@
       },
       {
         "ordinal": 4,
+        "name": "email_verified!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "auth_version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "auth_version"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "roles!",
         "type_info": "TextArray",
         "origin": "Expression"
@@ -59,8 +76,10 @@
       false,
       null,
       true,
+      null,
+      false,
       null
     ]
   },
-  "hash": "a875c05329ac6727206ed033f6510af77b5230d7fef9b71a13cbb351be427ff0"
+  "hash": "f6edeb8e72f4ce65cf0d6c7fa4adc4a077dde26d786d92d52e765b80c24a42ff"
 }

@@ -1,8 +1,9 @@
 use askama::Template;
 use axum::Form;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
+use db::account_tokens::TokenRecipient;
 use db::users::{self, UniqueFieldError};
 use domain::account::RegistrationInput;
 use domain::password::{self, Verification};
@@ -21,6 +22,7 @@ const INACTIVE_ACCOUNT: &str = "Akun Anda dinonaktifkan. Silakan hubungi admin."
 const THROTTLED: &str = "Terlalu banyak percobaan masuk. Silakan coba lagi dalam 1 menit.";
 const REGISTER_THROTTLED: &str =
     "Terlalu banyak pendaftaran dari jaringan Anda. Silakan coba lagi nanti.";
+const NEW_ACCOUNT_AUTH_VERSION: i32 = 1;
 const WELCOME: &str = "Akun berhasil dibuat. Selamat datang di Pembantu.web.id!";
 
 #[derive(Debug, Default, Deserialize)]
@@ -113,12 +115,13 @@ pub async fn login(
     state.limiters.login.reset(&key);
     if needs_rehash {
         let upgraded = hash_password(form.password.clone()).await?;
-        users::update_password_hash(&state.pool, credentials.user_id, &upgraded).await?;
+        users::rehash_password(&state.pool, credentials.user_id, &upgraded).await?;
     }
     users::record_login(&state.pool, credentials.user_id).await?;
     session::log_in(
         viewer.session(),
         credentials.user_id,
+        credentials.auth_version,
         form.remember.is_some(),
         &state.config,
     )
@@ -176,6 +179,7 @@ pub async fn register(
     State(state): State<AppState>,
     ClientIp(ip): ClientIp,
     viewer: Viewer,
+    headers: HeaderMap,
     Form(form): Form<RegisterForm>,
 ) -> AppResult<Response> {
     if !state.limiters.register.try_acquire(&ip) {
@@ -217,7 +221,20 @@ pub async fn register(
         }
         Err(UniqueFieldError::Db(error)) => return Err(error.into()),
     };
-    session::log_in(viewer.session(), user_id, false, &state.config).await?;
+    session::log_in(
+        viewer.session(),
+        user_id,
+        NEW_ACCOUNT_AUTH_VERSION,
+        false,
+        &state.config,
+    )
+    .await?;
+    let recipient = TokenRecipient {
+        user_id,
+        name: registration.name.clone(),
+        email: registration.email.clone(),
+    };
+    super::account::send_verification(&state, &headers, &recipient).await?;
     session::flash(viewer.session(), FlashKind::Success, WELCOME).await?;
     Ok(Redirect::to("/onboarding").into_response())
 }

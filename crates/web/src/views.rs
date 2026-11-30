@@ -70,6 +70,7 @@ pub struct PageContext {
     pub asset_version: Arc<str>,
     pub current_path: String,
     pub unread_notifications: i64,
+    pub needs_email_verification: bool,
 }
 
 impl PageContext {

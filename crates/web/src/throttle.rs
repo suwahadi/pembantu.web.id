@@ -23,6 +23,14 @@ pub const CHARGE_RULE: Rule = Rule {
     limit: 10,
     window: Duration::from_secs(600),
 };
+pub const ACCOUNT_EMAIL_IP_RULE: Rule = Rule {
+    limit: 10,
+    window: HOUR,
+};
+pub const ACCOUNT_EMAIL_TARGET_RULE: Rule = Rule {
+    limit: 3,
+    window: HOUR,
+};
 pub const WEBHOOK_REJECTION_RULE: Rule = Rule {
     limit: 20,
     window: MINUTE,
@@ -98,6 +106,8 @@ pub struct Limiters {
     pub register: RateLimiter,
     pub charge: RateLimiter,
     pub webhook_rejections: RateLimiter,
+    pub account_email_ip: RateLimiter,
+    pub account_email_target: RateLimiter,
 }
 
 impl Default for Limiters {
@@ -107,6 +117,8 @@ impl Default for Limiters {
             register: RateLimiter::new(REGISTER_RULE),
             charge: RateLimiter::new(CHARGE_RULE),
             webhook_rejections: RateLimiter::new(WEBHOOK_REJECTION_RULE),
+            account_email_ip: RateLimiter::new(ACCOUNT_EMAIL_IP_RULE),
+            account_email_target: RateLimiter::new(ACCOUNT_EMAIL_TARGET_RULE),
         }
     }
 }

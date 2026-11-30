@@ -20,10 +20,13 @@
           <button type="button" class="absolute inset-y-0 right-3 text-sm text-gray-500" x-on:click="show = !show" x-text="show ? 'Sembunyikan' : 'Lihat'">Lihat</button>
         </div>
       </div>
-      <label class="flex items-center gap-2 text-sm text-gray-700">
-        <input type="checkbox" name="remember" value="1" class="rounded border-gray-300 text-brand-500" {% if remember %}checked{% endif %}>
-        Ingat saya
-      </label>
+      <div class="flex items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" name="remember" value="1" class="rounded border-gray-300 text-brand-500" {% if remember %}checked{% endif %}>
+          Ingat saya
+        </label>
+        <a href="/forgot-password" class="text-sm font-medium text-brand-600 hover:underline">Lupa kata sandi?</a>
+      </div>
       <button type="submit" class="btn-primary w-full py-3 font-hand text-xl font-normal">Masuk &rarr;</button>
     </form>
     <p class="mt-6 text-center text-sm text-gray-500">Belum punya akun? <a href="/register" class="font-medium text-brand-600 hover:underline">Daftar</a></p>

@@ -235,8 +235,9 @@ async fn change_password<A>(
         return password_failed(state, member, target, errors).await;
     }
     let new_hash = hash_password(input.new_password).await?;
-    users::update_password_hash(&state.pool, member.user.id, &new_hash).await?;
+    let version = users::update_password_hash(&state.pool, member.user.id, &new_hash).await?;
     member.session().cycle_id().await?;
+    session::set_auth_version(member.session(), version).await?;
     session::flash(member.session(), FlashKind::Success, PASSWORD_SAVED).await?;
     Ok(Redirect::to(target.action).into_response())
 }

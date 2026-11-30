@@ -54,6 +54,11 @@ pub async fn sign(
     member: Member<AgencyOnly>,
     Path(contract_no): Path<String>,
 ) -> AppResult<Response> {
+    if let Some(blocked) =
+        super::account::guard_verified(&state, &member, "/agency/contracts").await?
+    {
+        return Ok(blocked);
+    }
     let Some(agency) = agencies::find_by_user(&state.pool, member.user.id).await? else {
         return Ok(StatusPage::forbidden().into_response());
     };

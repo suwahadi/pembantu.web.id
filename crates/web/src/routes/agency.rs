@@ -361,6 +361,11 @@ pub async fn new_worker(
     State(state): State<AppState>,
     member: Member<AgencyOnly>,
 ) -> AppResult<Response> {
+    if let Some(blocked) =
+        super::account::guard_verified(&state, &member, "/agency/workers").await?
+    {
+        return Ok(blocked);
+    }
     if agencies::find_by_user(&state.pool, member.user.id)
         .await?
         .is_none()
@@ -384,6 +389,11 @@ pub async fn create_worker(
     member: Member<AgencyOnly>,
     multipart: Multipart,
 ) -> AppResult<Response> {
+    if let Some(blocked) =
+        super::account::guard_verified(&state, &member, "/agency/workers").await?
+    {
+        return Ok(blocked);
+    }
     let Some(agency) = agencies::find_by_user(&state.pool, member.user.id).await? else {
         return Ok(StatusPage::forbidden().into_response());
     };

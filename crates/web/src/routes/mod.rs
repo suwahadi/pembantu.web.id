@@ -1,3 +1,4 @@
+mod account;
 mod admin;
 mod admin_content;
 mod admin_orders;
@@ -191,6 +192,16 @@ fn page_routes() -> Router<AppState> {
         .route("/login", get(auth::login_form).post(auth::login))
         .route("/register", get(auth::register_form).post(auth::register))
         .route("/logout", post(auth::logout))
+        .route(
+            "/forgot-password",
+            get(account::forgot_form).post(account::forgot_submit),
+        )
+        .route(
+            "/reset-password/{token}",
+            get(account::reset_form).post(account::reset_submit),
+        )
+        .route("/verify-email/resend", post(account::resend_verification))
+        .route("/verify-email/{token}", get(account::verify_email))
         .route(
             "/onboarding",
             get(onboarding::show).post(onboarding::complete),

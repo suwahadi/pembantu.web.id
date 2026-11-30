@@ -5,6 +5,8 @@ use crate::config::AppConfig;
 use crate::error::AppResult;
 
 const USER_ID_KEY: &str = "user_id";
+const AUTH_VERSION_KEY: &str = "auth_version";
+const DEFAULT_AUTH_VERSION: i32 = 1;
 const FLASH_KEY: &str = "flash";
 const INTENDED_KEY: &str = "intended";
 
@@ -30,14 +32,28 @@ pub async fn current_user_id(session: &Session) -> AppResult<Option<i64>> {
     Ok(session.get::<i64>(USER_ID_KEY).await?)
 }
 
+pub async fn auth_version(session: &Session) -> AppResult<i32> {
+    Ok(session
+        .get::<i32>(AUTH_VERSION_KEY)
+        .await?
+        .unwrap_or(DEFAULT_AUTH_VERSION))
+}
+
+pub async fn set_auth_version(session: &Session, version: i32) -> AppResult<()> {
+    session.insert(AUTH_VERSION_KEY, version).await?;
+    Ok(())
+}
+
 pub async fn log_in(
     session: &Session,
     user_id: i64,
+    auth_version: i32,
     remember: bool,
     config: &AppConfig,
 ) -> AppResult<()> {
     session.cycle_id().await?;
     session.insert(USER_ID_KEY, user_id).await?;
+    session.insert(AUTH_VERSION_KEY, auth_version).await?;
     let lifetime = if remember {
         config.remember_me
     } else {

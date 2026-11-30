@@ -791,6 +791,7 @@ dependencies = [
  "bcrypt",
  "chrono",
  "rand 0.10.4",
+ "sha2",
  "thiserror",
 ]
 

@@ -48,6 +48,7 @@ struct RequestInfo {
     path: String,
     pool: db::PgPool,
     site: Arc<crate::settings::SiteInfo>,
+    email_active: bool,
 }
 
 impl RequestInfo {
@@ -61,6 +62,7 @@ impl RequestInfo {
             path: parts.uri.path().to_owned(),
             pool: state.pool.clone(),
             site: state.site(),
+            email_active: state.email().is_active(),
         })
     }
 
@@ -79,6 +81,8 @@ impl RequestInfo {
             flash: session::take_flash(&self.session).await?,
             asset_version: Arc::clone(&self.asset_version),
             current_path: self.path.clone(),
+            needs_email_verification: self.email_active
+                && user.is_some_and(|user| !user.email_verified),
         })
     }
 }
@@ -87,7 +91,10 @@ async fn load_user(info: &RequestInfo, state: &AppState) -> AppResult<Option<Ses
     let Some(user_id) = session::current_user_id(&info.session).await? else {
         return Ok(None);
     };
-    let user = users::find_session_user(&state.pool, user_id).await?;
+    let stored_version = session::auth_version(&info.session).await?;
+    let user = users::find_session_user(&state.pool, user_id)
+        .await?
+        .filter(|user| user.auth_version == stored_version);
     if user.is_none() {
         session::log_out(&info.session).await?;
     }
