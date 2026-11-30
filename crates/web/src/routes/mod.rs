@@ -149,6 +149,14 @@ fn page_routes() -> Router<AppState> {
             get(admin_settings::preview_email),
         )
         .route(
+            "/admin/settings/email/catalog",
+            get(admin_settings::email_catalog),
+        )
+        .route(
+            "/admin/settings/email/preview/notification/{kind}/{role}",
+            get(admin_settings::preview_notification_email),
+        )
+        .route(
             "/admin/settings/{tab}",
             post(admin_settings::save).layer(DefaultBodyLimit::max(UPLOAD_LIMIT_BYTES * 3)),
         )

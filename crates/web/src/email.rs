@@ -62,6 +62,34 @@ impl EmailKind {
         }
     }
 
+    pub const ACCOUNT: [EmailKind; 3] = [
+        EmailKind::Verification,
+        EmailKind::PasswordReset,
+        EmailKind::Test,
+    ];
+
+    pub fn subject(self) -> &'static str {
+        self.account_copy().0
+    }
+
+    pub fn audience(self) -> &'static str {
+        match self {
+            EmailKind::Verification => "Pendaftar baru (pengunjung dan agency)",
+            EmailKind::PasswordReset => "Pengguna yang meminta reset kata sandi",
+            EmailKind::Test => "Admin yang menekan Kirim email uji",
+            EmailKind::Notification => "Sesuai jenis notifikasi",
+        }
+    }
+
+    pub fn trigger(self) -> &'static str {
+        match self {
+            EmailKind::Verification => "Registrasi akun baru atau tombol Kirim ulang link",
+            EmailKind::PasswordReset => "Formulir Lupa kata sandi",
+            EmailKind::Test => "Tab Email di Pengaturan",
+            EmailKind::Notification => "Peristiwa pesanan",
+        }
+    }
+
     fn action_label(self) -> &'static str {
         match self {
             EmailKind::Notification => "Lihat detail",
@@ -352,30 +380,43 @@ fn retry_delay(attempts: i32) -> i32 {
 
 const PREVIEW_RECIPIENT: &str = "Budi Santoso";
 const PREVIEW_NOTIFICATION_KIND: &str = "payment_settled";
-const PREVIEW_ORDER_CODE: &str = "PBT-241129-K7Q2";
 const PREVIEW_TOKEN: &str = "contoh-token";
+
+pub fn preview_notification(
+    state: &AppState,
+    kind: &str,
+    role: Role,
+    base: &str,
+) -> Result<Option<String>, EmailError> {
+    if crate::email_catalog::find(kind, role).is_none() {
+        return Ok(None);
+    }
+    preview_notification_html(&state.site(), kind, role, base).map(Some)
+}
+
+fn preview_notification_html(
+    site: &SiteInfo,
+    kind: &str,
+    role: Role,
+    base: &str,
+) -> Result<String, EmailError> {
+    let view = describe(&crate::email_catalog::sample(kind), role);
+    let content = Content {
+        kind: EmailKind::Notification,
+        subject: &view.title,
+        title: &view.title,
+        message: &view.message,
+        action_url: view.link.as_deref().map(|link| format!("{base}{link}")),
+    };
+    render_html(site, crate::email_catalog::sample_recipient(role), &content)
+}
 
 pub fn preview(state: &AppState, kind: EmailKind, base: &str) -> Result<String, EmailError> {
     let site = state.site();
     let preview_link = |path: String| Some(format!("{base}{path}"));
     match kind {
         EmailKind::Notification => {
-            let row = db::notifications::NotificationRow {
-                id: String::new(),
-                kind: PREVIEW_NOTIFICATION_KIND.to_owned(),
-                data: serde_json::json!({ "order_code": PREVIEW_ORDER_CODE }),
-                read_at: None,
-                created_at: chrono::Utc::now(),
-            };
-            let view = describe(&row, Role::Visitor);
-            let content = Content {
-                kind,
-                subject: &view.title,
-                title: &view.title,
-                message: &view.message,
-                action_url: view.link.clone().and_then(preview_link),
-            };
-            render_html(&site, PREVIEW_RECIPIENT, &content)
+            preview_notification_html(&site, PREVIEW_NOTIFICATION_KIND, Role::Visitor, base)
         }
         EmailKind::Test => {
             let content = Content {

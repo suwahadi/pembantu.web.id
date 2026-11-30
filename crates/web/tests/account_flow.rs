@@ -415,3 +415,44 @@ async fn admin_can_mark_email_verified(pool: PgPool) -> TestResult {
     );
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_email_catalog_lists_every_recipient(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin
+        .login(testkit::ADMIN_EMAIL, testkit::ADMIN_PASSWORD)
+        .await?;
+    let catalog = admin.get("/admin/settings/email/catalog").await?;
+    assert_eq!(catalog.status, StatusCode::OK);
+    for subject in [
+        "Kontrak baru menunggu persetujuan",
+        "Nominal pembayaran tidak cocok",
+        "Kontrak disetujui",
+        "Verifikasi alamat email Anda",
+    ] {
+        assert!(
+            catalog.body.contains(subject),
+            "katalog harus memuat {subject}"
+        );
+    }
+    let agency = admin
+        .get("/admin/settings/email/preview/notification/payout_failed/agency")
+        .await?;
+    assert_eq!(agency.status, StatusCode::OK);
+    assert!(agency.body.contains("Halo Amanah Jaya Mandiri"));
+    assert!(agency.body.contains("/agency/orders/"));
+    let to_admin = admin
+        .get("/admin/settings/email/preview/notification/dispute_opened/admin")
+        .await?;
+    assert!(to_admin.body.contains("/admin/disputes/"));
+    let mismatch = admin
+        .get("/admin/settings/email/preview/notification/payout_failed/visitor")
+        .await?;
+    assert_eq!(mismatch.status, StatusCode::NOT_FOUND);
+    let unknown_role = admin
+        .get("/admin/settings/email/preview/notification/payout_failed/tamu")
+        .await?;
+    assert_eq!(unknown_role.status, StatusCode::NOT_FOUND);
+    Ok(())
+}

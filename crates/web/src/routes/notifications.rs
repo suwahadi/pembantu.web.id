@@ -54,7 +54,8 @@ fn order_link(role: Role, code: &str) -> String {
     match role {
         Role::Visitor => format!("/pesanan/{code}"),
         Role::Agency => format!("/agency/orders/{code}"),
-        Role::Admin => "/admin/orders".to_owned(),
+        Role::Admin if code.is_empty() => "/admin/orders".to_owned(),
+        Role::Admin => format!("/admin/orders/{code}"),
     }
 }
 

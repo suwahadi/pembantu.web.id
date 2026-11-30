@@ -1,6 +1,7 @@
 pub mod config;
 pub mod content_seed;
 pub mod email;
+mod email_catalog;
 mod error;
 mod extract;
 pub mod jobs;

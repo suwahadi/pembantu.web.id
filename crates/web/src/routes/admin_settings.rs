@@ -6,12 +6,14 @@ use axum::http::HeaderMap;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use db::email_queue::QueueStats;
 use db::settings::SettingWrite;
+use domain::role::Role;
 use domain::settings::{
     SettingGroup, SettingKind, SettingSpec, normalize, secret_hint, specs_for, toggle_value,
 };
 use serde::Deserialize;
 
 use crate::email::EmailKind;
+use crate::email_catalog::CatalogRow;
 use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
 use crate::multipart::MultipartForm;
@@ -158,6 +160,55 @@ pub async fn preview_email(
     let html = crate::email::preview(&state, kind, &base)
         .map_err(|error| AppError::Unexpected(error.to_string()))?;
     Ok(Html(html).into_response())
+}
+
+#[derive(Template)]
+#[template(path = "admin/email_catalog.html")]
+struct EmailCatalogPage {
+    ctx: PageContext,
+    site_name: String,
+    account_emails: [EmailKind; 3],
+    rows: Vec<CatalogRow>,
+}
+
+impl EmailCatalogPage {
+    fn rows_for(&self, role: &str) -> Vec<&CatalogRow> {
+        self.rows
+            .iter()
+            .filter(|row| row.role_code() == role)
+            .collect()
+    }
+}
+
+pub async fn email_catalog(
+    State(state): State<AppState>,
+    member: Member<AdminOnly>,
+) -> AppResult<Response> {
+    let page = EmailCatalogPage {
+        ctx: member.page("Katalog Email").await?,
+        site_name: state.site().name.clone(),
+        account_emails: EmailKind::ACCOUNT,
+        rows: crate::email_catalog::rows(),
+    };
+    Ok(render(&page)?.into_response())
+}
+
+pub async fn preview_notification_email(
+    State(state): State<AppState>,
+    _member: Member<AdminOnly>,
+    headers: HeaderMap,
+    Path((kind, role)): Path<(String, String)>,
+) -> AppResult<Response> {
+    let Ok(role) = role.parse::<Role>() else {
+        return Ok(StatusPage::not_found().into_response());
+    };
+    let base = super::seo::base_url(&state, &state.site(), &headers);
+    match crate::email::preview_notification(&state, &kind, role, &base)
+        .map_err(|error| AppError::Unexpected(error.to_string()))?
+    {
+        Some(html) => Ok(Html(html).into_response()),
+        None => Ok(StatusPage::not_found().into_response()),
+    }
 }
 
 pub(crate) async fn reload(state: &AppState) -> AppResult<()> {
