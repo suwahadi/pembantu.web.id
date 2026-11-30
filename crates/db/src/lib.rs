@@ -12,6 +12,7 @@ pub mod email_queue;
 pub mod error;
 pub mod events;
 pub mod flow;
+pub mod housekeeping;
 pub mod import;
 pub mod jobs;
 pub mod ledger;

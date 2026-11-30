@@ -26,7 +26,7 @@
 <section class="card mb-6 grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
   <div>
     <h2 class="text-lg">Antrean email</h2>
-    <p class="mt-1 text-sm text-ink-muted">Menunggu <b class="text-ink">{{ email_stats.pending }}</b> &middot; terkirim <b class="text-ink">{{ email_stats.sent }}</b> &middot; dilewati atau gagal <b class="text-ink">{{ email_stats.failed }}</b></p>
+    <p class="mt-1 text-sm text-ink-muted">Menunggu <b class="text-ink">{{ email_stats.pending }}</b> &middot; 30 hari terakhir: terkirim <b class="text-ink">{{ email_stats.sent }}</b> &middot; dilewati atau gagal <b class="text-ink">{{ email_stats.failed }}</b></p>
   </div>
   <form method="post" action="/admin/settings/email/test">
     <button type="submit" class="btn-secondary" {% if !email_ready %}disabled{% endif %}>Kirim email uji ke {{ admin_email }}</button>

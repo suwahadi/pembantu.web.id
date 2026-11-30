@@ -138,10 +138,11 @@ pub async fn stats(pool: &PgPool) -> Result<QueueStats, DbError> {
     let row = sqlx::query!(
         r#"SELECT
              count(*) FILTER (WHERE done_at IS NULL) AS "pending!",
-             count(*) FILTER (WHERE done_at IS NOT NULL AND last_error IS NULL) AS "sent!",
-             count(*) FILTER (WHERE done_at IS NOT NULL AND last_error IS NOT NULL) AS "failed!"
+             count(*) FILTER (WHERE done_at > now() - make_interval(days => $2) AND last_error IS NULL) AS "sent!",
+             count(*) FILTER (WHERE done_at > now() - make_interval(days => $2) AND last_error IS NOT NULL) AS "failed!"
            FROM jobs WHERE queue = $1"#,
-        EMAIL_QUEUE
+        EMAIL_QUEUE,
+        crate::housekeeping::EMAIL_JOB_RETENTION_DAYS
     )
     .fetch_one(pool)
     .await?;

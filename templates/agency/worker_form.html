@@ -107,32 +107,32 @@
         <div class="grid gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-6">
           <div>
             <label class="field-label">Skema</label>
-            <select name="pricing_type" x-model="row.pricing_type" class="field-input">
+            <select name="pricing_type" aria-label="Skema harga" x-model="row.pricing_type" class="field-input">
               {% for kind in pricing_types %}<option value="{{ kind.code() }}">{{ kind.label() }}</option>{% endfor %}
             </select>
           </div>
           <div>
             <label class="field-label">Harga (Rp)</label>
-            <input name="pricing_price" x-model="row.price" inputmode="numeric" placeholder="3.500.000" class="field-input">
+            <input name="pricing_price" aria-label="Harga" x-model="row.price" inputmode="numeric" placeholder="3.500.000" class="field-input">
           </div>
           <div>
             <label class="field-label">Minimal order</label>
-            <input name="pricing_min_order" x-model="row.min_order" inputmode="numeric" class="field-input">
+            <input name="pricing_min_order" aria-label="Minimal pesanan" x-model="row.min_order" inputmode="numeric" class="field-input">
           </div>
           <div>
             <label class="field-label">Durasi min</label>
-            <input name="pricing_min_duration" x-model="row.min_duration" type="number" min="1" class="field-input">
+            <input name="pricing_min_duration" aria-label="Durasi minimal" x-model="row.min_duration" type="number" min="1" class="field-input">
           </div>
           <div>
             <label class="field-label">Durasi maks</label>
-            <input name="pricing_max_duration" x-model="row.max_duration" type="number" min="1" class="field-input">
+            <input name="pricing_max_duration" aria-label="Durasi maksimal" x-model="row.max_duration" type="number" min="1" class="field-input">
           </div>
           <div class="flex flex-col justify-end gap-2">
             <label class="flex items-center gap-2 text-sm text-gray-700"><input type="radio" name="default_pricing" x-bind:value="index" x-model.number="defaultPricing" class="border-gray-300 text-brand-500"> Rekomendasi</label>
             <button type="button" class="text-left text-sm text-error-600" x-on:click="removePricing(index)" x-show="pricings.length > 1">Hapus</button>
           </div>
           <div class="md:col-span-6">
-            <input name="pricing_description" x-model="row.description" placeholder="Keterangan (opsional)" class="field-input">
+            <input name="pricing_description" aria-label="Keterangan harga" x-model="row.description" placeholder="Keterangan (opsional)" class="field-input">
           </div>
         </div>
       </template>
@@ -150,25 +150,25 @@
         <div class="grid gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-5">
           <div class="md:col-span-2">
             <label class="field-label">Kota</label>
-            <select name="area_location" x-model="row.location_id" class="field-input">
+            <select name="area_location" aria-label="Lokasi area layanan" x-model="row.location_id" class="field-input">
               <option value="">Pilih kota</option>
               {% for location in locations %}<option value="{{ location.id }}">{{ location.city }}</option>{% endfor %}
             </select>
           </div>
           <div>
             <label class="field-label">Radius (km)</label>
-            <input name="area_radius" x-model="row.radius_km" type="number" min="0" max="100" placeholder="5" class="field-input">
+            <input name="area_radius" aria-label="Radius layanan dalam kilometer" x-model="row.radius_km" type="number" min="0" max="100" placeholder="5" class="field-input">
           </div>
           <div>
             <label class="field-label">Biaya tambahan</label>
-            <input name="area_fee" x-model="row.additional_fee" inputmode="numeric" placeholder="0" class="field-input">
+            <input name="area_fee" aria-label="Biaya tambahan area" x-model="row.additional_fee" inputmode="numeric" placeholder="0" class="field-input">
           </div>
           <div class="flex flex-col justify-end gap-2">
             <label class="flex items-center gap-2 text-sm text-gray-700"><input type="radio" name="primary_area" x-bind:value="index" x-model.number="primaryArea" class="border-gray-300 text-brand-500"> Area utama</label>
             <button type="button" class="text-left text-sm text-error-600" x-on:click="removeArea(index)" x-show="areas.length > 1">Hapus</button>
           </div>
           <div class="md:col-span-5">
-            <input name="area_notes" x-model="row.notes" placeholder="Catatan (opsional)" class="field-input">
+            <input name="area_notes" aria-label="Catatan area layanan" x-model="row.notes" placeholder="Catatan (opsional)" class="field-input">
           </div>
         </div>
       </template>
