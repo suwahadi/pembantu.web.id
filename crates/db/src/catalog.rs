@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use domain::money::MoneyIdr;
 use domain::worker::{Gender, PricingType};
 use sqlx::PgPool;
@@ -444,4 +444,25 @@ fn escape_like(value: &str) -> String {
         .replace('\\', "\\\\")
         .replace('%', "\\%")
         .replace('_', "\\_")
+}
+
+#[derive(Debug, Clone)]
+pub struct SitemapWorker {
+    pub public_id: String,
+    pub updated_at: DateTime<Utc>,
+}
+
+pub async fn sitemap_workers(pool: &PgPool) -> Result<Vec<SitemapWorker>, DbError> {
+    let rows = sqlx::query_as!(
+        SitemapWorker,
+        "SELECT w.public_id, w.updated_at FROM workers w
+         JOIN agencies a ON a.id = w.agency_id
+         JOIN service_categories c ON c.id = w.category_id
+         WHERE w.is_active AND w.is_available AND w.verification_status = 'verified'
+           AND a.verification_status = 'verified' AND c.is_active
+         ORDER BY w.updated_at DESC"
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
 }

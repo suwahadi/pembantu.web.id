@@ -380,3 +380,41 @@ async fn generic_notification_url_verifies_signature(pool: PgPool) -> TestResult
     assert_eq!(response.status, StatusCode::UNAUTHORIZED);
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn robots_and_sitemap_follow_site_settings(pool: PgPool) -> TestResult {
+    let mut admin = admin_app(&pool).await?;
+    let mut guest = TestApp::new_from(&admin);
+    let robots = guest.get("/robots.txt").await?;
+    assert!(robots.body.contains("Disallow: /admin"));
+    assert!(robots.body.contains("/sitemap.xml"));
+    admin
+        .post_multipart(
+            "/admin/settings/general",
+            &[
+                ("site.name", "Pembantu"),
+                ("site.url", "https://pembantu.web.id"),
+            ],
+            None,
+        )
+        .await?;
+    let sitemap = guest.get("/sitemap.xml").await?;
+    assert_eq!(sitemap.status, StatusCode::OK);
+    assert!(
+        sitemap
+            .body
+            .contains("<loc>https://pembantu.web.id/about-us</loc>")
+    );
+    assert!(
+        sitemap
+            .body
+            .contains("<loc>https://pembantu.web.id/worker/")
+    );
+    assert!(!sitemap.body.contains("/admin"));
+    admin
+        .post_multipart("/admin/settings/seo", &[("seo.title", "Pembantu")], None)
+        .await?;
+    let closed = guest.get("/robots.txt").await?;
+    assert_eq!(closed.body, "User-agent: *\nDisallow: /\n");
+    Ok(())
+}

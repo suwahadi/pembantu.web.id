@@ -176,7 +176,7 @@ pub const SPECS: [SettingSpec; 38] = [
         "site.logo",
         G::General,
         "Logo",
-        "PNG, JPG, atau WebP maksimal 2 MB. Kosongkan untuk logo teks.",
+        "PNG, JPG, atau WebP maksimal 10 MB, otomatis dikonversi ke WebP. Kosongkan untuk logo teks.",
         T::Image,
     ),
     spec(
