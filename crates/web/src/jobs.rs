@@ -23,7 +23,7 @@ const ORPHAN_SWEEP_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
 pub fn spawn(state: AppState) {
     spawn_email_worker(state.clone());
-    spawn_orphan_sweeper(state.clone());
+    spawn_housekeeping(state.clone());
     let interval = state.config.business.job_interval;
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(interval.max(Duration::from_secs(1)));
@@ -50,7 +50,7 @@ fn spawn_email_worker(state: AppState) {
     });
 }
 
-fn spawn_orphan_sweeper(state: AppState) {
+fn spawn_housekeeping(state: AppState) {
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(ORPHAN_SWEEP_INTERVAL);
         loop {
@@ -59,6 +59,15 @@ fn spawn_orphan_sweeper(state: AppState) {
                 Ok(0) => {}
                 Ok(removed) => tracing::info!(removed, "pembersihan file yatim selesai"),
                 Err(error) => tracing::error!(%error, "pembersihan file yatim gagal"),
+            }
+            match db::housekeeping::purge(&state.pool).await {
+                Ok(purged) if purged.total() == 0 => {}
+                Ok(purged) => tracing::info!(
+                    tokens = purged.tokens,
+                    email_jobs = purged.email_jobs,
+                    "data kedaluwarsa dibersihkan"
+                ),
+                Err(error) => tracing::error!(%error, "pembersihan data kedaluwarsa gagal"),
             }
         }
     });

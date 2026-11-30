@@ -480,3 +480,39 @@ async fn pending_verification_alerts_are_deduplicated(pool: PgPool) -> TestResul
     assert_eq!(alerts, admins);
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn housekeeping_purges_stale_tokens_and_email_jobs(pool: PgPool) -> TestResult {
+    let _app = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    let user_id: i64 = sqlx::query_scalar("SELECT id FROM users ORDER BY id LIMIT 1")
+        .fetch_one(&pool)
+        .await?;
+    sqlx::query(
+        "INSERT INTO account_tokens (user_id, purpose, token_hash, expires_at, used_at) VALUES
+         ($1, 'password_reset', 'lama', now() - interval '10 days', NULL),
+         ($1, 'password_reset', 'bekas', now() + interval '1 hour', now() - interval '8 days'),
+         ($1, 'email_verification', 'aktif', now() + interval '1 day', NULL)",
+    )
+    .bind(user_id)
+    .execute(&pool)
+    .await?;
+    sqlx::query("DELETE FROM jobs").execute(&pool).await?;
+    sqlx::query(
+        "INSERT INTO jobs (queue, kind, payload, done_at) VALUES
+         ('email', 'notification_email', '{}'::jsonb, now() - interval '40 days'),
+         ('email', 'notification_email', '{}'::jsonb, now() - interval '2 days'),
+         ('email', 'notification_email', '{}'::jsonb, NULL)",
+    )
+    .execute(&pool)
+    .await?;
+    let purged = db::housekeeping::purge(&pool).await?;
+    assert_eq!((purged.tokens, purged.email_jobs), (2, 1));
+    let remaining: Vec<String> = sqlx::query_scalar("SELECT token_hash FROM account_tokens")
+        .fetch_all(&pool)
+        .await?;
+    assert_eq!(remaining, vec!["aktif".to_owned()]);
+    let stats = db::email_queue::stats(&pool).await?;
+    assert_eq!((stats.pending, stats.sent), (1, 1));
+    Ok(())
+}

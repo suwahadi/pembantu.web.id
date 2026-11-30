@@ -235,6 +235,10 @@ Uji pemulihan ke VPS atau database terpisah minimal sebulan sekali.
 - Semua gambar upload (foto tenaga kerja, testimoni, branding, bukti transfer, bukti dispute) otomatis dikonversi ke WebP, diperkecil maksimal 1600px, dan metadata EXIF/GPS dibuang. PDF disimpan apa adanya. File lama tidak dikonversi.
 - File lama dihapus saat diganti atau dihapus dari panel. Job di dalam binary memeriksa folder `workers`, `evidence`, `proofs`, `branding`, dan `testimonials` setiap 6 jam dan menghapus file yang tidak dirujuk database setelah berumur lebih dari 24 jam. Folder lain di `STORAGE_DIR` tidak disentuh.
 
+### Data kedaluwarsa
+
+Job yang sama (setiap 6 jam) menghapus token reset kata sandi dan verifikasi email yang sudah dipakai atau kedaluwarsa lebih dari 7 hari, serta catatan antrean email yang selesai lebih dari 30 hari. Isi notifikasi di lonceng tidak ikut dihapus. Statistik antrean di tab Email menghitung 30 hari terakhir.
+
 ### Pemantauan
 
 | Yang dipantau | Cara |
