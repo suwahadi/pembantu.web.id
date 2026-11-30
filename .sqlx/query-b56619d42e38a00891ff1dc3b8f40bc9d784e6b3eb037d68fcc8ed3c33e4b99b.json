@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.code AS order_code, e.status, e.amount_idr, u.name AS visitor_name, a.company_name AS agency_name,\n                e.held_at, e.released_at, e.refunded_at\n         FROM escrow_holds e\n         JOIN orders o ON o.id = e.order_id\n         JOIN users u ON u.id = o.visitor_user_id\n         JOIN agencies a ON a.id = o.agency_id\n         WHERE ($1::text IS NULL OR e.status = $1)\n         ORDER BY e.held_at DESC LIMIT $2",
+  "query": "SELECT o.code AS order_code, e.status, e.amount_idr, u.name AS visitor_name, a.company_name AS agency_name,\n                e.held_at, e.released_at, e.refunded_at\n         FROM escrow_holds e\n         JOIN orders o ON o.id = e.order_id\n         JOIN users u ON u.id = o.visitor_user_id\n         JOIN agencies a ON a.id = o.agency_id\n         WHERE ($1::text IS NULL OR e.status = $1)\n         ORDER BY e.held_at DESC, e.id DESC LIMIT $2 OFFSET $3",
   "describe": {
     "columns": [
       {
@@ -95,6 +95,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Int8",
         "Int8"
       ]
     },
@@ -109,5 +110,5 @@
       true
     ]
   },
-  "hash": "ce60b1f5070f5cd633317ac958845109c3c7f91e1f83cc76d66f8baebba967e2"
+  "hash": "b56619d42e38a00891ff1dc3b8f40bc9d784e6b3eb037d68fcc8ed3c33e4b99b"
 }

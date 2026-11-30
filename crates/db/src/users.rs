@@ -33,6 +33,7 @@ pub struct Credentials {
     pub user_id: i64,
     pub password_hash: String,
     pub is_active: bool,
+    pub auth_version: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -42,6 +43,8 @@ pub struct SessionUser {
     pub email: String,
     pub roles: Vec<Role>,
     pub onboarded_at: Option<DateTime<Utc>>,
+    pub email_verified: bool,
+    pub auth_version: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -54,7 +57,7 @@ pub struct Profile {
 
 pub async fn find_credentials(pool: &PgPool, email: &str) -> Result<Option<Credentials>, DbError> {
     let row = sqlx::query!(
-        r#"SELECT id, password_hash, status = 'active' AS "is_active!"
+        r#"SELECT id, password_hash, status = 'active' AS "is_active!", auth_version
            FROM users WHERE email = $1::text"#,
         email
     )
@@ -64,6 +67,7 @@ pub async fn find_credentials(pool: &PgPool, email: &str) -> Result<Option<Crede
         user_id: row.id,
         password_hash: row.password_hash,
         is_active: row.is_active,
+        auth_version: row.auth_version,
     }))
 }
 
@@ -73,6 +77,7 @@ pub async fn find_session_user(
 ) -> Result<Option<SessionUser>, DbError> {
     let row = sqlx::query!(
         r#"SELECT u.id, u.name, u.email::text AS "email!", u.onboarded_at,
+                  u.email_verified_at IS NOT NULL AS "email_verified!", u.auth_version,
                   COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS "roles!"
            FROM users u
            LEFT JOIN user_roles ur ON ur.user_id = u.id
@@ -97,6 +102,8 @@ pub async fn find_session_user(
         email: row.email,
         roles,
         onboarded_at: row.onboarded_at,
+        email_verified: row.email_verified,
+        auth_version: row.auth_version,
     }))
 }
 
@@ -145,8 +152,8 @@ async fn insert_user(
     password_hash: &str,
 ) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar!(
-        r#"INSERT INTO users (name, email, phone, password_hash)
-           VALUES ($1, $2::text, $3, $4) RETURNING id"#,
+        r#"INSERT INTO users (name, email, phone, password_hash, email_verified_at)
+           VALUES ($1, $2::text, $3, $4, NULL) RETURNING id"#,
         registration.name,
         registration.email,
         registration.phone,
@@ -200,6 +207,21 @@ pub async fn record_login(pool: &PgPool, user_id: i64) -> Result<(), DbError> {
 }
 
 pub async fn update_password_hash(
+    pool: &PgPool,
+    user_id: i64,
+    password_hash: &str,
+) -> Result<i32, DbError> {
+    let version = sqlx::query_scalar!(
+        "UPDATE users SET password_hash = $2, auth_version = auth_version + 1 WHERE id = $1 RETURNING auth_version",
+        user_id,
+        password_hash
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(version)
+}
+
+pub async fn rehash_password(
     pool: &PgPool,
     user_id: i64,
     password_hash: &str,

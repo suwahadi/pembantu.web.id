@@ -1,3 +1,4 @@
+mod account;
 mod admin;
 mod admin_content;
 mod admin_orders;
@@ -21,6 +22,7 @@ mod onboarding;
 mod orders;
 mod pages;
 mod profile;
+mod seo;
 mod transfers;
 mod wallet;
 mod webhook;
@@ -50,7 +52,7 @@ use crate::state::AppState;
 const SESSION_COOKIE: &str = "pembantu_session";
 const SESSION_SCHEMA: &str = "public";
 const SESSION_TABLE: &str = "sessions";
-const UPLOAD_LIMIT_BYTES: usize = 3 * 1024 * 1024;
+const UPLOAD_LIMIT_BYTES: usize = 11 * 1024 * 1024;
 const EVIDENCE_LIMIT_BYTES: usize = 26 * 1024 * 1024;
 const PROOF_LIMIT_BYTES: usize = 6 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -87,6 +89,8 @@ pub fn build_router(state: AppState, store: PostgresStore) -> Router {
     Router::new()
         .merge(page_routes())
         .route("/api/health", get(health::check))
+        .route("/robots.txt", get(seo::robots))
+        .route("/sitemap.xml", get(seo::sitemap))
         .route(
             "/api/payment/midtrans/notification",
             post(webhook::midtrans_notification),
@@ -188,6 +192,16 @@ fn page_routes() -> Router<AppState> {
         .route("/login", get(auth::login_form).post(auth::login))
         .route("/register", get(auth::register_form).post(auth::register))
         .route("/logout", post(auth::logout))
+        .route(
+            "/forgot-password",
+            get(account::forgot_form).post(account::forgot_submit),
+        )
+        .route(
+            "/reset-password/{token}",
+            get(account::reset_form).post(account::reset_submit),
+        )
+        .route("/verify-email/resend", post(account::resend_verification))
+        .route("/verify-email/{token}", get(account::verify_email))
         .route(
             "/onboarding",
             get(onboarding::show).post(onboarding::complete),

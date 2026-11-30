@@ -39,7 +39,7 @@ Versi sekarang dibangun dengan Laravel 12, Livewire 3, dan PostgreSQL di Replit.
 
 ## 3. Di Luar Cakupan
 
-- Fitur baru di luar paritas: review dan rating oleh visitor, chat, aplikasi mobile, notifikasi email atau SMS, disbursement otomatis, refund melalui API Midtrans, validasi rekening otomatis via API bank, multi-bahasa, multi-mata uang.
+- Fitur baru di luar paritas: review dan rating oleh visitor, chat, aplikasi mobile, notifikasi SMS, disbursement otomatis, refund melalui API Midtrans, validasi rekening otomatis via API bank, multi-bahasa, multi-mata uang.
 - Halaman admin yang di versi Laravel masih berupa kerangka kosong: tambah order manual, tambah worker oleh admin, tambah agency oleh admin, dan tambah order oleh agency.
 - Perubahan desain visual besar. Tampilan mengikuti versi sekarang dengan Tailwind.
 
@@ -655,6 +655,11 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D32 | Konversi gambar upload | Semua gambar upload (foto tenaga kerja, testimoni, branding, bukti transfer, bukti dispute) dikonversi otomatis ke WebP lossy, diperkecil maksimal 1600px, metadata EXIF/GPS dibuang. PDF disimpan apa adanya. File lama tidak dikonversi |
 | D33 | Kebersihan file | File lama dihapus saat diganti atau dihapus dari panel, file baru dihapus bila transaksi gagal, dan job terjadwal menghapus file di storage yang tidak dirujuk database setelah masa tenggang 24 jam |
 | D34 | Verifikasi ulang webhook pembayaran | Setelah signature valid, status transaksi diambil ulang dari API status payment gateway dan hanya hasil API yang dipakai untuk mengubah status. Bila API tidak bisa dihubungi, webhook membalas 5xx agar dikirim ulang |
+| D35 | Lupa password | Reset lewat link email sekali pakai yang berlaku 60 menit. Token disimpan sebagai hash SHA-256, dibatasi laju per IP dan per email, respons sama untuk email terdaftar maupun tidak, dan semua sesi lain dikeluarkan setelah password diganti |
+| D36 | Verifikasi email | Wajib sebelum transaksi: akun bisa login dan melihat-lihat, tetapi visitor harus terverifikasi sebelum membuat kontrak dan agency sebelum menambah tenaga kerja atau menyetujui kontrak. Link berlaku 48 jam dan bisa dikirim ulang. Akun yang sudah ada sebelum fitur ini dianggap terverifikasi |
+| D37 | Batas ukuran foto | Foto upload maksimal 10 MB karena selalu dikonversi ke WebP kecil di server. Dokumen bukti (termasuk PDF) tetap maksimal 5 MB |
+| D38 | SEO teknis | `/robots.txt` dan `/sitemap.xml` dibuat dinamis dari pengaturan situs. Bila situs diatur tidak boleh diindeks, robots.txt menolak semua crawler |
+| D39 | Paginasi panel admin | Daftar order, pembayaran, escrow, pengguna, audit log, dan wallet ledger memakai paginasi dengan filter yang tetap terbawa antar halaman |
 
 ### 16.2. Pertanyaan terbuka
 

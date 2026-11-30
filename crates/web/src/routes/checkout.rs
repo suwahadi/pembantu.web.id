@@ -118,6 +118,11 @@ pub async fn start(
     member: Member<VisitorOnly>,
     Path(public_id): Path<String>,
 ) -> AppResult<Response> {
+    if let Some(blocked) =
+        super::account::guard_verified(&state, &member, &format!("/worker/{public_id}")).await?
+    {
+        return Ok(blocked);
+    }
     let Some(worker) = contracts::find_checkout_worker(&state.pool, &public_id).await? else {
         return Ok(StatusPage::not_found().into_response());
     };
@@ -165,6 +170,11 @@ pub async fn submit(
     Path(public_id): Path<String>,
     Form(form): Form<CheckoutForm>,
 ) -> AppResult<Response> {
+    if let Some(blocked) =
+        super::account::guard_verified(&state, &member, &format!("/worker/{public_id}")).await?
+    {
+        return Ok(blocked);
+    }
     let Some(worker) = contracts::find_checkout_worker(&state.pool, &public_id).await? else {
         return Ok(StatusPage::not_found().into_response());
     };

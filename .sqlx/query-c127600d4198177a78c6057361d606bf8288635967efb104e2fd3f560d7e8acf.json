@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.code, o.status, u.name AS visitor_name, a.company_name AS agency_name, w.name AS worker_name,\n                o.total_idr, o.created_at\n         FROM orders o\n         JOIN users u ON u.id = o.visitor_user_id\n         JOIN agencies a ON a.id = o.agency_id\n         JOIN workers w ON w.id = o.worker_id\n         WHERE ($1::text IS NULL OR o.status = $1)\n           AND ($2::text IS NULL OR o.code ILIKE $2 OR u.name ILIKE $2 OR a.company_name ILIKE $2 OR w.name ILIKE $2)\n         ORDER BY o.created_at DESC LIMIT $3",
+  "query": "SELECT o.code, o.status, u.name AS visitor_name, a.company_name AS agency_name, w.name AS worker_name,\n                o.total_idr, o.created_at\n         FROM orders o\n         JOIN users u ON u.id = o.visitor_user_id\n         JOIN agencies a ON a.id = o.agency_id\n         JOIN workers w ON w.id = o.worker_id\n         WHERE ($1::text IS NULL OR o.status = $1)\n           AND ($2::text IS NULL OR o.code ILIKE $2 OR u.name ILIKE $2 OR a.company_name ILIKE $2 OR w.name ILIKE $2)\n         ORDER BY o.created_at DESC, o.id DESC LIMIT $3 OFFSET $4",
   "describe": {
     "columns": [
       {
@@ -85,6 +85,7 @@
       "Left": [
         "Text",
         "Text",
+        "Int8",
         "Int8"
       ]
     },
@@ -98,5 +99,5 @@
       false
     ]
   },
-  "hash": "ec7d92d04adabe57c6cb28adbfd92298a5e1957b226a18630e3ef024c88220d9"
+  "hash": "c127600d4198177a78c6057361d606bf8288635967efb104e2fd3f560d7e8acf"
 }

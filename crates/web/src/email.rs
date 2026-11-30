@@ -44,7 +44,17 @@ struct NotificationEmail<'a> {
 struct Content<'a> {
     title: &'a str,
     message: &'a str,
-    link: Option<&'a str>,
+    action_url: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AccountEmail {
+    pub to_email: String,
+    pub to_name: String,
+    pub subject: &'static str,
+    pub title: &'static str,
+    pub message: &'static str,
+    pub action_url: String,
 }
 
 pub async fn deliver_due(state: &AppState) -> Result<usize, EmailError> {
@@ -72,6 +82,43 @@ pub async fn deliver_due(state: &AppState) -> Result<usize, EmailError> {
     Ok(sent)
 }
 
+pub async fn send_account_email(state: &AppState, email: &AccountEmail) -> Result<(), EmailError> {
+    let settings = state.email();
+    if !settings.is_active() {
+        return Err(EmailError::NotConfigured);
+    }
+    let client = client(&settings)?;
+    let site = state.site();
+    let content = Content {
+        title: email.title,
+        message: email.message,
+        action_url: Some(email.action_url.clone()),
+    };
+    let message = compose(
+        &settings,
+        &site,
+        &email.to_email,
+        &email.to_name,
+        email.subject,
+        &content,
+    )?;
+    client.send(&message).await?;
+    Ok(())
+}
+
+pub fn spawn_account_email(state: &AppState, email: AccountEmail) {
+    let state = state.clone();
+    tokio::spawn(async move {
+        if let Err(error) = send_account_email(&state, &email).await {
+            tracing::warn!(%error, subject = email.subject, "email akun gagal dikirim");
+        }
+    });
+}
+
+fn relative_link(site: &SiteInfo, link: &str) -> Option<String> {
+    site.url.as_ref().map(|_| site.absolute_url(link))
+}
+
 pub async fn send_test(state: &AppState, to_email: &str, to_name: &str) -> Result<(), EmailError> {
     let settings = state.email();
     let client = client(&settings)?;
@@ -79,7 +126,7 @@ pub async fn send_test(state: &AppState, to_email: &str, to_name: &str) -> Resul
     let content = Content {
         title: TEST_TITLE,
         message: TEST_MESSAGE,
-        link: Some("/admin/settings?tab=email"),
+        action_url: relative_link(&site, "/admin/settings?tab=email"),
     };
     let message = compose(&settings, &site, to_email, to_name, TEST_SUBJECT, &content)?;
     client.send(&message).await?;
@@ -145,7 +192,10 @@ fn notification_message(
     let content = Content {
         title: &view.title,
         message: &view.message,
-        link: view.link.as_deref(),
+        action_url: view
+            .link
+            .as_deref()
+            .and_then(|link| relative_link(site, link)),
     };
     compose(
         settings,
@@ -169,10 +219,7 @@ fn compose(
         .sender_address
         .clone()
         .ok_or(EmailError::NotConfigured)?;
-    let action_url = content
-        .link
-        .filter(|_| site.url.is_some())
-        .map(|link| site.absolute_url(link));
+    let action_url = content.action_url.clone();
     let html = NotificationEmail {
         subject,
         site_name: &site.name,

@@ -98,6 +98,25 @@ impl ProfileInput {
     }
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct PasswordResetInput {
+    pub password: String,
+    pub password_confirmation: String,
+}
+
+impl PasswordResetInput {
+    pub fn validate(&self) -> Result<(), FieldErrors> {
+        let mut errors = FieldErrors::new();
+        check_new_password(
+            "password",
+            &self.password,
+            &self.password_confirmation,
+            &mut errors,
+        );
+        errors.into_result(())
+    }
+}
+
 impl PasswordChangeInput {
     pub fn validate(&self) -> Result<(), FieldErrors> {
         let mut errors = FieldErrors::new();

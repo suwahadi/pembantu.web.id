@@ -1,0 +1,7 @@
+{% if pager.is_multi_page() %}
+<nav class="mt-6 flex items-center justify-between gap-3 text-sm" aria-label="Navigasi halaman">
+  {% if let Some(href) = pager.previous %}<a href="{{ href }}" rel="prev" class="btn-secondary px-3 py-1.5">&larr; Sebelumnya</a>{% else %}<span></span>{% endif %}
+  <span class="text-center text-ink-muted">Halaman <b class="text-ink">{{ pager.page }}</b> dari {{ pager.total_pages }} &middot; {{ pager.total }} data</span>
+  {% if let Some(href) = pager.next %}<a href="{{ href }}" rel="next" class="btn-secondary px-3 py-1.5">Berikutnya &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}

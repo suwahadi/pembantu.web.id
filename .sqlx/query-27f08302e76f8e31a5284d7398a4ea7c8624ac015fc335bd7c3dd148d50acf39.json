@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO account_tokens (user_id, purpose, token_hash, expires_at)\n         VALUES ($1, $2, $3, now() + make_interval(mins => $4))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27f08302e76f8e31a5284d7398a4ea7c8624ac015fc335bd7c3dd148d50acf39"
+}

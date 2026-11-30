@@ -21,4 +21,5 @@
   </table>
   {% if payments.is_empty() %}<p class="px-6 py-10 text-center text-sm text-gray-500">Belum ada pembayaran.</p>{% endif %}
 </div>
+{% include "partials/pagination.html" %}
 {% endblock %}

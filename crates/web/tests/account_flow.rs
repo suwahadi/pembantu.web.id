@@ -1,0 +1,293 @@
+use std::time::Duration;
+
+use axum::http::StatusCode;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use testkit::{TestApp, TestResult, seed_admin_and_demo, visitor_registration};
+use web::config::EmailEnv;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+const VISITOR_EMAIL: &str = "budi@contoh.id";
+const NEW_PASSWORD: &str = "sandiBaru123";
+const TOKEN_LEN: usize = 64;
+
+async fn brevo() -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/smtp/email"))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({"messageId": "<uji@brevo>"})))
+        .mount(&server)
+        .await;
+    server
+}
+
+async fn app_with_email(pool: &PgPool, server: &MockServer) -> TestResult<TestApp> {
+    let api_url = server.uri();
+    let app = TestApp::with_config(pool.clone(), |config| {
+        config.email = EmailEnv {
+            enabled: true,
+            api_key: Some("xkeysib-uji".to_owned()),
+            sender_name: Some("Pembantu".to_owned()),
+            sender_address: Some("halo@contoh.id".to_owned()),
+            reply_to: None,
+            api_url_override: Some(api_url),
+        };
+    })
+    .await?;
+    seed_admin_and_demo(pool).await?;
+    Ok(app)
+}
+
+async fn sent_emails(server: &MockServer, expected: usize) -> TestResult<Vec<Value>> {
+    for _ in 0..50 {
+        let requests = server.received_requests().await.unwrap_or_default();
+        if requests.len() >= expected {
+            return requests
+                .iter()
+                .map(|request| Ok(serde_json::from_slice(&request.body)?))
+                .collect();
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    Err(format!("email ke-{expected} tidak terkirim").into())
+}
+
+fn token_from(email: &Value, route: &str) -> TestResult<String> {
+    let text = email["textContent"].as_str().unwrap_or_default();
+    let marker = format!("/{route}/");
+    let start = text.find(&marker).ok_or("link tidak ada di email")? + marker.len();
+    Ok(text
+        .get(start..start + TOKEN_LEN)
+        .ok_or("token terpotong")?
+        .to_owned())
+}
+
+async fn register_visitor(app: &mut TestApp) -> TestResult {
+    let response = app
+        .post_form(
+            "/register",
+            &visitor_registration(VISITOR_EMAIL, "081234567890"),
+        )
+        .await?;
+    assert_eq!(response.location(), Some("/onboarding"));
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn password_reset_replaces_password_and_ends_other_sessions(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut first = app_with_email(&pool, &server).await?;
+    register_visitor(&mut first).await?;
+    sent_emails(&server, 1).await?;
+    assert_eq!(first.get("/pesanan").await?.status, StatusCode::OK);
+
+    let mut guest = TestApp::new_from(&first);
+    let requested = guest
+        .post_form("/forgot-password", &[("email", VISITOR_EMAIL)])
+        .await?;
+    assert!(requested.body.contains("Jika email tersebut terdaftar"));
+    let emails = sent_emails(&server, 2).await?;
+    let reset = emails.last().ok_or("email reset tidak ada")?;
+    assert_eq!(reset["to"][0]["email"], VISITOR_EMAIL);
+    let token = token_from(reset, "reset-password")?;
+    let stored: String = sqlx::query_scalar(
+        "SELECT token_hash FROM account_tokens WHERE purpose = 'password_reset'",
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert_ne!(stored, token);
+
+    let form = guest.get(&format!("/reset-password/{token}")).await?;
+    assert!(form.body.contains("Kata Sandi Baru"));
+    let mismatch = guest
+        .post_form(
+            &format!("/reset-password/{token}"),
+            &[
+                ("password", NEW_PASSWORD),
+                ("password_confirmation", "lainlain123"),
+            ],
+        )
+        .await?;
+    assert_eq!(mismatch.status, StatusCode::OK);
+    let done = guest
+        .post_form(
+            &format!("/reset-password/{token}"),
+            &[
+                ("password", NEW_PASSWORD),
+                ("password_confirmation", NEW_PASSWORD),
+            ],
+        )
+        .await?;
+    assert_eq!(done.location(), Some("/login"));
+
+    assert_ne!(first.get("/pesanan").await?.status, StatusCode::OK);
+    let reused = guest.get(&format!("/reset-password/{token}")).await?;
+    assert!(reused.body.contains("Link tidak valid"));
+    let mut fresh = TestApp::new_from(&first);
+    assert_ne!(
+        fresh.login(VISITOR_EMAIL, "rahasia123").await?.location(),
+        Some("/pesanan")
+    );
+    let logged_in = fresh.login(VISITOR_EMAIL, NEW_PASSWORD).await?;
+    assert_eq!(logged_in.status, StatusCode::SEE_OTHER);
+    assert_eq!(fresh.get("/pesanan").await?.status, StatusCode::OK);
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn forgot_password_does_not_reveal_accounts_and_is_rate_limited(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut guest = app_with_email(&pool, &server).await?;
+    let unknown = guest
+        .post_form("/forgot-password", &[("email", "tidak-ada@contoh.id")])
+        .await?;
+    assert!(unknown.body.contains("Jika email tersebut terdaftar"));
+    for _ in 0..5 {
+        let known = guest
+            .post_form("/forgot-password", &[("email", testkit::DEMO_AGENCY_EMAIL)])
+            .await?;
+        assert!(known.body.contains("Jika email tersebut terdaftar"));
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(sent_emails(&server, 3).await?.len(), 3);
+    let tokens: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM account_tokens WHERE used_at IS NULL")
+            .fetch_one(&pool)
+            .await?;
+    assert_eq!(tokens, 1);
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn expired_reset_links_are_rejected(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut guest = app_with_email(&pool, &server).await?;
+    guest
+        .post_form("/forgot-password", &[("email", testkit::DEMO_AGENCY_EMAIL)])
+        .await?;
+    let token = token_from(&sent_emails(&server, 1).await?[0], "reset-password")?;
+    sqlx::query("UPDATE account_tokens SET expires_at = now() - interval '1 minute'")
+        .execute(&pool)
+        .await?;
+    let page = guest.get(&format!("/reset-password/{token}")).await?;
+    assert!(page.body.contains("Link tidak valid"));
+    let attempt = guest
+        .post_form(
+            &format!("/reset-password/{token}"),
+            &[
+                ("password", NEW_PASSWORD),
+                ("password_confirmation", NEW_PASSWORD),
+            ],
+        )
+        .await?;
+    assert!(attempt.body.contains("Link tidak valid"));
+    assert_eq!(
+        guest.get("/reset-password/bukan-token").await?.status,
+        StatusCode::OK
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn unverified_visitors_cannot_checkout_until_email_is_verified(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut visitor = app_with_email(&pool, &server).await?;
+    register_visitor(&mut visitor).await?;
+    let welcome = &sent_emails(&server, 1).await?[0];
+    let token = token_from(welcome, "verify-email")?;
+    let public_id: String =
+        sqlx::query_scalar("SELECT public_id FROM workers WHERE name = 'Siti Aminah'")
+            .fetch_one(&pool)
+            .await?;
+
+    let blocked = visitor.get(&format!("/checkout/{public_id}")).await?;
+    assert_eq!(
+        blocked.location(),
+        Some(format!("/worker/{public_id}").as_str())
+    );
+    let worker_page = visitor.get(&format!("/worker/{public_id}")).await?;
+    assert!(
+        worker_page
+            .body
+            .contains("Verifikasi email Anda terlebih dahulu")
+    );
+    assert!(worker_page.body.contains("Kirim ulang link"));
+
+    let verified = visitor.get(&format!("/verify-email/{token}")).await?;
+    assert_eq!(verified.location(), Some("/"));
+    assert!(
+        visitor
+            .get("/")
+            .await?
+            .body
+            .contains("Email berhasil diverifikasi")
+    );
+    let allowed = visitor.get(&format!("/checkout/{public_id}")).await?;
+    assert_eq!(allowed.status, StatusCode::OK);
+    assert!(!allowed.body.contains("Kirim ulang link"));
+    let again = visitor.get(&format!("/verify-email/{token}")).await?;
+    assert_eq!(again.location(), Some("/"));
+    assert!(visitor.get("/").await?.body.contains("tidak valid"));
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn unverified_agencies_cannot_add_workers_and_can_resend(pool: PgPool) -> TestResult {
+    let server = brevo().await;
+    let mut agency = app_with_email(&pool, &server).await?;
+    let mut fields = visitor_registration("mitra@contoh.id", "081277770000");
+    for field in &mut fields {
+        if field.0 == "role" {
+            field.1 = "agency";
+        }
+    }
+    agency.post_form("/register", &fields).await?;
+    sent_emails(&server, 1).await?;
+    let blocked = agency.get("/agency/workers/create").await?;
+    assert_eq!(blocked.location(), Some("/agency/workers"));
+    let resent = agency
+        .post_form_with_headers(
+            "/verify-email/resend",
+            &[],
+            &[("referer", "http://localhost/agency/workers")],
+        )
+        .await?;
+    assert_eq!(resent.location(), Some("/agency/workers"));
+    let emails = sent_emails(&server, 2).await?;
+    let token = token_from(&emails[1], "verify-email")?;
+    let old_token = token_from(&emails[0], "verify-email")?;
+    agency.get(&format!("/verify-email/{old_token}")).await?;
+    let still_blocked = agency.get("/agency/workers/create").await?;
+    assert_eq!(still_blocked.status, StatusCode::SEE_OTHER);
+    agency.get(&format!("/verify-email/{token}")).await?;
+    assert_eq!(
+        agency.get("/agency/workers/create").await?.status,
+        StatusCode::OK
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn changing_password_keeps_current_session_and_ends_others(pool: PgPool) -> TestResult {
+    let mut current = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    register_visitor(&mut current).await?;
+    let mut other = TestApp::new_from(&current);
+    other.login(VISITOR_EMAIL, "rahasia123").await?;
+    assert_eq!(other.get("/pesanan").await?.status, StatusCode::OK);
+    let changed = current
+        .post_form(
+            "/profil/password",
+            &[
+                ("current_password", "rahasia123"),
+                ("new_password", NEW_PASSWORD),
+                ("new_password_confirmation", NEW_PASSWORD),
+            ],
+        )
+        .await?;
+    assert_eq!(changed.status, StatusCode::SEE_OTHER);
+    assert_eq!(current.get("/pesanan").await?.status, StatusCode::OK);
+    assert_ne!(other.get("/pesanan").await?.status, StatusCode::OK);
+    Ok(())
+}

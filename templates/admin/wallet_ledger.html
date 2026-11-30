@@ -29,6 +29,7 @@
       </table>
       {% if ledger.is_empty() %}<p class="px-6 py-10 text-center text-sm text-gray-500">Tidak ada entri.</p>{% endif %}
     </section>
+    {% include "partials/pagination.html" %}
   </div>
   <section class="card h-fit p-5">
     <h2 class="font-semibold text-gray-900">Saldo Akun</h2>

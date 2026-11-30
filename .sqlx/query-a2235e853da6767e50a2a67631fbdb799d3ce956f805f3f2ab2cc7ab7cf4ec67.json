@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.code AS order_code, u.name AS visitor_name, p.status, p.amount_idr,\n                  pa.payment_type AS \"payment_type?\", pa.bank,\n                  (SELECT count(*) FROM payment_attempts x WHERE x.order_id = o.id) AS \"attempts!\",\n                  p.settled_at, p.updated_at\n           FROM payments p\n           JOIN orders o ON o.id = p.order_id\n           JOIN users u ON u.id = o.visitor_user_id\n           LEFT JOIN payment_attempts pa ON pa.id = p.active_attempt_id\n           WHERE ($1::text IS NULL OR p.status = $1)\n           ORDER BY p.updated_at DESC LIMIT $2",
+  "query": "SELECT o.code AS order_code, u.name AS visitor_name, p.status, p.amount_idr,\n                  pa.payment_type AS \"payment_type?\", pa.bank,\n                  (SELECT count(*) FROM payment_attempts x WHERE x.order_id = o.id) AS \"attempts!\",\n                  p.settled_at, p.updated_at\n           FROM payments p\n           JOIN orders o ON o.id = p.order_id\n           JOIN users u ON u.id = o.visitor_user_id\n           LEFT JOIN payment_attempts pa ON pa.id = p.active_attempt_id\n           WHERE ($1::text IS NULL OR p.status = $1)\n           ORDER BY p.updated_at DESC, p.order_id DESC LIMIT $2 OFFSET $3",
   "describe": {
     "columns": [
       {
@@ -101,6 +101,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Int8",
         "Int8"
       ]
     },
@@ -116,5 +117,5 @@
       false
     ]
   },
-  "hash": "8ce5d0c9d2b6bc53def78d28e28e260600124ff88aae44bedb5541bdcad14ffd"
+  "hash": "a2235e853da6767e50a2a67631fbdb799d3ce956f805f3f2ab2cc7ab7cf4ec67"
 }

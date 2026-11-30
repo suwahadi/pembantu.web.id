@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM account_tokens t JOIN users u ON u.id = t.user_id\n               WHERE t.token_hash = $1 AND t.purpose = $2 AND t.used_at IS NULL\n                 AND t.expires_at > now() AND u.status = 'active'\n           ) AS \"usable!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "usable!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c313d06ff72baaf51edddd93b2d2a7c8afde5826e5f727b2aa7d005e2b320b24"
+}

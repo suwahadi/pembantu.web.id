@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, password_hash, status = 'active' AS \"is_active!\"\n           FROM users WHERE email = $1::text",
+  "query": "SELECT id AS user_id, name, email::text AS \"email!\"\n           FROM users WHERE email = $1::text AND status = 'active'",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "user_id",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -16,19 +16,19 @@
       },
       {
         "ordinal": 1,
-        "name": "password_hash",
+        "name": "name",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "users",
-            "name": "password_hash"
+            "name": "name"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "is_active!",
-        "type_info": "Bool",
+        "name": "email!",
+        "type_info": "Text",
         "origin": "Expression"
       }
     ],
@@ -43,5 +43,5 @@
       null
     ]
   },
-  "hash": "c29a43efa4a9bdb94d44d76e007274a67a25ed6f42a087a64fb3de19825339c3"
+  "hash": "60c6a04608355ee82c7000728eb651b29e2f6df8fcdd0d2add7ad23f364a2cb4"
 }

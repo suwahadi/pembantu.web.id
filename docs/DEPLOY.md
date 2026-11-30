@@ -68,6 +68,12 @@ Menu **Pengaturan** (`/admin/settings`) mengatur identitas situs, SEO, kontak, p
 2. Verifikasi domain atau alamat pengirim di Brevo (menu Senders, Domains & Dedicated IPs). Email dari alamat yang belum terverifikasi akan ditolak.
 3. Isi tab **Email** di panel: aktifkan, tempel API key, nama dan alamat pengirim, lalu tekan **Kirim email uji**.
 4. Status antrean (menunggu, terkirim, dilewati atau gagal) tampil di tab yang sama. Saat Brevo tidak bisa dihubungi, email dicoba ulang dengan jeda bertahap sampai satu jam.
+5. Isi **URL situs** di tab Umum (misalnya `https://pembantu.web.id`) agar link di email, sitemap, dan robots.txt memakai domain yang benar.
+
+Setelah email aktif, dua fitur akun ikut berjalan:
+
+- **Lupa kata sandi** (`/forgot-password`): link sekali pakai berlaku 60 menit. Setelah kata sandi diganti, semua sesi lain pengguna itu otomatis keluar.
+- **Verifikasi email**: pendaftar baru menerima link verifikasi (berlaku 48 jam). Visitor belum bisa membuat kontrak dan agency belum bisa menambah tenaga kerja atau menyetujui kontrak sebelum email terverifikasi. Akun yang sudah ada, akun buatan admin, dan akun hasil import dianggap terverifikasi. Selama email nonaktif, aturan ini tidak diberlakukan.
 
 ## 4. Build dan jalankan
 

@@ -11,6 +11,7 @@ argon2 = "0.6.0"
 bcrypt = "0.19.3"
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 rand = "0.10.4"
+sha2 = "0.11.2"
 thiserror = { version = "2.0.21", default-features = false }
 
 [lints]

@@ -198,3 +198,36 @@ async fn wallet_ledger_shows_running_balance(pool: PgPool) -> TestResult {
     assert!(page.body.contains("Refund ditransfer"));
     Ok(())
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn admin_lists_are_paginated_with_filters(pool: PgPool) -> TestResult {
+    let mut admin = TestApp::new(pool.clone()).await?;
+    seed_admin_and_demo(&pool).await?;
+    admin.login(ADMIN_EMAIL, ADMIN_PASSWORD).await?;
+    sqlx::query(
+        "INSERT INTO audit_logs (action, entity_type, entity_id, actor_role, after_data)
+         SELECT 'uji.paginasi', 'test', g, 'system', '{}'::jsonb FROM generate_series(1, 120) g",
+    )
+    .execute(&pool)
+    .await?;
+    let first = admin.get("/admin/audit-logs?action=uji.paginasi").await?;
+    assert!(
+        first
+            .body
+            .contains("Halaman <b class=\"text-ink\">1</b> dari 3")
+    );
+    assert!(
+        first
+            .body
+            .contains("href=\"/admin/audit-logs?action=uji.paginasi&#38;page=2\" rel=\"next\"")
+    );
+    let last = admin
+        .get("/admin/audit-logs?action=uji.paginasi&page=3")
+        .await?;
+    assert_eq!(last.status, StatusCode::OK);
+    assert!(!last.body.contains("rel=\"next\""));
+    assert!(last.body.contains("rel=\"prev\""));
+    let invalid = admin.get("/admin/audit-logs?page=abc").await?;
+    assert_eq!(invalid.status, StatusCode::OK);
+    Ok(())
+}

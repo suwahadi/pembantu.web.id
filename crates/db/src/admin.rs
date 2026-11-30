@@ -8,9 +8,8 @@ use sqlx::PgPool;
 
 use crate::audit::{self, AuditEntry};
 use crate::error::DbError;
+use crate::pagination::{PageRequest, Paged};
 use crate::users::UniqueFieldError;
-
-const LIST_LIMIT: i64 = 200;
 
 #[derive(Debug, Clone)]
 pub struct UserRow {
@@ -50,8 +49,25 @@ pub struct UserFilter {
     pub search: Option<String>,
 }
 
-pub async fn list_users(pool: &PgPool, filter: &UserFilter) -> Result<Vec<UserRow>, DbError> {
+pub async fn list_users(
+    pool: &PgPool,
+    filter: &UserFilter,
+    request: PageRequest,
+) -> Result<Paged<UserRow>, DbError> {
     let search = filter.search.as_deref().map(|value| format!("%{value}%"));
+    let total = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "total!" FROM users u
+           WHERE ($1::text IS NULL OR u.status = $1)
+             AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)
+             AND ($3::text IS NULL OR EXISTS (
+                 SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                 WHERE ur.user_id = u.id AND r.code = $3))"#,
+        filter.status.map(UserStatus::code),
+        search,
+        filter.role.map(Role::code)
+    )
+    .fetch_one(pool)
+    .await?;
     let rows = sqlx::query_as!(
         UserRow,
         r#"SELECT u.id, u.name, u.email::text AS "email!", u.phone, u.status,
@@ -64,16 +80,17 @@ pub async fn list_users(pool: &PgPool, filter: &UserFilter) -> Result<Vec<UserRo
              AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)
            GROUP BY u.id
            HAVING ($3::text IS NULL OR $3 = ANY(array_agg(r.code)))
-           ORDER BY u.created_at DESC
-           LIMIT $4"#,
+           ORDER BY u.created_at DESC, u.id DESC
+           LIMIT $4 OFFSET $5"#,
         filter.status.map(UserStatus::code),
         search,
         filter.role.map(Role::code),
-        LIST_LIMIT
+        request.limit(),
+        request.offset()
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(Paged::new(rows, total, request))
 }
 
 pub async fn find_user(pool: &PgPool, user_id: i64) -> Result<Option<UserRow>, DbError> {
@@ -243,8 +260,22 @@ pub async fn list_orders(
     pool: &PgPool,
     status: Option<OrderStatus>,
     search: Option<&str>,
-) -> Result<Vec<AdminOrderRow>, DbError> {
+    request: PageRequest,
+) -> Result<Paged<AdminOrderRow>, DbError> {
     let search = search.map(|value| format!("%{value}%"));
+    let total = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "total!"
+           FROM orders o
+           JOIN users u ON u.id = o.visitor_user_id
+           JOIN agencies a ON a.id = o.agency_id
+           JOIN workers w ON w.id = o.worker_id
+           WHERE ($1::text IS NULL OR o.status = $1)
+             AND ($2::text IS NULL OR o.code ILIKE $2 OR u.name ILIKE $2 OR a.company_name ILIKE $2 OR w.name ILIKE $2)"#,
+        status.map(OrderStatus::code),
+        search
+    )
+    .fetch_one(pool)
+    .await?;
     let rows = sqlx::query_as!(
         AdminOrderRow,
         "SELECT o.code, o.status, u.name AS visitor_name, a.company_name AS agency_name, w.name AS worker_name,
@@ -255,14 +286,15 @@ pub async fn list_orders(
          JOIN workers w ON w.id = o.worker_id
          WHERE ($1::text IS NULL OR o.status = $1)
            AND ($2::text IS NULL OR o.code ILIKE $2 OR u.name ILIKE $2 OR a.company_name ILIKE $2 OR w.name ILIKE $2)
-         ORDER BY o.created_at DESC LIMIT $3",
+         ORDER BY o.created_at DESC, o.id DESC LIMIT $3 OFFSET $4",
         status.map(OrderStatus::code),
         search,
-        LIST_LIMIT
+        request.limit(),
+        request.offset()
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(Paged::new(rows, total, request))
 }
 
 pub async fn order_status_counts(pool: &PgPool) -> Result<Vec<StatusCount>, DbError> {
@@ -350,7 +382,14 @@ pub fn payment_status_label(code: &str) -> &'static str {
 pub async fn list_payments(
     pool: &PgPool,
     status: Option<PaymentStatus>,
-) -> Result<Vec<PaymentRow>, DbError> {
+    request: PageRequest,
+) -> Result<Paged<PaymentRow>, DbError> {
+    let total = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "total!" FROM payments WHERE ($1::text IS NULL OR status = $1)"#,
+        status.map(PaymentStatus::code)
+    )
+    .fetch_one(pool)
+    .await?;
     let rows = sqlx::query_as!(
         PaymentRow,
         r#"SELECT o.code AS order_code, u.name AS visitor_name, p.status, p.amount_idr,
@@ -362,13 +401,14 @@ pub async fn list_payments(
            JOIN users u ON u.id = o.visitor_user_id
            LEFT JOIN payment_attempts pa ON pa.id = p.active_attempt_id
            WHERE ($1::text IS NULL OR p.status = $1)
-           ORDER BY p.updated_at DESC LIMIT $2"#,
+           ORDER BY p.updated_at DESC, p.order_id DESC LIMIT $2 OFFSET $3"#,
         status.map(PaymentStatus::code),
-        LIST_LIMIT
+        request.limit(),
+        request.offset()
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(Paged::new(rows, total, request))
 }
 
 #[derive(Debug, Clone)]
@@ -476,7 +516,14 @@ pub fn escrow_status_label(code: &str) -> &'static str {
 pub async fn list_escrow(
     pool: &PgPool,
     status: Option<EscrowStatus>,
-) -> Result<Vec<EscrowRow>, DbError> {
+    request: PageRequest,
+) -> Result<Paged<EscrowRow>, DbError> {
+    let total = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "total!" FROM escrow_holds WHERE ($1::text IS NULL OR status = $1)"#,
+        status.map(EscrowStatus::code)
+    )
+    .fetch_one(pool)
+    .await?;
     let rows = sqlx::query_as!(
         EscrowRow,
         "SELECT o.code AS order_code, e.status, e.amount_idr, u.name AS visitor_name, a.company_name AS agency_name,
@@ -486,13 +533,14 @@ pub async fn list_escrow(
          JOIN users u ON u.id = o.visitor_user_id
          JOIN agencies a ON a.id = o.agency_id
          WHERE ($1::text IS NULL OR e.status = $1)
-         ORDER BY e.held_at DESC LIMIT $2",
+         ORDER BY e.held_at DESC, e.id DESC LIMIT $2 OFFSET $3",
         status.map(EscrowStatus::code),
-        LIST_LIMIT
+        request.limit(),
+        request.offset()
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(Paged::new(rows, total, request))
 }
 
 pub async fn escrow_total(pool: &PgPool, status: Option<EscrowStatus>) -> Result<i64, DbError> {

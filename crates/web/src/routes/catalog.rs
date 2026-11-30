@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 use crate::error::{AppResult, StatusPage};
 use crate::extract::{HxTarget, Viewer};
+use crate::pager::encode;
 use crate::state::AppState;
 use crate::storage::WORKER_PHOTO_DIR;
 use crate::views::{PageContext, render, today_in_jakarta};
@@ -188,18 +189,6 @@ pub async fn worker_photo(State(state): State<AppState>, Path(file): Path<String
 fn non_empty(value: &str) -> Option<String> {
     let trimmed = value.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
-}
-
-fn encode(value: &str) -> String {
-    value
-        .bytes()
-        .map(|byte| match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' => {
-                char::from(byte).to_string()
-            }
-            other => format!("%{other:02X}"),
-        })
-        .collect()
 }
 
 #[cfg(test)]

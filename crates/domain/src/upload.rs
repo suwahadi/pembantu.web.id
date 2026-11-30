@@ -1,4 +1,4 @@
-pub const MAX_PHOTO_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_PHOTO_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_DOCUMENT_BYTES: usize = 5 * 1024 * 1024;
 pub const WORKER_PHOTO_DIR: &str = "workers";
 
@@ -19,7 +19,7 @@ pub enum ImageKind {
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum UploadError {
-    #[error("Foto maksimal 2 MB")]
+    #[error("Foto maksimal 10 MB")]
     TooLarge,
     #[error("Foto harus berformat JPG, PNG, atau WebP")]
     UnsupportedType,
