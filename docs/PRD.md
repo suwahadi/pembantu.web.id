@@ -660,6 +660,10 @@ Karena database Replit hanya berisi data uji (D7), langkah 1 dan 3 boleh diganti
 | D37 | Batas ukuran foto | Foto upload maksimal 10 MB karena selalu dikonversi ke WebP kecil di server. Dokumen bukti (termasuk PDF) tetap maksimal 5 MB |
 | D38 | SEO teknis | `/robots.txt` dan `/sitemap.xml` dibuat dinamis dari pengaturan situs. Bila situs diatur tidak boleh diindeks, robots.txt menolak semua crawler |
 | D39 | Paginasi panel admin | Daftar order, pembayaran, escrow, pengguna, audit log, dan wallet ledger memakai paginasi dengan filter yang tetap terbawa antar halaman |
+| D40 | Tema email | Tetap kartu polos versi awal. Yang dibenahi: label tombol sesuai aksi (Verifikasi email, Atur ulang kata sandi, Lihat detail) dan teks footer sesuai alasan email dikirim |
+| D41 | Tipografi email | Font sans bawaan perangkat yang tebal untuk judul, dengan efek stabilo kuning pada nama situs agar tampil sama di semua aplikasi email |
+| D42 | Header email | Selalu teks nama situs, tanpa gambar logo |
+| D43 | Verifikasi oleh admin | Daftar Pengguna menampilkan status verifikasi email dan bisa difilter. Admin bisa menandai email terverifikasi lewat dialog konfirmasi dan tercatat di audit log. Tab Email di pengaturan menyediakan pratinjau semua template email |
 
 ### 16.2. Pertanyaan terbuka
 

@@ -2,6 +2,14 @@
 {% import "partials/forms.html" as forms %}
 {% block content %}
 <a href="/admin/users" class="text-sm text-gray-500 hover:text-brand-600">&larr; Semua pengguna</a>
+{% if needs_verification() %}
+<div class="mt-4 flex max-w-2xl flex-col gap-3 rounded-md border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-sm text-warning-700 sm:flex-row sm:items-center sm:justify-between">
+  <p><b>Email belum diverifikasi.</b> Pengguna belum bisa bertransaksi selama pengiriman email aktif.</p>
+  <form method="post" action="{{ verify_action() }}" class="shrink-0" data-confirm-title="Tandai email terverifikasi?" data-confirm="Pastikan alamat email ini benar milik pengguna. Tindakan ini dicatat di audit log." data-confirm-label="Ya, tandai terverifikasi" data-confirm-tone="primary">
+    <button type="submit" class="btn-secondary px-3 py-1.5">Tandai terverifikasi</button>
+  </form>
+</div>
+{% endif %}
 <form method="post" action="{{ action }}" class="card mt-4 max-w-2xl space-y-5 p-6">
   <div class="grid gap-5 sm:grid-cols-2">
     <div class="sm:col-span-2">

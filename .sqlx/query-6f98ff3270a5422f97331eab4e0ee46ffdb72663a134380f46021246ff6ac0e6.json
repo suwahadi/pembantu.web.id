@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"total!\" FROM users u\n           WHERE ($1::text IS NULL OR u.status = $1)\n             AND ($2::text IS NULL OR u.name ILIKE $2 OR u.email::text ILIKE $2 OR u.phone ILIKE $2)\n             AND ($3::text IS NULL OR EXISTS (\n                 SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id\n                 WHERE ur.user_id = u.id AND r.code = $3))\n             AND ($4::bool IS NULL OR (u.email_verified_at IS NOT NULL) = $4)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6f98ff3270a5422f97331eab4e0ee46ffdb72663a134380f46021246ff6ac0e6"
+}
