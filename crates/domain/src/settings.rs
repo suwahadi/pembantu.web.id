@@ -5,6 +5,10 @@ pub const LONG_TEXT_MAX: usize = 600;
 pub const URL_MAX: usize = 300;
 pub const SECRET_MAX: usize = 500;
 pub const SECRET_HINT_CHARS: usize = 4;
+pub const CARD_NAME_MAX: usize = 24;
+pub const RATING_MAX_TENTHS: u32 = 50;
+const RATING_SEPARATORS: [char; 2] = ['.', ','];
+const TENTHS_PER_UNIT: u32 = 10;
 const TRUE_VALUE: &str = "true";
 const FALSE_VALUE: &str = "false";
 const URL_SCHEMES: [&str; 2] = ["https://", "http://"];
@@ -71,6 +75,7 @@ pub enum SettingKind {
     Integer { min: i64, max: i64 },
     Secret,
     Image,
+    Rating,
     Choice(&'static [(&'static str, &'static str)]),
 }
 
@@ -84,6 +89,12 @@ pub enum SettingKey {
     FooterNote,
     HeroTitle,
     HeroSubtitle,
+    HeroCardOnePhoto,
+    HeroCardOneName,
+    HeroCardOneRating,
+    HeroCardTwoPhoto,
+    HeroCardTwoName,
+    HeroCardTwoRating,
     SeoTitle,
     SeoDescription,
     SeoKeywords,
@@ -152,7 +163,7 @@ use SettingGroup as G;
 use SettingKey as K;
 use SettingKind as T;
 
-pub const SPECS: [SettingSpec; 40] = [
+pub const SPECS: [SettingSpec; 46] = [
     spec(
         K::SiteName,
         "site.name",
@@ -216,6 +227,54 @@ pub const SPECS: [SettingSpec; 40] = [
         "Deskripsi hero",
         "Paragraf di bawah judul hero. Mendukung **stabilo** dan _lingkaran_ yang sama. Kosongkan untuk memakai teks bawaan.",
         T::LongText,
+    ),
+    spec(
+        K::HeroCardOnePhoto,
+        "home.card1_photo",
+        G::Home,
+        "Kartu foto 1: gambar",
+        "Foto polaroid di samping judul hero. PNG, JPG, atau WebP maksimal 10 MB, otomatis dikonversi ke WebP. Tanpa gambar, kartu menampilkan inisial nama.",
+        T::Image,
+    ),
+    spec(
+        K::HeroCardOneName,
+        "home.card1_name",
+        G::Home,
+        "Kartu foto 1: nama",
+        "Nama di bawah foto, maksimal 24 karakter. Kosongkan untuk menampilkan tenaga kerja unggulan secara otomatis.",
+        T::Text,
+    ),
+    spec(
+        K::HeroCardOneRating,
+        "home.card1_rating",
+        G::Home,
+        "Kartu foto 1: rating bintang",
+        "Angka 0 sampai 5 dengan satu desimal, misalnya 4.9. Kosongkan untuk menyembunyikan bintang.",
+        T::Rating,
+    ),
+    spec(
+        K::HeroCardTwoPhoto,
+        "home.card2_photo",
+        G::Home,
+        "Kartu foto 2: gambar",
+        "Foto polaroid di samping judul hero. PNG, JPG, atau WebP maksimal 10 MB, otomatis dikonversi ke WebP. Tanpa gambar, kartu menampilkan inisial nama.",
+        T::Image,
+    ),
+    spec(
+        K::HeroCardTwoName,
+        "home.card2_name",
+        G::Home,
+        "Kartu foto 2: nama",
+        "Nama di bawah foto, maksimal 24 karakter. Kosongkan untuk menampilkan tenaga kerja unggulan secara otomatis.",
+        T::Text,
+    ),
+    spec(
+        K::HeroCardTwoRating,
+        "home.card2_rating",
+        G::Home,
+        "Kartu foto 2: rating bintang",
+        "Angka 0 sampai 5 dengan satu desimal, misalnya 4.9. Kosongkan untuk menyembunyikan bintang.",
+        T::Rating,
     ),
     spec(
         K::SeoTitle,
@@ -532,10 +591,11 @@ pub fn normalize(spec: &SettingSpec, raw: &str) -> Result<String, InvalidSetting
         return Ok(String::new());
     }
     match spec.kind {
-        SettingKind::Text => limited(spec, value, SHORT_TEXT_MAX),
+        SettingKind::Text => limited(spec, value, text_max(spec.key)),
         SettingKind::LongText => limited(spec, value, LONG_TEXT_MAX),
         SettingKind::Secret => limited(spec, value, SECRET_MAX),
         SettingKind::Image => Ok(value.to_owned()),
+        SettingKind::Rating => rating(spec, value),
         SettingKind::Url => url(spec, value),
         SettingKind::Email => email(spec, value),
         SettingKind::Phone => phone(spec, value),
@@ -572,6 +632,34 @@ fn limited(spec: &SettingSpec, value: &str, max: usize) -> Result<String, Invali
         return Err(invalid(spec, &format!("maksimal {max} karakter")));
     }
     Ok(value.to_owned())
+}
+
+fn text_max(key: SettingKey) -> usize {
+    match key {
+        SettingKey::HeroCardOneName | SettingKey::HeroCardTwoName => CARD_NAME_MAX,
+        _ => SHORT_TEXT_MAX,
+    }
+}
+
+fn rating(spec: &SettingSpec, value: &str) -> Result<String, InvalidSetting> {
+    let tenths =
+        parse_tenths(value).ok_or_else(|| invalid(spec, "harus angka 0 sampai 5, misalnya 4.9"))?;
+    Ok(format!(
+        "{}.{}",
+        tenths / TENTHS_PER_UNIT,
+        tenths % TENTHS_PER_UNIT
+    ))
+}
+
+fn parse_tenths(value: &str) -> Option<u32> {
+    let (whole, fraction) = value.split_once(RATING_SEPARATORS).unwrap_or((value, "0"));
+    let all_digits = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit());
+    if !all_digits(whole) || !all_digits(fraction) || fraction.len() != 1 {
+        return None;
+    }
+    let tenths =
+        whole.parse::<u32>().ok()?.checked_mul(TENTHS_PER_UNIT)? + fraction.parse::<u32>().ok()?;
+    (tenths <= RATING_MAX_TENTHS).then_some(tenths)
 }
 
 fn url(spec: &SettingSpec, value: &str) -> Result<String, InvalidSetting> {
@@ -658,6 +746,19 @@ mod tests {
         assert!(normalize(fee, "3001").is_err());
         assert!(normalize(fee, "lima").is_err());
         assert!(normalize(SettingKey::BusinessAutoConfirmHours.spec(), "12").is_err());
+    }
+
+    #[test]
+    fn normalizes_star_ratings() {
+        let spec = SettingKey::HeroCardOneRating.spec();
+        assert_eq!(normalize(spec, "4,9"), Ok("4.9".to_owned()));
+        assert_eq!(normalize(spec, "5"), Ok("5.0".to_owned()));
+        assert_eq!(normalize(spec, "0.5"), Ok("0.5".to_owned()));
+        for bad in ["5.1", "4.95", "-1", "empat", "4.", ".9", "99999999999"] {
+            assert!(normalize(spec, bad).is_err(), "{bad} harus ditolak");
+        }
+        let name = SettingKey::HeroCardOneName.spec();
+        assert!(normalize(name, &"a".repeat(CARD_NAME_MAX + 1)).is_err());
     }
 
     #[test]

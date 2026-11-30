@@ -1,0 +1,13 @@
+{% for card in polaroids %}
+<div class="polaroid absolute w-[165px] sm:w-[240px] {% if loop.index0 == 0 %}left-0 top-8 -rotate-6{% else %}right-0 top-20 rotate-[5deg] sm:top-28{% endif %}">
+  <i class="tape {% if loop.index0 == 0 %}bg-tape-yellow{% else %}bg-tape-pink{% endif %}"></i>
+  <div class="h-[150px] overflow-hidden bg-paper-desk sm:h-[220px]">
+    {% if let Some(photo) = card.photo %}
+    <img src="/media/{{ photo }}" alt="" class="h-full w-full object-cover">
+    {% else %}
+    <div class="initial-tile initial-tone-{{ loop.index0 % 4 }} text-7xl">{{ card.initial }}</div>
+    {% endif %}
+  </div>
+  <span class="polaroid-caption">{{ card.name }}{% if let Some(rating) = card.rating %} &#9733;{{ rating }}{% endif %}</span>
+</div>
+{% endfor %}

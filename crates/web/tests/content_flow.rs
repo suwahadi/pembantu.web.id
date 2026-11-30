@@ -551,3 +551,84 @@ async fn hero_text_is_editable_with_markdown(pool: PgPool) -> TestResult {
     );
     Ok(())
 }
+
+fn png(width: u32, height: u32) -> TestResult<Vec<u8>> {
+    let image = image::RgbImage::from_pixel(width, height, image::Rgb([200, 160, 40]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut out, image::ImageFormat::Png)?;
+    Ok(out.into_inner())
+}
+
+fn captions(body: &str) -> Vec<String> {
+    body.split("<span class=\"polaroid-caption\">")
+        .skip(1)
+        .filter_map(|rest| rest.split("</span>").next())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn hero_cards_are_editable_from_settings(pool: PgPool) -> TestResult {
+    let mut admin = admin_app(&pool).await?;
+    let mut guest = TestApp::new_from(&admin);
+    let featured = db::catalog::featured_workers(&pool).await?;
+    let first = featured.first().ok_or("tidak ada tenaga kerja unggulan")?;
+    let second = featured.get(1).ok_or("tenaga kerja unggulan kurang")?;
+    assert_eq!(
+        captions(&guest.get("/").await?.body),
+        [
+            format!("{} &#9733;{}", first.name, first.rating_text()),
+            format!("{} &#9733;{}", second.name, second.rating_text()),
+        ]
+    );
+    let rejected = admin
+        .post_multipart(
+            "/admin/settings/home",
+            &[("home.card1_name", "Rina"), ("home.card1_rating", "5,5")],
+            None,
+        )
+        .await?;
+    assert!(rejected.body.contains("harus angka 0 sampai 5"));
+    let photo = png(60, 60)?;
+    let saved = admin
+        .post_multipart(
+            "/admin/settings/home",
+            &[("home.card1_name", "Bu Rina"), ("home.card1_rating", "4,8")],
+            Some(("home.card1_photo", &photo)),
+        )
+        .await?;
+    assert_eq!(saved.location(), Some("/admin/settings?tab=home"));
+    let stored: String =
+        sqlx::query_scalar("SELECT value FROM settings WHERE key = 'home.card1_photo'")
+            .fetch_one(&pool)
+            .await?;
+    assert!(stored.starts_with("branding/") && stored.ends_with(".webp"));
+    let home = guest.get("/").await?.body;
+    assert_eq!(
+        captions(&home),
+        [
+            "Bu Rina &#9733;4.8".to_owned(),
+            format!("{} &#9733;{}", first.name, first.rating_text()),
+        ]
+    );
+    assert!(home.contains(&format!("src=\"/media/{stored}\"")));
+    let tab = admin.get("/admin/settings?tab=home").await?.body;
+    assert!(tab.contains("Kartu foto hero"));
+    assert!(tab.contains("Bu Rina &#9733;4.8"));
+    admin
+        .post_multipart(
+            "/admin/settings/home",
+            &[
+                ("home.card1_name", "Bu Rina"),
+                ("home.card1_rating", ""),
+                ("home.card2_name", "Pak Joko"),
+            ],
+            None,
+        )
+        .await?;
+    assert_eq!(
+        captions(&guest.get("/").await?.body),
+        ["Bu Rina".to_owned(), "Pak Joko".to_owned()]
+    );
+    Ok(())
+}

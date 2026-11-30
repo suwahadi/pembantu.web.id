@@ -5,6 +5,7 @@ pub mod email;
 mod email_catalog;
 mod error;
 mod extract;
+mod hero;
 pub mod jobs;
 mod markdown;
 mod multipart;

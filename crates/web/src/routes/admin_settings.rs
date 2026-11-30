@@ -18,6 +18,7 @@ use crate::email::EmailKind;
 use crate::email_catalog::{CatalogRow, KIND_FIELD_PREFIX, KindToggle};
 use crate::error::{AppError, AppResult, StatusPage};
 use crate::extract::{AdminOnly, Member};
+use crate::hero::{Polaroid, polaroids};
 use crate::multipart::MultipartForm;
 use crate::session::{self, FlashKind};
 use crate::settings::{ResolvedValue, ValueSource, hero_subtitle_html, hero_title_html};
@@ -95,6 +96,7 @@ struct SettingsPage {
     mandatory_emails: [EmailKind; 2],
     hero_title_html: String,
     hero_subtitle_html: String,
+    polaroids: Vec<Polaroid>,
 }
 
 impl SettingsPage {
@@ -411,6 +413,14 @@ async fn render_page(
         Vec::new()
     };
     let current = state.settings.current();
+    let polaroids = if group == SettingGroup::Home {
+        polaroids(
+            &current.site.hero_cards,
+            &db::catalog::featured_workers(&state.pool).await?,
+        )
+    } else {
+        Vec::new()
+    };
     let fields = specs_for(group)
         .map(|spec| field_view(spec, current.values.get(spec.code), posted.get(spec.code)))
         .collect();
@@ -446,6 +456,7 @@ async fn render_page(
                 || current.site.hero_subtitle_html.clone(),
                 |raw| hero_subtitle_html(Some(raw)),
             ),
+        polaroids,
     };
     Ok(render(&page)?.into_response())
 }
@@ -469,6 +480,7 @@ fn field_view(
         SettingKind::Integer { min, max } => ("number", min, max),
         SettingKind::Secret => ("secret", 0, 0),
         SettingKind::Image => ("image", 0, 0),
+        SettingKind::Rating => ("text", 0, 0),
         SettingKind::Choice(_) => ("choice", 0, 0),
     };
     let options = match spec.kind {

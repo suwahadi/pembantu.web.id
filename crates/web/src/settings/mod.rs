@@ -85,6 +85,15 @@ impl ContactInfo {
     }
 }
 
+pub const HERO_CARD_SLOTS: usize = 2;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeroCard {
+    pub photo: Option<String>,
+    pub name: String,
+    pub rating: Option<String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SiteInfo {
     pub name: String,
@@ -95,6 +104,7 @@ pub struct SiteInfo {
     pub footer_note: String,
     pub hero_title_html: String,
     pub hero_subtitle_html: String,
+    pub hero_cards: [Option<HeroCard>; HERO_CARD_SLOTS],
     pub seo: SeoInfo,
     pub contact: ContactInfo,
     pub footer_links: Vec<FooterLink>,
@@ -312,6 +322,19 @@ impl Lookup<'_> {
             .unwrap_or(false)
     }
 
+    fn hero_card(
+        &self,
+        photo: SettingKey,
+        name: SettingKey,
+        rating: SettingKey,
+    ) -> Option<HeroCard> {
+        self.text(name).map(|name| HeroCard {
+            photo: self.text(photo),
+            name,
+            rating: self.text(rating),
+        })
+    }
+
     fn number<T: std::str::FromStr>(&self, key: SettingKey, default: T) -> T {
         self.text(key)
             .and_then(|value| value.parse::<T>().ok())
@@ -347,6 +370,18 @@ fn site_info(lookup: &Lookup<'_>, footer_links: Vec<FooterLink>) -> SiteInfo {
         footer_note: lookup.text_or_empty(SettingKey::FooterNote),
         hero_title_html: hero_title_html(lookup.text(SettingKey::HeroTitle).as_deref()),
         hero_subtitle_html: hero_subtitle_html(lookup.text(SettingKey::HeroSubtitle).as_deref()),
+        hero_cards: [
+            lookup.hero_card(
+                SettingKey::HeroCardOnePhoto,
+                SettingKey::HeroCardOneName,
+                SettingKey::HeroCardOneRating,
+            ),
+            lookup.hero_card(
+                SettingKey::HeroCardTwoPhoto,
+                SettingKey::HeroCardTwoName,
+                SettingKey::HeroCardTwoRating,
+            ),
+        ],
         seo: SeoInfo {
             title: lookup.text_or_empty(SettingKey::SeoTitle),
             description: lookup.text_or_empty(SettingKey::SeoDescription),

@@ -85,6 +85,17 @@
     {% include "partials/hero_text.html" %}
   </div>
 </section>
+<section class="card mb-6 p-5">
+  <h2 class="text-lg">Kartu foto hero</h2>
+  <p class="mt-1 text-sm text-ink-muted">Dua foto polaroid di samping judul beranda. Isi gambar, nama, dan rating di formulir bawah. Kartu yang namanya kosong otomatis menampilkan tenaga kerja unggulan. Tampilan di bawah memakai data yang sudah tersimpan.</p>
+  {% if polaroids.is_empty() %}
+  <p class="mt-4 rounded-md border-2 border-dashed border-paper-edge px-4 py-6 text-center text-sm text-ink-muted">Belum ada kartu yang tampil. Isi nama kartu atau tandai tenaga kerja sebagai unggulan.</p>
+  {% else %}
+  <div class="relative mx-auto mt-6 h-[300px] w-full max-w-[460px] sm:h-[380px]" aria-hidden="true">
+    {% include "partials/hero_polaroids.html" %}
+  </div>
+  {% endif %}
+</section>
 {% endif %}
 
 {% if is_tab("business") %}
